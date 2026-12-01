@@ -1,0 +1,2999 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>stnr-produktion · centrale</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@600;700&family=Outfit:wght@500&display=swap">
+<script src="../js/lib/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#FDF7FA;
+    --card:#FFFFFF;
+    --ink:#332B30;
+    --ink-soft:#6E616A;
+    --pink:#F8CFE1;
+    --pink-line:#F4D6E3;
+    --pink-deep:#D14A82;
+    --violet:#D9CFEA;
+    --violet-line:#E1D8F0;
+    --violet-deep:#8C77AD;
+    --mint-bg:#E1F0E6;
+    --mint-ink:#2E9560;
+    --amber-bg:#FBEAC7;
+    --amber-ink:#A5680C;
+    --shadow: 0 4px 14px rgba(160,60,110,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background: var(--bg);
+    font-family:'Times New Roman', Times, serif;
+    color:var(--ink);
+    padding: 32px 18px 80px;
+  }
+  .wrap{max-width: 880px; margin: 0 auto;}
+
+  header.top{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    gap:20px; margin-bottom: 30px; flex-wrap:wrap;
+    padding-bottom: 18px; border-bottom: 1px solid var(--pink-line);
+  }
+  header.top .titles h1{
+    font-family:'Times New Roman', Times, serif;
+    font-weight:700;
+    font-size: 30px;
+    margin:0 0 6px;
+    color:var(--pink-deep);
+  }
+  header.top .titles p{
+    margin:0; color:var(--ink-soft); font-size:15px; font-style:italic;
+  }
+  header.top img.logo{
+    height:28px; width:auto; display:block;
+    padding: 9px 14px; background:#fff; border-radius:8px;
+    border:1px solid var(--pink-line);
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:10px;
+    padding:26px 28px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--pink-line);
+    border-top: 3px solid var(--violet);
+    margin-bottom: 22px;
+  }
+  .step-head{
+    display:flex; align-items:center; gap:12px; margin-bottom:16px;
+  }
+  .step-num{
+    flex:none;
+    width:28px; height:28px; border-radius:50%;
+    background: var(--pink-deep); color:#fff;
+    font-weight:700; font-size:14px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .step-head h2{
+    font-size:19px; margin:0; font-weight:700; color:var(--ink);
+  }
+  .step-sub{
+    margin: -6px 0 16px 40px; color:var(--ink-soft); font-size:14px; line-height:1.5;
+  }
+
+  .dropzone{
+    border: 1.5px dashed var(--pink-line);
+    background: #FFFCFD;
+    border-radius:8px;
+    padding: 26px;
+    text-align:center;
+    cursor:pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .dropzone:hover, .dropzone.drag{
+    border-color: var(--pink-deep);
+    background: #FEF3F8;
+  }
+  .dropzone input{display:none;}
+  .dropzone .dz-icon{
+    width:40px; height:40px; margin:0 auto 10px;
+    border-radius:50%;
+    background: var(--violet);
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px;
+  }
+  .dropzone .dz-main{font-weight:700; color:var(--pink-deep); font-size:15px;}
+  .dropzone .dz-sub{color:var(--ink-soft); font-size:13px; margin-top:2px;}
+
+  .file-pill{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background: var(--mint-bg); color:var(--mint-ink);
+    border-radius:8px; padding:12px 16px; font-weight:700; font-size:14px;
+  }
+  .file-pill .fname{font-weight:normal; color:var(--ink); font-size:13px;}
+  .file-pill button{
+    background:none; border:none; color:var(--mint-ink); font-weight:700;
+    cursor:pointer; font-size:13px; text-decoration:underline;
+  }
+
+  input[type=text], input[type=number]{
+    font-family:'Times New Roman', Times, serif;
+    border: 1.5px solid var(--pink-line);
+    border-radius: 6px;
+    padding: 10px 13px;
+    font-size:14px;
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+  }
+  input[type=text]:focus, input[type=number]:focus{
+    border-color: var(--pink-deep);
+  }
+  .title-input{width:100%; max-width:420px; font-size:16px; font-weight:700; color:var(--pink-deep);}
+
+  .ocr-status{
+    display:flex; align-items:center; gap:10px;
+    margin-top:14px; font-size:13.5px; color:var(--ink-soft);
+  }
+  .spinner{
+    width:16px;height:16px;border-radius:50%;
+    border:2.5px solid var(--pink-line); border-top-color:var(--pink-deep);
+    animation: spin 0.8s linear infinite; flex:none;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  table.rows-table{width:100%; border-collapse:collapse; margin-top:18px; font-size:13.5px;}
+  table.rows-table thead tr{background: var(--pink);}
+  table.rows-table th{
+    text-align:left; font-weight:700;
+    color:var(--ink); font-size:12.5px;
+    padding:9px 8px; border-bottom:2px solid var(--pink-line);
+  }
+  table.rows-table td{
+    padding:6px 8px; border-bottom:1px solid #F7E6EE; vertical-align:middle;
+  }
+  table.rows-table td input[type=number]{width:74px; padding:7px 8px;}
+  table.rows-table td input[type=text]{width:100%; padding:7px 9px;}
+  table.rows-table td.anzahl{font-weight:700; color:var(--pink-deep); text-align:center;}
+  table.rows-table td.rowdel{text-align:center;}
+  table.rows-table td.rowdel button{
+    border:none; background:none; color:#B08; cursor:pointer; font-size:15px;
+  }
+  table.rows-table tr:hover td{background:#FEF7FA;}
+
+  .toolbar{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px;
+  }
+  .btn{
+    font-family:'Times New Roman', Times, serif;
+    border:none; border-radius:6px; padding:10px 20px;
+    font-weight:700; font-size:14px; cursor:pointer;
+    transition: opacity .1s ease;
+  }
+  .btn:active{opacity:0.85;}
+  .btn-primary{background:var(--pink-deep); color:#fff;}
+  .btn-primary:hover{background:#B93A6E;}
+  .btn-ghost{background:var(--violet); color:#463A5C; border:1px solid var(--violet-line);}
+  .btn-ghost:hover{background:var(--violet-line);}
+  .btn-soft{background:#FDEEF4; color:var(--ink); border:1px solid var(--pink-line);}
+  .btn-soft:hover{background:#FADCE8;}
+  .btn[disabled]{opacity:0.4; cursor:not-allowed;}
+
+  .add-row-link{
+    display:inline-flex; align-items:center; gap:6px;
+    margin-top:14px; color:var(--pink-deep); font-weight:700; font-size:13.5px;
+    cursor:pointer; background:none; border:none; font-family:'Times New Roman', Times, serif;
+  }
+
+  .results-table{width:100%; border-collapse:collapse; margin-top:6px;}
+  .results-table td, .results-table th{padding:9px 10px; font-size:14px;}
+  .results-table th{
+    text-align:left; font-size:12.5px;
+    color:var(--ink); border-bottom:2px solid var(--pink-line);
+  }
+  .results-table tr.grp-first td{border-top:10px solid transparent;}
+  .results-table td.cat{font-weight:700;}
+  .results-table td.sub{color:var(--ink-soft); font-size:13px;}
+  .results-table td.num{text-align:right; font-variant-numeric:tabular-nums;}
+  .results-table tr.subtotal td{
+    font-weight:700; color:var(--pink-deep); border-top:1px dashed var(--pink-line);
+  }
+  .results-table tr.total-row td{
+    font-weight:700; font-size:16px;
+    color:#fff; background: var(--violet-deep); border-radius:6px;
+  }
+  .results-table tr.total-row td:first-child{border-top-left-radius:6px; border-bottom-left-radius:6px;}
+  .results-table tr.total-row td:last-child{border-top-right-radius:6px; border-bottom-right-radius:6px;}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:8px;
+    border-radius:6px; padding:9px 16px; font-weight:700; font-size:13.5px;
+    margin-top:16px; border:1px solid transparent;
+  }
+  .badge.ok{background:var(--mint-bg); color:var(--mint-ink); border-color:#C7EAD3;}
+  .badge.warn{background:var(--amber-bg); color:var(--amber-ink); border-color:#F5DB9C;}
+  .badge.neutral{background:#F1EEF3; color:var(--ink-soft); border-color:#E4DCE8;}
+
+  .empty-hint{color:var(--ink-soft); font-size:13.5px; padding: 6px 2px;}
+
+  footer.export-bar{
+    display:flex; align-items:center; justify-content:center; gap:16px;
+    margin-top:8px;
+  }
+  .checkbox{width:16px; height:16px; accent-color:var(--pink-deep); cursor:pointer;}
+
+  .sinas-box{
+    margin-top:16px; padding:14px 18px; border-radius:8px;
+    background:#F6F2FA; border:1px solid var(--violet-line);
+    font-size:14px;
+  }
+  .sinas-box .sinas-title{font-weight:700; color:var(--violet-deep); margin-bottom:6px;}
+  .sinas-box .sinas-settings{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; font-size:13px; color:var(--ink-soft);}
+  .sinas-box .sinas-settings input{width:64px; padding:6px 8px; font-size:13px;}
+  .sinas-box .sinas-result{font-size:15px; margin-top:4px;}
+  .sinas-box .sinas-result b{color:var(--pink-deep);}
+  .sinas-big{font-size:30px; font-weight:700; color:var(--pink-deep); line-height:1.1;}
+  .sinas-big small{font-size:15px; font-weight:normal; color:var(--ink-soft); margin-left:6px;}
+
+  .tab-nav{
+    display:flex; gap:8px; margin-bottom:24px; border-bottom:1px solid var(--pink-line);
+  }
+  .tab-btn{
+    font-family:'Times New Roman', Times, serif;
+    background:none; border:none; cursor:pointer;
+    padding:10px 4px 12px; margin-right:22px;
+    font-size:15.5px; color:var(--ink-soft); font-weight:700;
+    border-bottom:3px solid transparent;
+  }
+  .tab-btn.active{color:var(--pink-deep); border-bottom-color:var(--pink-deep);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  .prod-block{margin-bottom:22px;}
+  .prod-block h3{
+    font-size:16px; margin:0 0 6px; color:var(--violet-deep);
+    border-bottom:1px solid var(--violet-line); padding-bottom:6px;
+  }
+
+  .bon-card{
+    border:1px solid var(--pink-line); border-radius:8px;
+    padding:18px 20px; margin-bottom:16px; background:#FFFCFD;
+  }
+  .bon-card .bon-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;
+  }
+  .bon-card .bon-head input[type=text]{font-weight:700; flex:1; max-width:360px;}
+  .bon-card .bon-del{
+    background:none; border:none; color:#B08; cursor:pointer; font-size:14px; text-decoration:underline;
+  }
+  .mode-row{display:flex; gap:16px; align-items:center; margin:10px 0; flex-wrap:wrap; font-size:13.5px;}
+  .mode-row label{display:flex; align-items:center; gap:6px; cursor:pointer;}
+  .checklist{
+    max-height:160px; overflow-y:auto; border:1px solid var(--pink-line); border-radius:6px;
+    padding:8px 10px; margin:8px 0; background:#fff; font-size:13px;
+  }
+  .checklist label{display:flex; align-items:center; gap:8px; padding:3px 0; cursor:pointer;}
+  .mult-row{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13.5px;}
+  .mult-row input{width:60px;}
+  .bon-totals{
+    display:flex; gap:18px; margin-top:12px; flex-wrap:wrap; font-size:13.5px;
+  }
+  .bon-totals b{color:var(--ink);}
+
+  .anomaly-block{margin-top:8px;}
+  .anomaly-item{
+    border-left:3px solid var(--amber-ink); background:var(--amber-bg);
+    padding:10px 14px; border-radius:0 6px 6px 0; margin-bottom:10px; font-size:13.5px;
+  }
+  .anomaly-item .a-title{font-weight:700; color:var(--amber-ink); margin-bottom:3px;}
+  .anomaly-ok{
+    border-left:3px solid var(--mint-ink); background:var(--mint-bg);
+    padding:10px 14px; border-radius:0 6px 6px 0; font-size:13.5px; color:var(--mint-ink); font-weight:700;
+  }
+
+  .modal-back{position:fixed; inset:0; background:rgba(51,43,48,0.35); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px;}
+  .modal-box{background:#fff; border-radius:10px; border:1px solid var(--pink-line); border-top:3px solid var(--violet); box-shadow:var(--shadow); padding:22px 24px; max-width:420px; width:100%; font-size:15px; line-height:1.5;}
+  .modal-box .modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:18px;}
+  table.rows-table{display:block; overflow-x:auto;}
+
+  .tab-nav{flex-wrap:wrap;}
+  .gzd-pagetabs{display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;}
+  .gzd-pagetab{padding:7px 14px; font-size:13px;}
+  .gzd-pagetab.active{background:var(--pink-deep); color:#fff; border-color:var(--pink-deep);}
+  .gzd-editor{position:relative; border:1px solid var(--pink-line); border-radius:8px; overflow:hidden; background:#fff;}
+  .gzd-editor canvas{display:block; width:100%; height:auto;}
+  .gzd-overlay{position:absolute; inset:0; cursor:crosshair; touch-action:none;}
+  .gzd-box{position:absolute; border:1.5px dashed var(--violet-deep); background:rgba(217,207,234,0.22); cursor:move; border-radius:3px;}
+  .gzd-box.on{border:1.5px solid var(--pink-deep); background:rgba(248,207,225,0.32);}
+  .gzd-drawing{position:absolute; border:2px dashed var(--pink-deep); background:rgba(248,207,225,0.3); pointer-events:none; border-radius:3px;}
+  .gzd-box.sel{box-shadow:0 0 0 3px rgba(209,74,130,0.5);}
+  .gzd-tag{position:absolute; top:-9px; left:-9px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:var(--pink-deep); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; font-family:Arial, sans-serif; pointer-events:none;}
+  .gzd-box:not(.on) .gzd-tag{background:var(--violet-deep);}
+  .gzd-colors{margin-top:18px; padding:14px 18px; border-radius:8px; background:#F6F2FA; border:1px solid var(--violet-line);}
+  .gzd-colors .gzd-ctitle{font-weight:700; color:var(--violet-deep); margin-bottom:4px;}
+  .gzd-colors .gzd-csub{font-size:13px; color:var(--ink-soft); margin-bottom:10px;}
+  .gzd-cgroup{margin-top:10px;}
+  .gzd-cgroup b{font-size:13.5px;}
+  .gzd-crow{display:flex; flex-wrap:wrap; gap:10px; margin-top:6px;}
+  .gzd-crow label{display:flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--violet-line); border-radius:6px; padding:5px 10px; font-size:13px;}
+  .gzd-crow input[type=color]{width:30px; height:24px; padding:0; border:1px solid var(--pink-line); border-radius:4px; background:none; cursor:pointer;}
+  .gzd-crow small{color:var(--ink-soft);}
+  .gzd-showall{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13.5px; color:var(--ink-soft); cursor:pointer;}
+  table.gzd-fields td select{font-family:'Times New Roman', Times, serif; border:1.5px solid var(--pink-line); border-radius:6px; padding:6px 6px; font-size:13.5px; background:#fff; color:var(--ink); max-width:170px;}
+  table.gzd-fields td input[type=number]{width:64px;}
+  table.gzd-fields td input[type=text]{min-width:150px;}
+  table.gzd-fields td.gzd-num{font-weight:700; color:var(--pink-deep); text-align:center;}
+  table.gzd-fields td.gzd-orig{max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  table.gzd-fields td.gzd-actions{white-space:nowrap;}
+  table.gzd-fields td.gzd-actions button + button{margin-left:4px;}
+  table.gzd-fields tr.gzd-dismissed td{opacity:0.5;}
+  table.gzd-fields tr.gzd-sel td{background:#FDEAF2;}
+  .gzd-prevpages{display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:14px 0 4px; font-size:13.5px; color:var(--ink-soft);}
+  .gzd-prevpages label{display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--ink);}
+  .gzd-prevpages select{font-family:'Times New Roman', Times, serif; border:1.5px solid var(--pink-line); border-radius:6px; padding:5px 6px; font-size:13px; background:#fff; color:var(--ink);}
+  #gzdWarnings{margin-top:12px;}
+  .anomaly-item.gzd-soft{border-left-color:var(--violet-deep); background:#F6F2FA;}
+  .anomaly-item.gzd-soft .a-title{color:var(--violet-deep);}
+  .gzd-person{margin-top:18px;}
+  .gzd-person h4{margin:0 0 8px; font-size:15.5px; color:var(--violet-deep);}
+  .gzd-person h4 small{font-weight:normal; color:var(--ink-soft); font-size:13px;}
+  .gzd-pages{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px;}
+  .gzd-pages.single{grid-template-columns:minmax(0, 620px);}
+  @media (max-width:600px){ .gzd-pages{grid-template-columns:minmax(0, 1fr);} }
+  .gzd-person{padding-bottom:18px; border-bottom:1px solid var(--pink-line);}
+  .gzd-person:last-child{border-bottom:none;}
+  .gzd-kind{display:inline-block; margin-left:8px; padding:2px 8px; border-radius:10px; background:var(--amber-bg); color:var(--amber-ink); font-size:12px; vertical-align:middle;}
+  .gzd-rowwrap{overflow-x:auto; margin-top:10px; border:1px solid var(--pink-line); border-radius:6px;}
+  table.gzd-rowtable{border-collapse:collapse; font-size:12.5px; white-space:nowrap;}
+  table.gzd-rowtable th{background:#FDEEF4; text-align:left; padding:6px 9px; font-weight:700; color:var(--ink-soft); border-bottom:1px solid var(--pink-line);}
+  table.gzd-rowtable td{padding:6px 9px; color:var(--ink);}
+  table.gzd-rowtable th.used{background:var(--pink); color:var(--ink);}
+  table.gzd-rowtable td.used{background:#FEF0F6; font-weight:700;}
+  .gzd-pages canvas{width:100%; height:auto; display:block; border:1px solid var(--pink-line); border-radius:6px;}
+
+  .top-actions{display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto;}
+  .save-hint{font-size:12px; color:var(--ink-soft); font-style:italic;}
+  .save-hint.bad{color:var(--amber-ink);}
+  .restore-banner{display:flex; align-items:center; justify-content:space-between; gap:10px; background:#F6F2FA; border:1px solid var(--violet-line); color:var(--violet-deep); border-radius:8px; padding:10px 14px; margin:-12px 0 20px; font-size:14px; font-weight:700;}
+  .btn-x{background:none; border:none; color:var(--violet-deep); cursor:pointer; font-size:14px;}
+  .ck-head{display:flex; gap:20px; align-items:center; flex-wrap:wrap; margin-bottom:18px;}
+  .ck-head .title-input{flex:1 1 260px;}
+  .ck-progress{flex:1 1 220px;}
+  .ck-progress-top{display:flex; justify-content:space-between; align-items:center; font-size:13.5px; font-weight:700; color:var(--ink-soft); margin-bottom:6px;}
+  .ck-track{height:8px; border-radius:4px; background:#FDEEF4; overflow:hidden;}
+  .ck-bar{height:100%; width:0; background:var(--pink-deep); border-radius:4px; transition:width .25s ease;}
+  .ck-section{font-size:16px; font-weight:700; color:var(--violet-deep); border-bottom:1px solid var(--violet-line); padding-bottom:6px; margin-bottom:6px;}
+  .ck-item{border-bottom:1px solid #F7E6EE; padding:9px 2px;}
+  .ck-item:last-child{border-bottom:none;}
+  .ck-row{display:flex; align-items:flex-start; gap:10px; cursor:pointer;}
+  .ck-row .checkbox{margin-top:2px; flex:none;}
+  .ck-text{flex:1; display:flex; flex-direction:column; gap:2px;}
+  .ck-title{font-weight:700; font-size:14.5px;}
+  .ck-desc{font-size:13.5px; color:var(--ink-soft); line-height:1.45;}
+  .ck-desc b{color:var(--pink-deep);}
+  .ck-when{font-size:12px; color:var(--mint-ink); white-space:nowrap; font-weight:700;}
+  .ck-item.done > .ck-row .ck-title, .ck-sub.done .ck-title{color:var(--ink-soft); text-decoration:line-through; text-decoration-color:var(--pink-line);}
+  .ck-subs{margin:6px 0 0 30px;}
+  .ck-sub{padding:3px 0;}
+  .ck-sub .ck-title{font-weight:normal; font-size:14px;}
+  .ck-link{background:none; border:none; padding:2px 0 0 26px; color:var(--pink-deep); font-weight:700; font-size:12.5px; cursor:pointer; font-family:'Times New Roman', Times, serif;}
+  .ck-link.ck-sublink{padding-left:26px;}
+
+  .pc-info{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:18px;}
+  .pc-box{flex:1 1 260px; border-radius:8px; padding:14px 16px; font-size:13.5px; line-height:1.5;}
+  .pc-box ul{margin:0; padding-left:18px;}
+  .pc-box p{margin:0;}
+  .pc-btitle{font-weight:700; margin-bottom:6px; font-size:14.5px;}
+  .pc-rules{background:#F6F2FA; border-left:4px solid var(--violet-deep);}
+  .pc-rules .pc-btitle{color:var(--violet-deep);}
+  .pc-note{background:var(--amber-bg); border-left:4px solid var(--amber-ink);}
+  .pc-note .pc-btitle{color:var(--amber-ink);}
+  .pc-status{display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:8px; font-weight:700; font-size:15px; margin-bottom:10px;}
+  .pc-status.ok{background:var(--mint-bg); color:var(--mint-ink); border-left:4px solid var(--mint-ink);}
+  .pc-status.bad{background:#FDEAF0; color:#A8123E; border-left:4px solid #D7263D;}
+  .pc-msg{font-size:14px; margin:0 0 6px;}
+  .pc-sum{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 4px;}
+  .pc-chip{background:#FDEEF4; border:1px solid var(--pink-line); border-radius:12px; padding:3px 10px; font-size:12.5px;}
+  table.pc-table{width:100%; border-collapse:collapse; margin-top:12px; font-size:13.5px;}
+  table.pc-table th{background:var(--pink); text-align:left; padding:8px 10px; font-size:12.5px;}
+  table.pc-table td{padding:7px 10px; border-bottom:1px solid #F7E6EE;}
+  table.pc-table td.pc-row{font-weight:700; color:var(--pink-deep);}
+  table.pc-table code{background:#FDF3F7; padding:1px 5px; border-radius:3px; font-size:12.5px;}
+  .pc-wrap{max-height:520px; overflow:auto; border:1px solid var(--pink-line); border-radius:8px; margin-top:10px;}
+  .pc-wrap table.pc-table{margin-top:0;}
+  .ck-links{display:flex; gap:14px; flex-wrap:wrap;}
+</style>
+<script>
+// ---------- DIALOGUES (remplacent confirm/alert, bloqués dans les artefacts) ----------
+function askConfirm(msg, okLabel){
+  return new Promise(resolve => {
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    back.innerHTML = `<div class="modal-box"><div class="modal-msg"></div><div class="modal-actions">
+      <button class="btn btn-soft" data-a="no">Annuler</button>
+      <button class="btn btn-primary" data-a="yes"></button></div></div>`;
+    back.querySelector('.modal-msg').textContent = msg;
+    back.querySelector('[data-a=yes]').textContent = okLabel || 'Continuer';
+    back.addEventListener('click', e => {
+      const a = e.target.dataset.a;
+      if(a === 'yes' || a === 'no' || e.target === back){ back.remove(); resolve(a === 'yes'); }
+    });
+    document.body.appendChild(back);
+  });
+}
+function notify(msg){
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<div class="modal-box"><div class="modal-msg"></div><div class="modal-actions"><button class="btn btn-primary" data-a="ok">OK</button></div></div>`;
+  back.querySelector('.modal-msg').textContent = msg;
+  back.addEventListener('click', e => { if(e.target.dataset.a === 'ok' || e.target === back) back.remove(); });
+  document.body.appendChild(back);
+}
+// ---------- TÉLÉCHARGEMENT EXCEL ----------
+let __downloads = null;
+if(window.claude && typeof window.claude.use === 'function'){
+  window.claude.use('downloads').then(d => { __downloads = d; }).catch(() => {});
+}
+async function saveWorkbook(wb, filename){
+  if(__downloads){
+    const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+    try{ await __downloads.save({filename, data: buf}); }
+    catch(err){
+      if(err && err.code === 'declined') return;
+      if(err && err.code === 'rate_limited'){ notify('Un téléchargement est déjà en attente — réessaie dans un instant.'); return; }
+      try{ XLSX.writeFile(wb, filename); }catch(e){ notify('Le téléchargement n\'est pas disponible ici.'); }
+    }
+  } else {
+    XLSX.writeFile(wb, filename);
+  }
+}
+</script>
+<div class="wrap">
+
+  <header class="top">
+    <div class="titles">
+      <p style="margin:0 0 4px;font-size:13px"><a href="../" style="color:inherit">← centrale</a></p><h1>stnr-produktion</h1>
+      <p>Checklist, aperçu du GZD et statistiques de production — tout reste dans ton navigateur.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-soft" id="newProdBtn" title="Efface tout ce qui est sauvegardé pour la production en cours">Nouvelle production</button>
+      <div id="saveHint" class="save-hint"></div>
+    </div>
+    <img class="logo" alt="Datasport" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfQAAAA7CAYAAACNH3hfAAA4zElEQVR42u19eXycdZ3/+/P5PnPk6MFRmpkUUJYzyRS0IN6hCiKiCLQzgCwq66K7suruerAuuknkUBEQFndX/HmsHEJnWlBU1PVog7ueVGxzCNgFCm2StkChTWYyM8/38/n98TxPMqSZZNKmB9vn/XrlZYmZeY7v9/t5f+4PIUSIECFChAgxEdQBENDOSQzT8WjUNf7/cYb/v9twhKaRE/L+U8NXFiJEiBAhQhwgUICySJuZfm412p0s0kYB2m8aSLh8IUKECBEiBKAAEyDBf2cXLn4lSJcAehQTEkIwAMCg50RliJX/XBJ97D1be7dUfk+gEGSQk31puYeEHiJEiBAhDnpkkTYZ5OwdCxc3zDW4TIBLrOrpMeZYlGiMldUjdFgoRkVgoTtZ0UvArxT00515+u3lL657odJyPwPdlvYBsYeEHiJEiBAhDnIyh8kANteUOscwboyzabGqKKpAAVGoTEKeBJBhEKJEMERwVVFWfYqAnynhnvWb16/p8i3+LNKmDzntqvAAhIQeIkSIECFCzDKZZ5Otn4zCuYFIUVSxHjkSjxvmqhOok4J4OXmkrwRih4hjxCirwlVdC8W3iUrfuXDg0ecCYvcT6WbdYg8JPUSIECFCHKRk7rnZVyRSVzUa84WCWFGoAmR8EheATIQITgVdKgAXClcVgFrvd8Se1Q4BVBXEcWJyiDAqMsBE33Atf2P50CMb9xaxh4QeIkSIECEOWjLPJlsvqufIvUWx1npJcaSAEkD1bDAqFqJ4AtCnlMj1TfM5AF5JhKY69hLiSyooqwp5CgH7FrwAqg6xqSNGQeyLAnyVCF9ZtrlnU+V9hIQeIkSIECFCzBAKMAD9brJ1kVVex0zzraoCYIVKhJitqoro10n5GypuX2Zb/3Dld9x/9MnzYeVIV+gNBLxZoG+pI17IRCiIhUAtfKtdfWvfgE0dM0bFboPSza55/tbMpk2FDu9+sKfx9ZDQQ4QIESLEQWqdt32nkZ1LhsV1CeQIVGPEJIotqnLZssHen1YoAdTpc+ZkxPuDo1KHFCzOZMV7ALytnk19QQWuiiUQecoCFFDrEDtxYhTU/klVupYP9K0AgA60O13odkNCDxEiRIgQIaYl8yAJru11EfCvXC+DnQCoAZECw1Z1aWawZ+3tWBL5INZaeC74ylg3KYBOgM5AO5+BbqmsX1/ZfNJxrJH3K/D+OuZkUQVlFRcgU2mxx4gNg1BW/a6ofHr5YO+jgeKwO9Z6SOghQoQIEeKggaKDCV2SS6Sy9YbTI2JdAjkKSB0zF0Quzwz0/OfDWBI5FWvLtX8vKIc0p5HTgNzvWLj4iHqj7yPgyno2RxdE4EIsvSTGDjSw4aLYHQLtWj7Qe3OlFyEk9BAhQoQIEWICOgDuAuR7Ry1+petqrwJ1nnmuUkfG5FW6MwM9ZyjShvYgUa0D4DPQzkt993m26dgFzPG/JdBH6tgcPiIWXnY8+S1m1fJ4fP0nRdBHLxlY/7hP6jV3m+NwiUOECBEixMGBdgaAYlnTdWzqFSp+gxhyoTCq1wFAbg+v0gXIUnS7ClAH2p3M0IZtywd6PxdlPqUo8hUG3DoyBoD13O9kLFSHxXVjxGfHFL/OJVKXBBZ6rf3hQws9RIgQIUIcFAiIMZdI/Xcd8+tH/QYyUWJTEPtI//GHvQbd3VItfu251cEZwM70up1oN0HCW66p7VRj+PoY8VnF8cQ54/2tWofYREAoidy0frDnU12ABN6FkNBDhAgRIsRBjYAQ7zuy9S/E5V4Q4l77N7WN7Dh5cT++fKD35loyzXe3zGyiQrCyOfVBo/S5KPPCvLhWK8rcGJBGNmZY7A9fKJYu+evnHts5cXjMRIQu9xAhQrwcQLobP6HREmIcnrvdlul1cea4+qRKICcv1pLl/wKAfnRrNQLPJVLvXtV88rldgHQBshrtzkzGpRKgGc/NzgrQ8s09XxuR8ulFsfc3kGPYT5TzSd3sENetJ3PuobHYmu8ceUKSAMkCVUe7OpU33Ir0ftv8C7CVAGAbujXtPdDenkxDHQC1Ik0LsJUex/DYsx+CYybVgLbjiTEF6Hg06jYcoX3IaeeuJQ1TYndm7e5rzHTsX6B59qGdzgAQvM/gPU223pV/swZA675b+1lBkNU6vneP2O37nmxow/4+k5Otl7dW3TLTPV/re1yDbunyvnfidyvN8tk/A+28DUfonrTfPBDXaACNihmukUcS6QP2rFVmju8uzvAsaoD0jUwEqKqCNEZMRZFH+7as7weA3CTudG+NcyCiUxqJO1cmUneUia5bOtD9eCDTZ5KRHjxLB9qdvxzq3gjgwlWJxR9hwhcjxHVFtZZAhkDOsLpuIzuvho3+5M7m1DmZzT2bqrnfD1jtNTgoe6OJ/Wy22tub3/lycWPtjutpune5t4YXzM79wfQBe3Vq0stj7dudzj0YCxmc8WrnRuF14/DfOccTxx/iaD0N1/DdjQBcMrp2sPGFLnQHiUWodq/7YhLWy3GN/i95eOBNV6GVydQv48RvGFWxCtU57DjD4n49PdB7RTU5Hvx+ZTL1yTibL6oquSovisotO6LOLZdvXPdC4BGaqeJRKUPvTra9rk7p2zHDxwXldN7eVbeBjVMU7XHL7tsy2/qHJiN1Cn6ZS6beFydzWkHLlsD7lOi9xrf0rEK2gMyjMXF6zxtc++zeIEtfSCgAWtl8yrGk9iRRLFToYZ73hZigC8ab8495SiyUtipUGVBRbAdhq6P66Lqhw//chW63lqSF1Wh3nks+f4YKIur1JjgwUR/5deaJtS9WvK+p3iXuPPzERDwWOwGwi1RxBCvHAFEhmg/VRiIaey+qysTYToIRgElYCyzYakieyjv8p0uf7tleeQgPJIu88sBmF7Q0RaL86jLoOEdpvoUePtP7VajUk+MU4P4mvbn3rsrDnU22XV5HzpL9cSZfco+qTIQRVWwH0ZAheWRTXfHRj23YUAwE0kyJsPJM35c88TDV2JtB8hoLnOifv8MAxL0hF2PvvR6o7dBQcOugfDAly5foZQKeU9A2Q+hTooeF3NWZTf3Pz0TWjMnN5tQ5dTDn5tV1aXwy175fI1KG0jAptivTYB3hDwObIo99yK+jnmqNsi0tUXrBvMkIou4BKJMYwsr6Qnqg79e7Kw8CWfXgoa+ZOxLPbzDEC1xVhR8/H7buRzODvbetRruzdJL4ebAvconUVfXGfGFE3JIBR70yM9lAhM9dsHn9nXui8AfX/s4RbQtjhu+qYz5zRN2x0jaFuo3sOCNi/7uhvnDm8IYN7kSPptPq732FXjDXmHeTKMw+Nty9gfGABaMkglEUX8gmUv9tmHIjLlZltuRGgt67e6JpdvgNBe5tSqVjTJ9y1Z4cIYo4zDCgMfZQKBSA+FcKRuiQ/zfA+KSdsor7quT2/qy03pgZ6ruzAx3chS6ptqE2Hbq5Pibx78WNqXehB6SLRAFgxD0dwO+qkWrwPNmjFr8yYvEFV/UcozonQgYOExgEwED8d6nqvVeCJ/YYfs8kAAKFy4oSCHUuhu5LprJu2V6d2dY/PJVCsa/J3L8PXZlMnanAlQDeSuA5jURgIshurKcLxVw2yLtuE4C7xt23OZDSsrnGnEu678/kxP0Q7P+yCkoKOSpf/6f7E6nvPGvsV6/Y1P980KyjRqUIhJzNJlMnRAgfE8WFEcbCKBm46p89/xwCNHYWdez9Uk137ckVb22CT5D37+MYgCF6V1kVZXGG7k+k7h8luiUzkHu8wjMwxb5rZ6BbVKV9nhO9UkVfMo2r6rnaW6anr/EQgLIqSiL2iGS5734svnN4NP+1y57fsGMiqQd72n2WD4kY3OcYnosDTCYJgDpyMGLtHzuAJV3j23FGr7PT/0yhfvQoEjrM+pNQCWSKIiCifsAL+db4zoMyMxslPtYB37EymfoABP+yfKjnod3xNC5Ft5sFTGZr75Zbcew7m5Pxb9Wzc0leXBcgh0DOsLjuHHbeuDMfvy0DfNAL344roM74DdKOneK6ebEWUwTdfXVwNlw4pKRmwksiBbFDPD/K/E4o3gm2V69KtH2OBnvvnmgVztwi6LLZ5rZz68FZAeCqoqQqJXUDGQIFSBVgIidKHi2NikBUy6CXXJv9c+8Q0eIGJ3LHiqY2vWio666ptPy8CsWJxFW1LnRa6US+m8ib4APVsUYEtWw69Z+JKPie6a7lnxczzX1RJ0B3LFxcD1cfbGDnxB3qwoWqVRVVHVO8gmtGiR0GwULgWilrxbv0/oaYAGaipnnsfPR56HEKvDPnfX6/hjLGlJdFi+pY5t8aIb7CIWBUFCUVLanaKhtcdDollOCyug4BL+x6zPwzqVOfSQIUSnvjHb3kjNKY7k3GELXGma87XOjyuxKt76fBrv+ZzlKvPLsrE23/ZIiujhM3FiAYVZFRHasJ9q7tja7kGBHHmKEKWCjslK8zuEmG4x/YkgpKqgKoEIh9NUE93YHYIWqKs/lbErl0ZTJ1LQ30fKnCK6BTnxka2SmuWxDrVsrT6l4D7/qzt0Bw/X/weEiBGIBxiBbHiL6EeP3l9yZSl1082POHydbIistRE1FXFS5UqcZQrLe31c5cJnl9zWu8hrjQPfZ8BDFwK+4xUXK4rF67VwLIhbrq0BMA0DcDbvH3qlNWlTJcrSPTXmZdvSqZ+lbJyOczz+T+d6Ye5gxgOwD+GDaUMID3rEy2DTeyc8VOv9e8R+rWbWDnimyy9eeZgdyKyu+v2IBqvA+AMM0C1Rvj8J4JSFhVjKrAz+jjyk3vQtWKKwAQYT4+AnPXfYnUW7cNRj9EWFueKal7hzOnDx76mrl5zd/mErSo1rIXn2B//wbPrBEispBniyK/AaklpdMizMmyN41nl81eVOsK2BjGzQ8klvx47WDu+WrC7ZCGUklt/WCE+LhabQ1fcIBBGFWp0T6BRskYjw1rFyEMQlF1Z5zlRV+znUw54gxydgXp1XPYnPiilEsKiviCwFDFHQbrVFbtBmSbKo50mE93K95l5fNYVd1u3XIjO+fkEq2XZwb7vhH0Xt5/bvYO+tbR/xlDac6quSZyzgtSlpJCx+cfkzOJYYEYs2N867Damlko5rKDvGvnT+LrNkQ85ZlUAAaEOsOR2bbK/TMqkwhfLfuKTJzMsY3gH9ybSL314sGeP1Sz1APF7ltHHx2fW573zXrmS0bEYqe6QX9rxktd1raOjFOGoqj6cElst0KfYtUXlc32qUhHYRXKc4rQwxT0CoK+JcL8KgfMft2xQaW3TVV3qmsNaG4jmxtWJlNtnQM9l1d4J3SK98RBnJN23Qe7EqCiRLNAUMG9xdhEFUBRZSIRa6Bs1pFpsdAfZRcufm1my/qngtKnMYXaRHcIdKMBWoKXV4NioiBEYmScmcokqwqrWgS0BuWGLEgdZWzqGjNuZm7Q+QnNluE0x8AowRUCMRORFd06QrTdl3faNdXd0KQKKwOEgloLkKkn8wFYLLu/OfWlrRK9JTOYy88kvh7UnAOgnoHev2lLphY0sHN+Xsbc71xSUQLf8u3kiT9LD4zzjTOjMI2nNdsRca9i6CaryqYiNlpbPI5ZiY4H9CwDeoNDxEWViaQ+JsBKqlKGlbnGXO4mR+ffnlhyUefad1pFF2pd2JxPQNl44dON7LxyWNyAzHe5Pfan4Rhrzr1wy7rfAcC9ixa3sehvDRC3GDchKsjWKavYRnYW7JTi57uAKyaWFgRx+8ymTYXsosOWFkVOEiIhnT551wJkVFiJ/zZGfH5pciH7EkKJEnNZ5WEh7QS4UMt1lEiNiHGIN5432PN4sLl2FWA5m2tuW+wofTwvVjBO5hOdnraRHTMi9rb0QM9HA8GeS7b9sJ6dcwrjG3SC1gunKCJMfP2qhYu/v37L+mf3l+vdqxntsveW2m6c55F5mUCRasqYABolYk8xknVQPATCkxAMEckkREdKpATipwAgjZzkai8nlSgRl0UeGxHbIR4j7tE7kuCxlBaAsDxG5s0llYmKrC+ciAtq3UZy5hdhb1+N9tcBXXYyl6hfeysrynO/PofNJS9Kuay+xTHZbcSZTcnqzwXalRns+eWeruN9i9raS0Kd9WzO8PbsLvLGsYDuENfO48h7WxNtkhnsvbzVO8d7qEyqrWNj8tZ9COJcWTYajZDssYJKAPJij3EIn42TeXXxpXLB1yOJ82rLczhyxE7Y6wC8Z+JavnfL+pFs0ylngrQZRi3V5HV3ACrGS4KPxIj/smaZJPI7Uf0UhJ6nyHjS4xSko6NCpjiafyLgoN15V8ej0VNeVJuYx3enA4IL2Vo63BnBxuqf7/MrWVR17hQrYgBgxFMO58fIXHc4lS9blWi71vcwaxYwtVTyVDSS0WzZXlaI6K9iZFKjPleWVewcdppg8VECOrJIM5CDsztnvkijKy7bvGHTHu7Hrmyi7SwFfbmOuLWgViZLKvGJnl8UtzyPoxfo5uINH0LXP3T6MfXpLpIGvGSG5rbFRunv8zL5dfztI/XsmGHr3pHZsu53q9HuAMDSTd292UTqq43G/OPwJCTkkzrnxdoo8QdyidQd6cGeX07SBEABILNp3WYAm2dMLs1tQ67K+TW4qzQCoKz25sxA/w9nmeCoA2AV3Bxhjha8pA2eTBt3wJwX+6yKucYrTWqJEPpLq0g/XVJ7JoFMlQXkMsQ2snPETnGv6wKuaJ0QK9pH1jkTYHOJk94UYb5yp5RtQOZVyFBjRCSqm0uk/9A7cOGqrhriyhMVv+wMbtEBoUw0tHygd8VeeAW3ZRNtn46xub6awGaQk1fX1pE5dVvzC2fTZvxwokclcAmuSKSumMPm0helXPaVwEnPYJwMF629cflg76fgW2Vr0G4AYA2A1hrLA4NywqXodi/c1NvdAby1Ldn2+TiZT42qlYn7NiD2HVIuzzHO+7PJtocyA73fmoWkXGXv27ent6zrm+U1Wn9X06seAblrmehQwWReRHLyXkL32Xcnjj+cBh+vVJA9mTT0x20Ats04lLlw8b+UWTJEiMoUhEuAOgDKxDdlBtd176FjYsYISkqVdYGtNC+9f7zwobW1eX4VOISmPcNkLKDD4kqMzImGzF33J1PvVebPXrjJMxJXo905Y5rqgy6/5jyzrX/43ubWy4zKrw0Q894zUUFFlfDhbNMpX8kM5bZppatwJppPrFx3yGq0D23DNl6ABbI7L7cPOc0M9v7028kT2yGRH8aZT/e0j2pkS85Ocd2Y4b9fuSh1P23qeaiGg0ZppJFDDiq4JcoUz6tamkQwKaAGzAWVnRyhazwXSbd0wssQNUJfHCH3vQ7xYdaLv/Cu4SyFA6Yy6ZdvPfbYN+Q2vMpV5HbZJDOtXT0GOX4CaYH9U7RWZ50XcCcni7RpxE5nGHNqnrFbrXxnTDAnU+9rYPPWEXHH2hVOFiurY2N2WvfmzNAft/mfLWWRNss259atSLZ9ew47fz1c5TsIZPJibdzw5fcnUndcMJj75T4uDaROdADogsK5xgFhmrFLEiEihT7ninlbZuiP/YoeavV7DgTkUg0Txy/ORLqRIrIa7c4cDNNO3xKZDazBGZIZ7Pp8Ltn25jibt4+KnVSZVS9MpUWxbwfwwwVoJ6B7zNVOyNn7jz55vluWzqKK6lg65K6WbD05ZkTK38wM9n3SOyeeUoU9mBHt7V0v8zg90HtVNtl2ZIOXbFTleciMqiiBOr972Akrz38ut3M2PESq5Hiu1BYH6N+j5+n0f5JYYv5yaO3GFU1t/Q3Mbyp4+Ry7eL0sFIZwqAM+FMCznRO8KIFLuLP2a3MroDZqGS5ZM31CIPlDUCiLtNmOJ/iDWGtrvR72MCG6DzkvYUnoEOUgXwvKRCD13O05z8qdUr5QjR7pwMtcUhGFop7M24qiZ61Kpr6p4l6z1Ks9nza+ngHsarQ7Szd3r1uRTN0yh82nA5lpPa/w4SPiLgPw1TVoN2OELoRS7YFWa5fWWKY1FVaj3Vk60P3ctxMtGVbzsEN8uKuTJ2X47n5EyKBk7ScAPDRdC/0s4Lnak6n3N5BZmtfqBISAgMT9j4ue7n2i8kVnAbNsy/qt2WTqhjjxDcPqCk26gckU1NpGdpYkhuNXZpC7OTuJy857Z7mZCG09FTnJUmpGzTUIpGnk7Gq00zvw4z0iQq8XcU6zTacsYNjry57yRdXJjXmn2CcWuHJbB8Bpr1FNcLCILF8/CptxwI3VEnHEd+uWSW5ZjfbT16BFsI9K2bw8gS6bTbSdFWNqL6jINLklGvFc0Fdmhnr6s2iJEvpL+8KroAQNBkHMZliiA3A6PCL6MSu9fSrhJQpS6JGeItAt40pBuwG6XSnJ8nrDyRGxk55B36Nj8upuhdFPjmfDz07uRNCdqxOgXFn+cTRqzzLgwybbe55LU20Dm6PyseiFAL7d6T/HHrrI1XOlLpA9rXfvBOhdWOKcirXl7DFL5vFo6biSl9k/WX2jMgCB5iOmbrjavdV6rrq8vYEMICuJ/bqEmaxFzmaRBmGt1Hq9WTwtDZX3S975KdeidO8mmCri6w1sPlAC3rUykbopL/RvmS25kQ5vX6KaQr8G3aIA3ePqrXnHXuGAD/f3LfwM5Hd4hN4t3If2oHZom+/D3mdxyqXodlej3XnfYP/TZehtcWLClBudTEEEIH1rNtFylH9IqRoBpQG5L3niYQx8vgSp7FOxq4XhuYe3uFr6kvfZnFS47b0khbL9jxGx/xsl5ur3STwqIobpsyubXnV0ejzB4WWNHNLcBYiSvaaeTdKPq/Lk71M14hULXbd0W/9wJ9JjROO5kdKc2bL+SRf49zgzw8/GnyzcUvQUpFdva3ruo13oEi9WtPcRKB4guprHelJUVXZsPRlTUPvjzECfn3XaX8b/IUwnFAgAKZUAoLXiTK7BGQIAlvQcv4Rcq3h0rJ/Jviqzqf/5TrQbmuUmLwRIDmnObOsfEsH3Y8xEVfdeUFWiZ3vP1K0HyDpQFmlDgJ6KteU7Fi5u4NHSv8WYm1wvvjpZLotbz4YAWvPuZx4Z3FND7OWIzmDfEQ4dK1jDWLnf9n3g8DMAMCyuFdAR9cZ8sdHob1c1p5Z3eTH1qjzR5e/b92zt3aLQ78WZQd7oVXKhREQnf+voo+NdgOx3ojnD1z6iEXPnsLVF9uKq1Q4PKdTWkakHzBu9hWo31QiIAC1p5Np6Nk3lKZI2CCoxZrKQGy8dfPzZnKflaqX22oo0Zbb1DwN6vZfLoVrNWnEhWsdmvqXyTcFnX86HIfBW3JNsfX2M6a8LnpVVjcwlToZHxH3k+YHInR1eEp1MJMsOgB2UbxwRuyUyhYKk4wpSRzbRclQaub2uIGWRNl2A5BInnxUjbvfjrWYKruOSihAFinZNHLjPCGB3fjx39zZPiQPeQNN4kIigYDztWTrtFFzbU8JgSHGcq0JThNTIayGj3QpQ6x600Z1aUdsaPOPPpq41J3ZVCUqtACizn0sn/Rtlrxd4zn79sBPm3Jdc/FdzjP42RnzpqEwerlSoGycTGRXZDstXeXKtAwcxdBKhPbyvLk4g4/pjUg1xawScyyVTP841tZ3qnzWa8iyTdovfJ0kB8uvpD23QeQngALAcyY+NlDce/wygj0e8Mp8pDrNKhBggHAMAyYoe7BWudpNBzmYTi98YZ/pgfgoCgp99OWzdP9dp/N87/GzcydxEHQAfPnDYHSNq/xAjw1qFhMbiv2yW5ZpT52SQs4qOl6uVTmm06O1LlkQM+FbjJXxUrcRiPzGGGZ/5ENaWfWVGJ2qcQDtfOPDoc6T4fIx4SgXJQjROZi7AvoK0d3tfBAqHwl7NgR45xX5sIENl1R+nN6//raKDDqQWwMH5mulPFyAZ9JdyydZ3RokuKEyt1HBZlaCyBpikp/2CljolLLSYcq4zlaEqjCe885/bK++jFd1eLFZ1c0kEmKK7m9fIRg9dPW407DfFvMNPsP3Wgpam+5Kpq+fHoo/EmL/BfkLxrrJcLQBpZMexKhuLsO9Mb1nX51nnXQd1y+Jd1lmV9/GZJAI5RRUZVevGic9ucJzf55oX39A5PlRo0rMMoqcn2afsqGUAu5XlvleQQc5mqe2F6Ts0jbW2i1bTYgBotqUliu16M4NZMFW8V9WQYWZ7zXmb1+ZXA04X4E4uDNK0FDl3JbV9FsAPaYpeLRL0+xC95YHEku7Owa7RA6Xr2QytVSZ02RUDbX/XaJxTh2XKPAQbJ8fkxf1FZrD3Rx3o4EwV4dHp9dfmvNDXFe6Ho8zHeZnUkwlY4ry6Ns5meS7Z+s70QN8P9lZt+ljP5kWLz44ovdmvvpgqdk5lCAhyq+cZ6qcDZ+1g6o9KzX1xBp+JeOOhEQMOLVmzjBSdynBEJx+O4luAzqhKP3jOz/2eDy9d8zl1hkZL8Sl2vhLArooFmYKnVO3dc8JkXFtDYyccAPMuAhd5Npk6Lwr69xhz86gK/KS+XbweCmgdGeNCURC5q1gsXfWe5x4bmG70Zoh96iZQQCVKxrFQjIr8hIh/1IkO0BRZA9ZqbNeuECDjlyXzAfBgY4KUlObqNIdM/eQ4QPPAeH1hAN/VLthOfzvHmNNGdSrrXG2MjMlb9/eHHXv4PR0AL61C5oHSoQAv29z7o4LYn9exYV8TnkwKcFHFzjHO8aMo/VMQB3k5bbogmW1Vc2qRA+4sSjXCHRPK5EIsCf8zAG1FV9UEtiAU8d4t60fU4HMGNFX5q+8mVQX4S9kFLY2Y2trbbeW5Dy2qAFmRq9nztkxFLDZGhotW/tA72PczBQ4U65wAUOOxxzoFFz9ttPRUxNUnoy6ejrrYONUPidlIYp4qWdNXz+YLRIhPlqjqz5EuR4kdq+ISyZWZTb8pYBKldcQ+W1TgWb8Lj1ZZXxsjNmr1kEB53juvJu2ffIlHaOrcCB+lMyqS/PYbmS9oaQL024aoeae4ZVc18JjsQuYOEbmqD1nQW5YNrL8sJPMDjczVOiBqZMcRlV4IXZge6Hn78s3rVvtNmaruyQjzSUQ07n0jAkCjiPDOA4LQA8EcPXLDQiE9ztXpBDVxSRUK2gh4dakTCSibaDnKIfMvo1MTENS32gnmM0u7u91ahEjOF1gRY/65LGppyt4IxHmx4hA+8d2mlpYMclPOsj3Q0Oons1nVG+oMH1KGTNHYQaWeHC6K5NJb1v+2FgvaC2N0cHpT7z15sb+r82LpVRQkrwFRA5sT1eGrMoDtnOV3mUWau9AlqxKL31ZH5k1eZnv1aygUhggM/n9dgKypks+xP45UFml+x4YNRVL+Wh2buQ7RPAUaAMyZ5qcRwBwQnLzYooW6XuKYWkBdhbp+mRrNYScC1a0F2GXpzX1rvFkJ46ThbxR6/8aNRUA3m8C3VuVtGjAMcJIC1Ld3Mo6DBiGkRlsc7+hWIzn17/cpGo9t7nPvWmfwD8c0E2i+7zFyJpfdauPE5Ko+fMHA+vblm9et7vDnbodkPrkxSQBI6Ih9dEULQBvZMYA+O2ztVY5GTz9/cN39HQBPlRuU9svurODdWqGDGhCIdPC8J3u3HhCEvsbLZtWiuOc2kqkXiJ2qJt7PfHYNm4e934xrz61j2dTmhjjzodMQkK1nwwW1P0oPrvsvzz08vXWVAWwWaXPhpnW/K0NW1LNhrW6lk0A1yqauxHwzXkbu9iAPIdeUOidG5hK/5nwK65y4oHY0QtzhVxjU9Kyt6PeEjYPPyLQuTuKCWIkSfTzbdEpLF+DOVm6C7ypGB8AW4o1Nntp6kwgxj4jdUorqCgB0hj+m80BAkPOxfHDd116w7mdJMdrIhurJoKYfNlxvTKyBHaeeHVPPjmlgx5nDjhMhIquyqWDtjQXIqe8Z6H9AJ4/Naod/vknR4xCpTlUtQAqFnr83w1J+sp0q4ULrFVxVrdRwiFQJf/SIdf8oa8EMhpHojj6o9tRRdXmjIC6rapTolfc2pd4MeHXq4ejUseEsUKWtPFE3o8nDt7MIgdfK2BAIBbHfyItzamaw54bzBtfmgyTcqtPwvKoGyTWfdHqM6M0FFfVmAqhEiFRBv/D2SdrsVgy9ljaitSAYF/f1w06Y4yg+WSatWlo2roEaLoj8bvnAH/+3UvMMYp/ZpsVvjzFdlK9S71pBQFQWW2bw1d5B76r5mfqQUwVoFTmdBbHvNuA6W3WoAZmCuLaezdm5RalL0pt67jnQZ6d7NefQ2xNL6pVKN4/rslNY5+yYYXFvzwz0PD6zYQQ5m0XaZJ7J/TSbSD3YYMw78lW78YEsIHEydWUq3wrgrNmKWefQEsmgv3RvsvXDjeScntfJ76FC4EuMjFMW945Ln+7d7h26A2tNg6xZGui5NtvUcp+rdKZCjvd7p+tM9wRIn1fgGUPmscLo6NrLnt+wI1D+qtWLB+Veqvz9ssqHq3vMyORFNMp8di7Z+vr0QPevHsaSyKn++M/ZUVJbohnkSvc2n7w0Dn1TcYpGVp5HSIlIH6h8jv1kSPLlGzeO3ruo9QOu6C8i4MYydr13v4GMGvBhccYD2WTqvZmBtQ/MdOrX/2WQovASg0sVCm30jMvZDa1UxMmNA0JJ7S+IcPWyzT2/CfjP6xY3tdwYbztrOh0iUx5rHkSmpEJEssqTYbvX+hXGaDno9pPF2hkI1PTYDXah2y5Ft/tAYkl9EaW7Y8TH5XWqtqze22ECEemt5NUzG3hxbepEi96eWFJPVPoyQJApNQOPgHZY986LB3semWmCVRcgrUibzObcn7OJ1O1zDP/jTpmKAIhcVSXVL92XPPG/1g3kth/ICXI5L25nV1Dx443snDgy5bNBjFfDvzUWw+eDBjQzuV7gTiJyP1MUnEXjpYuTNRgyebW2np0zVyRSl2QGc7soSOOd+HLTXrkPW6kVR2gGuVJ2UctrHOEvFdWKP3il6gZikCmILbClrwKgvhk+87608DoAzgz19wPon10vTtr0IadTnZ20r1T8a2N+dWKkbn2ceXFRbTWFTRkgVv7Wnc2pt566ee2mrN9prw857fTyNKYbmEKV8zU7AQpCaRnkSnc2pxZFVb+uBKNVSyVh64hNQeX3GGj5paKPeD+WrREgacBcvKnv9/c0nZSp48gqh7jO9abT7ULqJRV1iOZFQN/NJVs/lR7I3eg/10EbRw/kgbI8x2SgXpKn3/ZN5/vNXXT2mtioNSBTx44ZFfvngvDn0kM9dwUKcB+8ZlDTfcvtWBL5ELrL9za3fageztsL44aGjRObgto/UMUenQmhk0CljowzCjo5g9zjmPEmf6mAvTex+GyXStfUEZ82PZlreS5HIjts+YHMYG+2w+8CN05AXfZeavtkIzsn7pwiE9vrSEU0KvZFRyMduxsbC6z0nJovDIv9ywjR4a6iWq07l7w2fc07RTu6gI/OztCHvWIOMAH27kTbiVGiq0bF2qnITaEaZ8N5Kd/47if7tnjuo5lZqoFylh7IPVLREtatNr1K/RInBt1w91GpH/c9nXuxsllG7Z34xv8mm0yd5wjdzoT6kk49QlKhtoEdZ1jL385s7XviQPe4BIMezkA7b9vD+u4F2ErbcIR6Ft/0z+z1pk+bj23IFXOJ1k8C/BPyOglN9o65qCp1zMeT6M9yC1v/Jr0lt6biOVDpJpos5ug36aj8u7ESuGyi7ayI0n8w0TGjKsqTt4AW72AqWPCJ5b4HSffz+ub8UF9mKPeju5valjcwr3SIqpK669ViaQNHvrSqOXXSDmfHlbRx4+iBvlf3FoIucAR6tmIWpD9zmA5LJpbEaXBtfk8NLV9JpAZ2zKjIcMHam0ypdNOFzz22s2LiWk3vvwPtzofQXb63qfW0uPKNZUiFLFYwABG97pKKPTpDC52orAoCbl2ZaFvoQh8xNIP5seqQaDlBhk9h0FIGXm/AKKhMRcACQOayExkR938iUfO+gIT9FoScAezKRNuJpHTV1MNXPM2pjh1np7X/mhl6ZOPubvAuQDq9A7ZtZaL1+hhHbimr607lwsuLlSjMh7MLT74rs2Xd7/bnWNDqgsPTZB3CzVGYhjzcqRL/bIyYRqzdEEP833wla7csgKAzWxT6uVGx6alawgbThhqNs0hd+7ku4CO+t8Z7hqa2UxtM1BnWEhGqh4dUaSGBTlLoWyJEbwWAGshcIsScV/ucy+41u+OR2F+k3rWfsrW9sApMerDvv+5tSn12vhO5Zqe44vH6LtP2uKAiUaYTlHh1LpH6PpN8x4AfQbE0cOxCU+zfMddkNv2mMPm8ARgsem0Uc3fYyEikvlwsJ41xThWRSwzx24mAoopwlaQyBlE9GfOilK+6eKjvoWC64IGwhhmvjbOzdKj7wXuaUstiTPc7oJiFTDq1UACMiGsb2fkruPNOyi5cfGlmS+7JINR5cLrcdcB6HIaxxixETYfbciOA/B58tQA6Vi5YFHtnCXTtJf7UyoqQXE2yogPtThe63TsWLn5lhHQVERpLfrtt36AwebE/vnio7/6LK/ao81LunFbbJhcKhygRJb5txtKBAILXFFRUUVDRsie0zUvjDlC/xpvixMxEXFCbzY8WrrhsYMOOSmtsbHA9cHOjMXV+/JUnld9+16QRa585pC56U2WP8d2kP1F0cM5842sjcsgH69m0FERKACKTuItJAXGIjMtyy+1LlrRj7dq9JmDVS/yZEdGM5SEkWy+qZ3NOvsowjkDRIqhGyZii2k+fN7Q272fwy+4SThZpc8FA7plsU+pL8x1z7Yvilvw9ytUUpAjob3LNi+9Kb8799uElSyKnrl1bJub2OsaNZWEvAFmFn4kAJoKqIu+1sq06pMiPh1kGmSgxjYj83XueeWzAAUzX/lfKDniFIuOvb2Yod20ukZII83UGwKiK9Vu4MI0nanDJtzzrmN8F8LvyIkXEIoN/2o4S0Qjnkm2jCipM4l5rJDsS0e0sZUgdMTfFQBGwQUFFXc/VyhMFsYKojowRqN2h5U9ePNh3417Ii9jjdfJmaLQ7lwx1/+juROu7G4jvZ+K6skqVUcRkdorr1pN5XdnIL+9Npt6/dKD7Z/sjru6VOtJ+2auBZ0pUN3s97713JVAwaC4cmwCwFTP02AZyIULsRGFQEPtrJXw2PdDz80Cm1urNChAoXPcsPOEVUdYfR5iPLHrl10YBiYBpVOwLUYc+7IfUxmQWV9BNzP+trf6jlgDrqrgFkVJRbHmmPwWx5by1pYLYMkGDDWXhxdrUABQn5np2TJSYRXVtQdyLLtjcc9Flz7+UzMcysZtT6TqPgEr+s73knivcIBGB5l3CX531xNoXW/fQvUJj41A3FZjN+13V5xrZRP1JPjLJO0RBpVTH5nXzB4sfCDLmZ64JTv2jXk9fYqo+6nMyN3YGOckes2SeAV/verLPL1fa5V1KlIjncsTZYe3tmaGelZ4ysGfElkZOskibBbFDb3pB3e/PM07UEAVtYe1L7wUiUGuIWFVuAoDvr11rFR28fGD9TdukdB2B4M8ll1G1bvW9KCV/L0rls1buywh5daMGJCPW/kNmYP29e93DQmr9MjG/XGzij/d76MuiFFKDzPv0YM/1ZZUzXeiv48Smnh3jTaoLZMFYqVw5L1LMixRBiBjwKwzx8QZ0rEPcFiU6LUJ0WrTixyE6yRAd6xAfbwhHAuDgOxRqPUPBW1u/Zpvr2TFxYnZVuwtW33LRQN+NWmPViy/TrZevOZXshNAsZVN3+TMwLh3s+8koybkAtsXZmMq94ZcZBjIbI2KLAiSjoO+vTLT9XQY5O2tkTp5MoGlkkvEaqEf3x+YLclwcdp5wVS2Pk6BEiSBKJ4x7KGve0pYBmsOOo4qn87AfXDbY84b0QM/PFR0chIVn8p4DMr8r2XJK3MR+HmU+ftRX1tTLMRGHiC3kb9799PondUJffqcTRwSJAL9yVT9axyZWU8eOWa4SFV9bKqnuVNXHWexviOj+CwZ6fgGMt2QLkjr8WIfNLjq5GdZ+LWoIAEe5ikpcUhkti6weUf3spYM9a3VsLOOe7uUu6QB42aY//v7uRNsbQXotg86OEjVO1h9VAcMEGKVb7kku/kVmIPd4rcMSRIXr2GGdxgRgr6lNSUV7gVqzNztI0aW5QunmQ53IMTvERf0kPKEAXCgEeHSHuF+5aLDn36bqCDdzBSkn2IjRW489Nk0jdf/sEN4XITraYNL5dsZCcbiJviGXSF2VHuz5Yiv6TQfAmc29n1mVTP2OQB8n4LUxMlGimW3bYJKIqwpVfbqk9iHX6K2ZZ3ofDkI9e5cCad5cE3FI4Uw2ntICTgMxtkp5OzBWmnNAW+vBjGffgvnFqmTqXQAuJcUbokTNDsjweOOMlzTG1xlspIr/MYEHsPI7RBVlKET0mSLs/wjrncsHeh8MDAVCV61rG6sjY0qkxlTvGmkcIkCp3/MqHjErlro/VnN1Lrn4bIXe3cjOScEGqCwOJM8l4fgJPvF6ityWS6beyoSPXLi5Z3OlcTJTsApZcEOMGLYKLQQyqSQ6CpVHKwl2X6HTD9E2WGzewTpkmJtVPeUuSsSjQm0AsrVMXAuMmno2kaJIfkTsbSLmJn+m/Ez3j+9i94zrpeh2s81t50aU7zBEhxZ0rFpLCWobOeK8YN1rLh7sW9GBdocmhE4c3xVAmYG+FfckUgNR5hYVdQW6T1oeetasCBG2QGgIJFuXD/Y/PdEVPNFlEQgvS248SvyZHVZGMck9e33FeYCMPHr+M33/G7y82cz2DJKOLh3sfRTA8vsXnvwKjeiJo1YXVTO9IoSYsMZm4gngYuHxYn39uVMFvwxII1C21j6V3vKnvuD+prsEoUsexpIItNz9vFv+tYK0OJ5fVLFWGDHG/HmH2d5z+caNfjvbWe0NrQDoYxs2FAF03D/v5C+X6sttUOeVRBrfdXAPqcIyszcxKbCqFGAa6HkAwAMrm086rkyRv1CL5lr3NXnVmUUmu8WQbok4ZuM7n+7ZHuyfvTmtKmh7SsB3d1p30wi5Qso8iZDUEnS7JfrWyymOGXimMsjZZf4a3Zc87bCy5k9wFSeBqNkjQlpA2HOLTuFnoKqOEGG7X6602TD3xSJ4LFjXca9fLYqapyQbpVUvWPeZkqKMCedlbB+RukUrT6tp+FXlHp0NUg+SSe889NjXIlZ3sUt4NUHnqqJBiYRUGaAigoliCt0BKzGieUXVMwn4z90xz4L977jxQTGjbx9VNQpSO8n5UpDWgbmo9olLhvr+VKNMmm2e8YzALevz2WTqzxFwswurANj1zMXTAWD6XhIkMWIugrkgcp+46Mxs7empDFnOVNGvzGlYmUx9xoA+BwKNejFz41VtqG1kx3lBSv968WDfv/gxdrsPbe49QxZp47ujaRaZgvbmpK7puv3scx/nXl7T3QgXzOgM7un3ZwEzm+/AyyR9+Y/CPfDO+f4NGVTImpclXk7jmXU/8sxqtDsAkEu03vjgolM0l2wrZ5MpuT+5WLPJtq0/PWTJvGr32BF8Ntn2/77ffHJ/tmnx2yu/d3eey+/ixwCQXbj4lfclUj94sPkUzSVTkkumbC6Z0qz3b/dHi16luWTblyvWm6Ylce9gpffbYqe9WtMZaW8KUC090vuQ032lFY7XQU/7vDNNSqFa54Hv7vPWItj8unHdFwk13vqCp9+XOVTTjGtdjwPheSeuRS0uwDXolpf7fOvKdV6wl9q+VsJLksoh7ZnVurfP+mxcqxY5GJQVVrq0WwEKRtrujX1TK2/sSxlc7TxlkLOrkqnzosTfK3jz4xmAxIi5BDp32eY//iiH9C75E0E523ea2xY/M1p+8qrnHtsZKFIzfSYFaA3aTWCV55Kp9xnQF2PEC0e8OnMO8rAYoDgbKoh7Q3qg96rpkhlf1nO6Q4QIESJEiFqJlADNHn1aE8qFPzmg+a4fm25gxxm29puZwZ4P1FLKvLvlzpWfu6ep9aQY8zUR4mUuFOWK8m2F2iixASAlkb/PDPbe5n92yuEtIaGHCBEiRIiDhNQ7mNAl2UTqBw1s3pFXVxTEDogE+qyIaUkP/fHZToAms7yDjnK741kNLOs7Fi5uaGR8hEj/Kco8b0RE4CkbFJTBNbDjlFWeKYl8IDPY+9NayBwI44EhQoQIEeIgQSfWMDz2zAWzkb0e+GLr2RyuZP8qGO082ee7ZhY2CfKANChfW7Wo7dJ6R/4QN/x5Ac0bEWvJS9KmoLFRIztOWeTBF8V9Y2aw96er0e5kamxKE1roIUKECBHiILHQfbf7opZDIfwnB7zA9XnS8ZpMPYtS+eQLn310CLs5djbIZ6h0ya9Kps4j0McjRG8WAP48A66wyqWejClB8yLatXyw5wZg5q790EIPESJEiBAHBYLZAplN/c8T8J91zASvqRRZFYkTL7BR5ysEaA7pmqui1LfG/ZJozSBnHzz22Fgu2ZZZmUj9T5T4exFv9Kn4LVyNV0qn1iGiBnZMWeUXwyX7+uWDPTcEFVmZmc/FCBEiRIgQIQ4OBHHw3KKTkyzSy6C5LpQCt3cdG1OwclN6sOcTgFeW5g8k0k7/O1oBCioyvBGo4+7wlU2vOlrYzRDw/jhxCwCMqohCMT7rQy1ApoENRsUOCOja5QPrvwpA96QDZUjoIUKECBHioELgyl6RSF0115gv7KyY7kj+aNJRlTv8+eWbpv2+BS1N7Ji3MON8Vbwtzmaeq4qSSkDMJiByBXEDGxoVa0n1di271y579tFBAvAve9i0KiT0ECFChAhxsIGyAKOlxeAF7q4n57V5HSd1BaSBDRfEbhPod4nop7D6ZIRpZ0mMIS7PB9ExUCyB0mIlnFZHPIeJMCoCgbj+kDCGHyNXENcTUxkKUb0PiuuWDfb8wfMaeNPV9vihwnUNESJEiBAHG4IWzvccffIrYmX5lUOcGFU7RuqAWgM2MWaoKkpQWNUiACdGbBgYmxxaVIWFije7cWxyoChUGWTq2KAoAlX9mbJcv3xz32rPUwAzmw2HQkIPESJEiBAHJYK69HsTqVfHiH4YZW4aEdeFl7RG6jWe8QeCEQdT2vwBLeqPwSGfxFFpjUeIOEaMgkiRoD9wRW/LDPV2+3/EPgHPaue8kNBDhAgRIsRBiyCefk9T60lxNt+MM7+2oAJXxfpz/0ir905XwBvbBpCJEFGMGFYVRZUnHVBWWe++YJM3wMX/HqK91AI3JPQQIUKECBGSOnI2i5aoaTafIMWVcTZJAeCqwKpWMrACIAPyZ/MSDBGKKiiLbFbCQw7xSjc//PPM9ideBIKe/6C9PXI5JPQQIUKECHHQo3Is8t2JJYfHUTofhHNFsUShCxzmePC3rqpC9UUQPQ9FPwFrAflVpOT++vznHttZqSjsy6E0IaGHCBEiRIgQPidmJ3R5yy56bZ2V/JFR0kMBgFTJwo4qR7di0/FDE5u/BBMrd2OaZogQIUKECBFiNqEArUa7U0unuA6AV6PdySJtdD8byf8fhRXGLVxNh7YAAAAASUVORK5CYII=">
+  </header>
+
+  <div id="restoreBanner" class="restore-banner" style="display:none;"><span></span><button class="btn-x" onclick="this.parentNode.style.display='none'" title="Masquer">✕</button></div>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" id="tabBtn4" data-tab="4">Checklist</button>
+    <button class="tab-btn" id="tabBtn3" data-tab="3">Aperçu GZD</button>
+    <button class="tab-btn" id="tabBtn1" data-tab="1">Stat simple</button>
+    <button class="tab-btn" id="tabBtn2" data-tab="2">Stat multiples</button>
+    <button class="tab-btn" id="tabBtn5" data-tab="5">Contrôle PrintCenter</button>
+  </div>
+
+  <div id="tabPanel1" class="tab-panel">
+
+  <!-- STEP 1 : EXCEL -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">1</div>
+      <h2>Fichier des dossards</h2>
+    </div>
+    <div class="step-sub">Le fichier Excel export des dossards (une ligne par numéro) : sert à vérifier le total et à repérer les trous dans les plages (numéros non produits, dossards vides via la colonne DataOK).</div>
+
+    <div id="excelDrop" class="dropzone">
+      <div class="dz-icon">📄</div>
+      <div class="dz-main">Dépose le fichier Excel ici</div>
+      <div class="dz-sub">ou clique pour choisir un fichier (.xlsx, .xls, .csv)</div>
+      <input type="file" id="excelInput" accept=".xlsx,.xls,.csv">
+    </div>
+    <div id="excelResult" style="display:none; margin-top:14px;"></div>
+  </div>
+
+  <!-- STEP 2 : TITLE -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">2</div>
+      <h2>Nom de la course</h2>
+    </div>
+    <div class="step-sub">Utilisé pour le titre du protocole exporté.</div>
+    <input type="text" id="eventTitle" class="title-input" placeholder="ex. Wylandlauf 2026">
+  </div>
+
+  <!-- STEP 3 : SCREENSHOT + TABLE -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">3</div>
+      <h2>Répartition des dossards (EMM)</h2>
+    </div>
+    <div class="step-sub">Dépose l'export EMM « Available Bibs » (le fichier Excel, pas le screenshot) — les plages sont lues automatiquement. Tu peux ensuite corriger ou ajouter des lignes à la main.</div>
+
+    <div id="bibsDrop" class="dropzone">
+      <div class="dz-icon">📊</div>
+      <div class="dz-main">Dépose l'export « Available Bibs » ici</div>
+      <div class="dz-sub">ou clique pour choisir un fichier (.xls, .xlsx)</div>
+      <input type="file" id="bibsInput" accept=".xls,.xlsx,.csv">
+    </div>
+    <div id="bibsStatus" style="display:none;" class="ocr-status"></div>
+
+    <table class="rows-table" id="rowsTable">
+      <thead>
+        <tr>
+          <th style="width:26px;"></th>
+          <th>Von</th>
+          <th>Bis</th>
+          <th>Notes</th>
+          <th>Catégorie</th>
+          <th style="text-align:center;">Anzahl</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="rowsBody"></tbody>
+    </table>
+    <div id="emptyRowsHint" class="empty-hint">Aucune ligne pour l'instant — dépose l'export « Available Bibs » ou ajoute une ligne manuellement.</div>
+
+    <button class="add-row-link" id="addRowBtn">+ Ajouter une ligne</button>
+
+    <div class="toolbar">
+      <input type="text" id="bulkCategory" placeholder="Nom de la catégorie (ex. Vormeldung)">
+      <button class="btn btn-ghost" id="applyBulkBtn">Appliquer aux lignes sélectionnées</button>
+    </div>
+  </div>
+
+  <!-- STEP 4 : RESULTS -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">4</div>
+      <h2>Résultat</h2>
+    </div>
+    <div id="resultsWrap">
+      <div class="empty-hint">Complète les lignes ci-dessus pour voir le résultat.</div>
+    </div>
+    <div id="crossCheck"></div>
+  </div>
+
+  <!-- STEP 5 : SINAS -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">5</div>
+      <h2>Sinas à prévoir</h2>
+    </div>
+    <div id="sinasWrap"><div class="empty-hint">Complète les lignes ci-dessus pour voir le nombre de paquets.</div></div>
+  </div>
+
+  <footer class="export-bar">
+    <button class="btn btn-soft" id="resetBtn">Recommencer</button>
+    <button class="btn btn-primary" id="exportBtn" disabled>Télécharger l'Excel</button>
+  </footer>
+
+  </div><!-- /tabPanel1 -->
+
+  <div id="tabPanel2" class="tab-panel">
+
+  <!-- STEP 1b : AVAILABLE BIBS -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">1</div>
+      <h2>Répartition des dossards (EMM)</h2>
+    </div>
+    <div class="step-sub">Dépose l'export « Available Bibs ». Pour chaque ligne, indique à quelle <b>production</b> elle appartient (ex. « Radklassiker &amp; Standing », « Handbike ») et sa <b>catégorie</b> à l'intérieur de cette production. Coche des lignes puis utilise les boutons pour remplir plusieurs lignes d'un coup.</div>
+
+    <div id="bibsDrop2" class="dropzone">
+      <div class="dz-icon">📊</div>
+      <div class="dz-main">Dépose l'export « Available Bibs » ici</div>
+      <div class="dz-sub">ou clique pour choisir un fichier (.xls, .xlsx)</div>
+      <input type="file" id="bibsInput2" accept=".xls,.xlsx,.csv">
+    </div>
+    <div id="bibsStatus2" style="display:none;" class="ocr-status"></div>
+
+    <table class="rows-table" id="rowsTable2">
+      <thead>
+        <tr>
+          <th style="width:26px;"></th>
+          <th>Von</th>
+          <th>Bis</th>
+          <th>Notes</th>
+          <th>Production</th>
+          <th>Catégorie</th>
+          <th style="text-align:center;">Anzahl</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="rowsBody2"></tbody>
+    </table>
+    <div id="emptyRowsHint2" class="empty-hint">Aucune ligne pour l'instant — dépose l'export « Available Bibs » ou ajoute une ligne manuellement.</div>
+
+    <button class="add-row-link" id="addRowBtn2">+ Ajouter une ligne</button>
+
+    <div class="toolbar">
+      <input type="text" id="bulkProduction2" placeholder="Nom de la production (ex. Handbike)">
+      <button class="btn btn-ghost" id="applyBulkProdBtn2">Appliquer la production aux lignes sélectionnées</button>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="bulkCategory2" placeholder="Nom de la catégorie (ex. Frauen)">
+      <button class="btn btn-ghost" id="applyBulkCatBtn2">Appliquer la catégorie aux lignes sélectionnées</button>
+    </div>
+  </div>
+
+  <!-- STEP 2b : STATISTIQUES PAR PRODUCTION -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">2</div>
+      <h2>Statistiques par production</h2>
+    </div>
+    <div class="step-sub">Une table de résultat distincte est générée pour chaque production.</div>
+    <div id="multiStatsWrap">
+      <div class="empty-hint">Complète les lignes ci-dessus pour voir les statistiques.</div>
+    </div>
+    <div id="sinasWrap2" style="display:none;"></div>
+  </div>
+
+  <!-- STEP 3b : BONS DE PRODUCTION -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">3</div>
+      <h2>Bons de production (Aufträge)</h2>
+    </div>
+    <div class="step-sub">Ajoute un bon par fichier de production (Rückennummern, Sattelstütznummer, Kleidersackkleber…). Le total attendu peut être calculé à partir des catégories de l'étape 1, à partir d'autres bons (ex. Verpackungsauftrag = somme des autres), ou saisi à la main.</div>
+    <div id="bonsWrap"></div>
+    <button class="add-row-link" id="addBonBtn">+ Ajouter un bon</button>
+  </div>
+
+  <!-- STEP 4b : ANOMALIES -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">4</div>
+      <h2>Anomalies détectées</h2>
+    </div>
+    <div class="step-sub">Doublons de dossards, lignes vides, incohérences entre fichiers, nachmeldungen potentiellement non reprises.</div>
+    <div id="anomaliesWrap">
+      <div class="empty-hint">Importe des bons de production pour lancer la détection.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">5</div>
+      <h2>Nom de la course &amp; export</h2>
+    </div>
+    <input type="text" id="eventTitle2" class="title-input" placeholder="ex. Radklassiker Chur-Arosa 2026">
+    <div style="margin-top:16px;">
+      <button class="btn btn-primary" id="exportBtn2">Télécharger l'Excel (une feuille par production)</button>
+    </div>
+  </div>
+
+  </div><!-- /tabPanel2 -->
+
+  <div id="tabPanel3" class="tab-panel">
+
+  <!-- STEP 1c : EXCEL -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">1</div>
+      <h2>Fichier des dossards</h2>
+    </div>
+    <div class="step-sub">Repris automatiquement de l'onglet « Stat simple » s'il y est déjà déposé. Sinon, dépose-le ici.</div>
+    <div id="gzdExcelInfo"></div>
+    <div id="gzdExcelDrop" class="dropzone">
+      <div class="dz-icon">📄</div>
+      <div class="dz-main">Dépose le fichier Excel des dossards ici</div>
+      <div class="dz-sub">ou clique pour choisir un fichier (.xlsx, .xls, .csv)</div>
+      <input type="file" id="gzdExcelInput" accept=".xlsx,.xls,.csv">
+    </div>
+  </div>
+
+  <!-- STEP 2c : PDF -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">2</div>
+      <h2>GZD (PDF)</h2>
+    </div>
+    <div class="step-sub">Le PDF « Gut zum Druck » du graphiste, avec son texte d'exemple (ex. ALEXANDER, 999).</div>
+    <div id="gzdPdfDrop" class="dropzone">
+      <div class="dz-icon">🖼️</div>
+      <div class="dz-main">Dépose le GZD ici</div>
+      <div class="dz-sub">ou clique pour choisir un fichier (.pdf)</div>
+      <input type="file" id="gzdPdfInput" accept=".pdf,application/pdf">
+    </div>
+    <div id="gzdPdfStatus" class="ocr-status" style="display:none;"></div>
+  </div>
+
+  <!-- STEP 3c : MAPPING -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">3</div>
+      <h2>Quelle colonne va où</h2>
+    </div>
+    <div class="step-sub">Le texte d'exemple repéré sur le GZD est listé ci-dessous avec une colonne proposée — corrige si besoin. Pour ajouter un champ, clique-glisse sur le dessin pour tracer sa zone : la hauteur de la zone donne la taille du texte, et l'aperçu signale ce qui dépasse. Fais glisser un cadre existant pour le déplacer. Une détection fausse se supprime avec ✕ dans le tableau, ou en la sélectionnant puis en appuyant sur Suppr.</div>
+    <div id="gzdMapEmpty" class="empty-hint">Dépose le GZD à l'étape 2.</div>
+    <div id="gzdMapWrap" style="display:none;">
+      <div id="gzdPageTabs" class="gzd-pagetabs"></div>
+      <div id="gzdEditor" class="gzd-editor">
+        <canvas id="gzdEditorCanvas"></canvas>
+        <div id="gzdOverlay" class="gzd-overlay"></div>
+      </div>
+      <label class="gzd-showall"><input type="checkbox" class="checkbox" id="gzdShowAll"> Afficher aussi les autres textes du GZD (titres, légendes…)</label>
+      <table class="rows-table gzd-fields">
+        <thead>
+          <tr>
+            <th style="width:30px;">#</th>
+            <th>Sur le GZD</th>
+            <th>Colonne</th>
+            <th>Contenu</th>
+            <th title="Majuscules">MAJ</th>
+            <th>Taille</th>
+            <th>Aligné</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="gzdFieldsBody"></tbody>
+      </table>
+      <div id="gzdFieldsHint" class="empty-hint" style="display:none;"></div>
+      <div id="gzdColorsWrap"></div>
+    </div>
+  </div>
+
+  <!-- STEP 4c : PREVIEW -->
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">4</div>
+      <h2>Aperçu</h2>
+    </div>
+    <div class="step-sub">Rendu approximatif : la police est une police proche de celle du graphiste, ajustée à la largeur de l'exemple. Suffisant pour repérer ce qui déborde, pas pour valider l'impression au pixel près.</div>
+    <div id="gzdPrevEmpty" class="empty-hint">Il faut le fichier des dossards et le GZD pour voir l'aperçu.</div>
+    <div id="gzdPrevWrap" style="display:none;">
+      <div class="toolbar" style="margin-top:0;">
+        <button class="btn btn-primary" id="gzdRandomBtn">3 dossards au hasard</button>
+        <button class="btn btn-ghost" id="gzdExtremeBtn">Cas extrêmes (textes les plus longs)</button>
+      </div>
+      <div id="gzdPrevPages" class="gzd-prevpages"></div>
+      <div id="gzdWarnings"></div>
+      <div id="gzdPreview"></div>
+    </div>
+  </div>
+
+  </div><!-- /tabPanel3 -->
+
+  <div id="tabPanel4" class="tab-panel active">
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">✓</div>
+      <h2>Checklist Stnr-Produktion</h2>
+    </div>
+    <div class="step-sub">D'après la « Checkliste Eventabwicklung ». Les cases cochées sont sauvegardées dans ce navigateur jusqu'au clic sur « Nouvelle production ».</div>
+    <div class="ck-head">
+      <input type="text" id="ckCourse" class="title-input" placeholder="Nom de la course (ex. Pfäffikersee-Lauf 2026)">
+      <div class="ck-progress">
+        <div class="ck-progress-top"><span id="ckProgressText"></span><span id="ckDoneBadge" class="badge ok" style="display:none; margin:0; padding:3px 10px;">✓ Production prête</span></div>
+        <div class="ck-track"><div id="ckProgressBar" class="ck-bar"></div></div>
+      </div>
+    </div>
+    <div class="ck-section">Stnr Produktion</div>
+    <div id="ckList"></div>
+  </div>
+  </div><!-- /tabPanel4 -->
+
+  <div id="tabPanel5" class="tab-panel">
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">1</div>
+      <h2>Excellisten-Prüfung (PrintCenter)</h2>
+    </div>
+    <div class="step-sub">Mêmes contrôles que l'outil « Excellisten-Prüfung » du PrintCenter, lancés automatiquement sur le fichier des dossards déjà déposé.</div>
+    <div class="pc-info">
+      <div class="pc-box pc-rules">
+        <div class="pc-btitle">Prüf-Richtlinien</div>
+        <ul>
+          <li><b>Header:</b> Pflichtspalten müssen vorhanden sein (Case-Insensitive).</li>
+          <li><b>Farben:</b> Englische Begriffe, Kleinschreibung, keine Leerzeichen.</li>
+          <li><b>Startzeit:</b> Muss zwingend als <b>Text</b> formatiert sein.</li>
+          <li><b>@-Check:</b> Keine @-Zeichen in Namen/Adressfeldern erlaubt.</li>
+        </ul>
+      </div>
+      <div class="pc-box pc-note">
+        <div class="pc-btitle">Wichtiger Hinweis</div>
+        <p>Das Tool hilft, die klassischen Fehlerquellen im Blick zu behalten. Spezialprüfungen finden nicht statt – eine gründliche Vorbereitung der Daten bleibt der wichtigste Schritt.</p>
+      </div>
+    </div>
+    <div id="pcExcelInfo"></div>
+    <div id="pcDrop" class="dropzone">
+      <div class="dz-icon">📄</div>
+      <div class="dz-main">Dépose le fichier Excel de production ici</div>
+      <div class="dz-sub">ou clique pour choisir un fichier (.xlsx, .xls) — il sera aussi repris dans les autres onglets</div>
+      <input type="file" id="pcInput" accept=".xlsx,.xls">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">2</div>
+      <h2>Résultat</h2>
+    </div>
+    <div id="pcResult"><div class="empty-hint">Dépose le fichier Excel pour lancer la vérification.</div></div>
+  </div>
+  </div><!-- /tabPanel5 -->
+
+</div>
+
+<script>
+// ---------- STATE ----------
+let excelRowCount = null;
+let excelBibs = null; // Map stnr -> true (données) / false (vide) / null (inconnu)
+let excelHasData = false;
+let excelFileName = '';
+let rows = [];
+let rowIdCounter = 1;
+
+// ---------- HELPERS ----------
+function el(id){ return document.getElementById(id); }
+
+function guessEventTitle(filename){
+  const stop = new Set(['startnrdata','startnummern','fiktiv','fikti','data','xlsx','xls','csv','export','liste']);
+  const base = filename.replace(/\.[^.]+$/, '');
+  const tokens = base.split(/[_\-\s]+/).filter(Boolean);
+  const seen = new Set();
+  const kept = [];
+  tokens.forEach(t => {
+    const low = t.toLowerCase();
+    if(stop.has(low)) return;
+    if(seen.has(low)) return;
+    seen.add(low);
+    kept.push(t);
+  });
+  return kept.join(' ');
+}
+
+// ---------- STEP 1: EXCEL ----------
+const excelDrop = el('excelDrop');
+const excelInput = el('excelInput');
+
+function setupDropzone(zone, input, onFile){
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', e => { if(e.target.files[0]) onFile(e.target.files[0]); });
+  ['dragenter','dragover'].forEach(evt => zone.addEventListener(evt, e => {
+    e.preventDefault(); zone.classList.add('drag');
+  }));
+  ['dragleave','drop'].forEach(evt => zone.addEventListener(evt, e => {
+    e.preventDefault(); zone.classList.remove('drag');
+  }));
+  zone.addEventListener('drop', e => {
+    if(e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+  });
+}
+
+setupDropzone(excelDrop, excelInput, handleExcelFile);
+
+function handleExcelFile(file){
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    PERSIST_FILES.excel = {name: file.name, buf: e.target.result.slice(0)};
+    processExcelBuffer(e.target.result, file.name);
+    persistSoon();
+  };
+  reader.readAsArrayBuffer(file);
+}
+function processExcelBuffer(buf, fname){
+  const file = {name: fname};
+  excelFileName = fname;
+  {
+    try{
+      const data = new Uint8Array(buf);
+      const wb = XLSX.read(data, {type:'array'});
+      const sheetName = wb.SheetNames[0];
+      const sheet = wb.Sheets[sheetName];
+      const json = XLSX.utils.sheet_to_json(sheet, {defval:null});
+      excelRowCount = json.length;
+      readExcelBibs(json);
+      gzdSetRows(XLSX.utils.sheet_to_json(sheet, {defval:'', raw:false}), file.name);
+      pcRun(buf, fname);
+      el('excelResult').style.display = 'block';
+      el('excelResult').innerHTML = `
+        <div class="file-pill">
+          <span>✅ ${excelRowCount} dossards importés</span>
+          <span class="fname">${file.name}</span>
+        </div>`;
+      const guess = guessEventTitle(file.name);
+      if(guess && !el('eventTitle').value){ el('eventTitle').value = guess; }
+      computeResults();
+    }catch(err){
+      el('excelResult').style.display = 'block';
+      el('excelResult').innerHTML = `<div class="file-pill" style="background:var(--amber-bg); color:var(--amber-ink);">⚠️ Fichier illisible — réessaie avec un export .xlsx</div>`;
+    }
+  }
+}
+
+// lit les numéros réellement produits (colonne Stnr) + données/vide (colonne DataOK)
+function readExcelBibs(json){
+  excelBibs = null; excelHasData = false;
+  if(!json.length) return;
+  const keys = Object.keys(json[0]);
+  const kStnr = keys.find(k => /^(stnr|stnrshow|startnummer|startnr|bib|nr|nummer|dossard)$/i.test(String(k).trim())) || keys[0];
+  const kData = keys.find(k => /^dataok$/i.test(String(k).trim()));
+  excelHasData = !!kData;
+  const m = new Map();
+  json.forEach(r => {
+    const n = parseInt(r[kStnr], 10);
+    if(isNaN(n)) return;
+    let d = null;
+    if(kData){ d = String(r[kData] == null ? '' : r[kData]).trim().toLowerCase() !== 'leer'; }
+    m.set(n, d);
+  });
+  excelBibs = m.size ? m : null;
+}
+
+// regroupe une liste de numéros en plages : [8,9,27,29,30,31] -> "8–9, 27, 29–31"
+function compressNums(list){
+  const out = [];
+  let a = null, b = null;
+  list.forEach(n => {
+    if(a === null){ a = b = n; }
+    else if(n === b + 1){ b = n; }
+    else { out.push(a === b ? `${a}` : `${a}–${b}`); a = b = n; }
+  });
+  if(a !== null) out.push(a === b ? `${a}` : `${a}–${b}`);
+  return out.join(', ');
+}
+
+// statistique réelle d'une plage d'après le fichier des dossards
+function rangeStats(von, bis){
+  let prod = 0, data = 0, leer = 0;
+  const missing = [];
+  for(let n = von; n <= bis; n++){
+    if(excelBibs.has(n)){
+      prod++;
+      const d = excelBibs.get(n);
+      if(d === true) data++; else if(d === false) leer++;
+    } else missing.push(n);
+  }
+  return {prod, data, leer, gaps: missing.length, missing: compressNums(missing)};
+}
+
+// ---------- STEP 3: "AVAILABLE BIBS" EXPORT ----------
+const bibsDrop = el('bibsDrop');
+const bibsInput = el('bibsInput');
+setupDropzone(bibsDrop, bibsInput, handleBibsFile);
+
+function normHeader(v){
+  return (v === null || v === undefined) ? '' : String(v).trim().toLowerCase();
+}
+
+function parseAvailableBibs(aoa){
+  // 1) find the header row containing "from" and "to"
+  let headerRowIdx = -1, colFrom = -1, colTo = -1, colNotes = -1;
+  for(let i = 0; i < aoa.length; i++){
+    const row = aoa[i];
+    if(!row) continue;
+    const fromIdx = row.findIndex(c => normHeader(c) === 'from');
+    const toIdx = row.findIndex(c => normHeader(c) === 'to');
+    if(fromIdx !== -1 && toIdx !== -1){
+      headerRowIdx = i; colFrom = fromIdx; colTo = toIdx;
+      const notesIdx = row.findIndex(c => normHeader(c) === 'notes');
+      colNotes = notesIdx;
+      break;
+    }
+  }
+  if(headerRowIdx === -1) return {rows: [], titleGuess: ''};
+
+  // 2) guess the event title from any cell like "<Event> - Available Bibs"
+  let titleGuess = '';
+  outer:
+  for(const row of aoa){
+    if(!row) continue;
+    for(const cell of row){
+      if(typeof cell === 'string' && /available bibs/i.test(cell)){
+        titleGuess = cell.split(/\s-\s/)[0].trim();
+        break outer;
+      }
+    }
+  }
+
+  // 3) read data rows below the header
+  const extracted = [];
+  for(let i = headerRowIdx + 1; i < aoa.length; i++){
+    const row = aoa[i];
+    if(!row) continue;
+    const von = parseInt(row[colFrom], 10);
+    const bis = parseInt(row[colTo], 10);
+    if(isNaN(von) || isNaN(bis)) continue;
+    let notes = '';
+    if(colNotes !== -1 && row[colNotes] !== null && row[colNotes] !== undefined){
+      notes = String(row[colNotes]).trim();
+    }
+    extracted.push({von, bis, notes});
+  }
+  return {rows: extracted, titleGuess};
+}
+
+function handleBibsFile(file){
+  const statusEl = el('bibsStatus');
+  statusEl.style.display = 'flex';
+  statusEl.innerHTML = `<div class="spinner"></div><span>Lecture du fichier…</span>`;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(sheet, {header:1, defval:null});
+      const {rows: extracted, titleGuess} = parseAvailableBibs(aoa);
+
+      if(extracted.length === 0){
+        statusEl.innerHTML = `<span>Le fichier n'a pas le format attendu (colonnes "from"/"to" introuvables) — ajoute les lignes à la main ci-dessous.</span>`;
+        return;
+      }
+
+      const doImport = rows.length === 0 || await askConfirm(`Remplacer les ${rows.length} ligne(s) actuelle(s) par les ${extracted.length} plage(s) trouvées dans ce fichier ?`, 'Remplacer');
+      if(!doImport) { statusEl.style.display = 'none'; return; }
+
+      rows = extracted.map(r => ({
+        id: rowIdCounter++,
+        von: r.von, bis: r.bis, notes: r.notes,
+        category: r.notes, selected:false
+      }));
+      renderRows();
+
+      if(titleGuess && !el('eventTitle').value){ el('eventTitle').value = titleGuess; }
+
+      statusEl.innerHTML = `<span>✅ ${extracted.length} plage(s) importée(s) — vérifie les catégories ci-dessous, puis regroupe les lignes si besoin.</span>`;
+    }catch(err){
+      statusEl.innerHTML = `<span>Fichier illisible — ajoute les lignes à la main ci-dessous.</span>`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ---------- ROWS TABLE ----------
+function addRow(){
+  rows.push({id: rowIdCounter++, von:'', bis:'', notes:'', category:'', selected:false});
+  renderRows();
+}
+el('addRowBtn').addEventListener('click', addRow);
+
+function removeRow(id){
+  rows = rows.filter(r => r.id !== id);
+  renderRows();
+}
+
+function anzahlFor(r){
+  const von = parseInt(r.von, 10), bis = parseInt(r.bis, 10);
+  if(isNaN(von) || isNaN(bis) || bis < von) return null;
+  return bis - von + 1;
+}
+
+function renderRows(){
+  const body = el('rowsBody');
+  body.innerHTML = '';
+  el('emptyRowsHint').style.display = rows.length ? 'none' : 'block';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    const anzahl = anzahlFor(r);
+    tr.innerHTML = `
+      <td><input type="checkbox" class="checkbox" data-role="select" data-id="${r.id}" ${r.selected ? 'checked':''}></td>
+      <td><input type="number" data-role="von" data-id="${r.id}" value="${r.von}"></td>
+      <td><input type="number" data-role="bis" data-id="${r.id}" value="${r.bis}"></td>
+      <td><input type="text" data-role="notes" data-id="${r.id}" value="${escapeAttr(r.notes)}" placeholder="ex. vormeldungen"></td>
+      <td><input type="text" data-role="category" data-id="${r.id}" value="${escapeAttr(r.category)}" placeholder="ex. Vormeldung"></td>
+      <td class="anzahl">${anzahl === null ? '—' : anzahl}</td>
+      <td class="rowdel"><button data-role="del" data-id="${r.id}" title="Supprimer">✕</button></td>
+    `;
+    body.appendChild(tr);
+  });
+  computeResults();
+}
+
+function escapeAttr(s){
+  return (s || '').replace(/"/g, '&quot;');
+}
+
+el('rowsBody').addEventListener('input', e => {
+  const role = e.target.dataset.role;
+  const id = parseInt(e.target.dataset.id, 10);
+  const row = rows.find(r => r.id === id);
+  if(!row) return;
+  if(role === 'von' || role === 'bis'){
+    row[role] = e.target.value;
+    const tr = e.target.closest('tr');
+    const anzahl = anzahlFor(row);
+    tr.querySelector('.anzahl').textContent = anzahl === null ? '—' : anzahl;
+    computeResults();
+  } else if(role === 'notes' || role === 'category'){
+    row[role] = e.target.value;
+    computeResults();
+  }
+});
+
+el('rowsBody').addEventListener('change', e => {
+  if(e.target.dataset.role === 'select'){
+    const id = parseInt(e.target.dataset.id, 10);
+    const row = rows.find(r => r.id === id);
+    if(row) row.selected = e.target.checked;
+  }
+});
+
+el('rowsBody').addEventListener('click', e => {
+  if(e.target.dataset.role === 'del'){
+    removeRow(parseInt(e.target.dataset.id, 10));
+  }
+});
+
+el('applyBulkBtn').addEventListener('click', () => {
+  const val = el('bulkCategory').value.trim();
+  if(!val) return;
+  let any = false;
+  rows.forEach(r => { if(r.selected){ r.category = val; any = true; } });
+  if(any){
+    el('bulkCategory').value = '';
+    renderRows();
+  }
+});
+
+// ---------- RESULTS ----------
+function groupKeyFor(r){
+  if(r.category && r.category.trim()) return r.category.trim();
+  if(r.notes && r.notes.trim()) return r.notes.trim();
+  return `Plage ${r.von}-${r.bis}`;
+}
+
+function computeResults(){
+  const validRows = rows.filter(r => anzahlFor(r) !== null);
+  const wrap = el('resultsWrap');
+  const cc = el('crossCheck');
+  el('exportBtn').disabled = validRows.length === 0;
+
+  if(validRows.length === 0){
+    wrap.innerHTML = `<div class="empty-hint">Complète les lignes ci-dessus pour voir le résultat.</div>`;
+    cc.innerHTML = '';
+    el('sinasWrap').innerHTML = `<div class="empty-hint">Complète les lignes ci-dessus pour voir le nombre de paquets.</div>`;
+    return;
+  }
+
+  const groupsMap = new Map();
+  validRows.forEach(r => {
+    const key = groupKeyFor(r);
+    if(!groupsMap.has(key)) groupsMap.set(key, []);
+    groupsMap.get(key).push(r);
+  });
+
+  const groups = Array.from(groupsMap.entries()).map(([name, list]) => {
+    const sub = list.map(r => {
+      const von = parseInt(r.von,10), bis = parseInt(r.bis,10), plage = anzahlFor(r);
+      if(!excelBibs) return {von, bis, plage, anzahl: plage};
+      const st = rangeStats(von, bis);
+      return {von, bis, plage, anzahl: st.prod, data: st.data, leer: st.leer, gaps: st.gaps, missing: st.missing};
+    }).sort((a,b) => a.von - b.von);
+    const total = sub.reduce((s,x) => s + x.anzahl, 0);
+    const minVon = Math.min(...sub.map(s => s.von));
+    return {name, sub, total, minVon};
+  }).sort((a,b) => a.minVon - b.minVon);
+
+  const grandTotal = groups.reduce((s,g) => s + g.total, 0);
+  const det = !!excelBibs;            // statistique détaillée (trous) possible
+  const dl = det && excelHasData;     // colonnes données / vides
+  const sumOf = (list, k) => list.reduce((t, x) => t + (x[k] || 0), 0);
+  const allSubs = groups.flatMap(g => g.sub);
+  const extraCells = (o, cls) => !det ? '' :
+      `${dl ? `<td class="num">${o.data}</td><td class="num">${o.leer}</td>` : ''}<td class="num">${o.gaps ? o.gaps : '–'}</td><td class="${cls || ''}" style="font-size:13px;">${o.missing || ''}</td>`;
+
+  let html = `<table class="results-table"><thead><tr>
+      <th>Catégorie</th><th>Von</th><th>Bis</th>${det ? '<th style="text-align:right;">Plage</th>' : ''}<th style="text-align:right;">${det ? 'Produits' : 'Anzahl'}</th>
+      ${det ? `${dl ? '<th style="text-align:right;">Données</th><th style="text-align:right;">Vides</th>' : ''}<th style="text-align:right;">Trous</th><th>Non produits</th>` : ''}
+    </tr></thead><tbody>`;
+  groups.forEach(g => {
+    g.sub.forEach((s, i) => {
+      html += `<tr class="${i===0 ? 'grp-first':''}">
+        <td class="${i===0 ? 'cat':'sub'}">${i===0 ? escapeHtml(g.name) : ''}</td>
+        <td class="num">${s.von}</td>
+        <td class="num">${s.bis}</td>
+        ${det ? `<td class="num">${s.plage}</td>` : ''}
+        <td class="num">${s.anzahl}</td>
+        ${extraCells(s)}
+      </tr>`;
+    });
+    if(g.sub.length > 1){
+      const o = {data: sumOf(g.sub,'data'), leer: sumOf(g.sub,'leer'), gaps: sumOf(g.sub,'gaps'), missing: ''};
+      html += `<tr class="subtotal"><td></td><td></td><td>Sous-total</td>${det ? `<td class="num">${sumOf(g.sub,'plage')}</td>` : ''}<td class="num">${g.total}</td>${extraCells(o)}</tr>`;
+    }
+  });
+  const ot = {data: sumOf(allSubs,'data'), leer: sumOf(allSubs,'leer'), gaps: sumOf(allSubs,'gaps'), missing: ''};
+  html += `<tr class="total-row"><td></td><td></td><td>Total</td>${det ? `<td class="num">${sumOf(allSubs,'plage')}</td>` : ''}<td class="num">${grandTotal}</td>${extraCells(ot)}</tr>`;
+  html += `</tbody></table>`;
+  wrap.innerHTML = html;
+
+  if(excelRowCount !== null){
+    const msgs = [];
+    if(excelRowCount === grandTotal){
+      msgs.push(`<div class="badge ok">✓ Le total correspond aux ${excelRowCount} dossards importés</div>`);
+    } else {
+      const diff = grandTotal - excelRowCount;
+      msgs.push(`<div class="badge warn">⚠️ Écart de ${Math.abs(diff)} par rapport aux ${excelRowCount} dossards importés (${diff > 0 ? 'total trop haut' : 'total trop bas'})</div>`);
+    }
+    if(det){
+      const outside = [...excelBibs.keys()].filter(n => !allSubs.some(s => n >= s.von && n <= s.bis)).sort((a,b) => a - b);
+      if(outside.length) msgs.push(`<div class="badge warn">⚠️ ${outside.length} dossard(s) du fichier hors des plages : ${compressNums(outside)}</div>`);
+      if(excelBibs.size < excelRowCount) msgs.push(`<div class="badge warn">⚠️ ${excelRowCount - excelBibs.size} numéro(s) en double ou sans numéro dans le fichier</div>`);
+      if(ot.gaps) msgs.push(`<div class="badge neutral">${ot.gaps} numéro(s) des plages ne sont pas produits — voir la colonne « non produits »</div>`);
+    }
+    cc.innerHTML = msgs.join(' ');
+  } else {
+    cc.innerHTML = `<div class="badge neutral">Dépose le fichier Excel (étape 1) pour vérifier automatiquement ce total</div>`;
+  }
+
+  window.__lastGroups = groups;
+  window.__lastGrandTotal = grandTotal;
+  renderSinas(grandTotal);
+}
+
+// Sinas : toujours 4 par dossard, paquets de 1000 (affiché seulement, pas exporté)
+function sinasPacksFor(total){ return Math.ceil(total * 4 / 1000); }
+
+function renderSinas(grandTotal){
+  const n = sinasPacksFor(grandTotal);
+  el('sinasWrap').innerHTML = `<div class="sinas-big">${n}<small>paquet${n > 1 ? 's' : ''} de 1000</small></div>`;
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ---------- EXPORT ----------
+el('exportBtn').addEventListener('click', () => {
+  const groups = window.__lastGroups || [];
+  const grandTotal = window.__lastGrandTotal || 0;
+  const title = (el('eventTitle').value || 'Course').trim();
+
+  const det = !!excelBibs, dl = det && excelHasData;
+  const sumOf = (list, k) => list.reduce((t, x) => t + (x[k] || 0), 0);
+  const extra = o => !det ? [] : [o.plage, ...(dl ? [o.data, o.leer] : []), o.gaps, o.missing || ''];
+  const aoa = [];
+  aoa.push([`${title} - Protokoll Export Stnr-Druck`, '', '', '', '']);
+  aoa.push(['Kategorie', '', 'von', 'bis', 'Anzahl', ...(det ? ['Bereich', ...(dl ? ['davon Daten', 'davon leer'] : []), 'Lücken', 'nicht produziert'] : [])]);
+  groups.forEach(g => {
+    g.sub.forEach((s, i) => {
+      aoa.push([i === 0 ? g.name : '', '', s.von, s.bis, s.anzahl, ...extra(s)]);
+    });
+    if(g.sub.length > 1){
+      aoa.push(['', '', '', 'Sous-total', g.total, ...extra({plage: sumOf(g.sub,'plage'), data: sumOf(g.sub,'data'), leer: sumOf(g.sub,'leer'), gaps: sumOf(g.sub,'gaps')})]);
+    }
+  });
+  const all = groups.flatMap(g => g.sub);
+  aoa.push(['', '', '', 'total', grandTotal, ...extra({plage: sumOf(all,'plage'), data: sumOf(all,'data'), leer: sumOf(all,'leer'), gaps: sumOf(all,'gaps')})]);
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:26},{wch:3},{wch:9},{wch:9},{wch:10}, ...(det ? [{wch:9}, ...(dl ? [{wch:11},{wch:10}] : []), {wch:8},{wch:40}] : [])];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Tabelle1');
+  const safeTitle = title.replace(/[^a-z0-9]+/gi, '_');
+  saveWorkbook(wb, `Statistik_${safeTitle}.xlsx`);
+});
+
+// ---------- RESET ----------
+el('resetBtn').addEventListener('click', async () => {
+  if(!(await askConfirm('Recommencer efface les données saisies pour cette course. Continuer ?', 'Recommencer'))) return;
+  excelRowCount = null; excelFileName = ''; excelBibs = null; excelHasData = false;
+  rows = []; rowIdCounter = 1;
+  el('excelResult').style.display = 'none';
+  el('excelResult').innerHTML = '';
+  el('eventTitle').value = '';
+  el('bibsStatus').style.display = 'none';
+  excelInput.value = '';
+  PERSIST_FILES.excel = null;
+  bibsInput.value = '';
+  renderRows();
+});
+
+renderRows();
+
+// ================= TAB SWITCH =================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    el('tabPanel' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ================= TAB 2 : CAS COMPLEXE =================
+const T2 = {
+  bibsRows: [],
+  bibsIdCounter: 1,
+  bons: [],
+  bonIdCounter: 1
+};
+
+function t2AnzahlFor(r){
+  const von = parseInt(r.von, 10), bis = parseInt(r.bis, 10);
+  if(isNaN(von) || isNaN(bis) || bis < von) return null;
+  return bis - von + 1;
+}
+
+// ---------- STEP 1b: AVAILABLE BIBS ----------
+setupDropzone(el('bibsDrop2'), el('bibsInput2'), handleBibsFile2);
+
+function parseAvailableBibs2(aoa){
+  let headerRowIdx = -1, colFrom = -1, colTo = -1, colNotes = -1, colAlloc = -1, colFree = -1;
+  for(let i = 0; i < aoa.length; i++){
+    const row = aoa[i];
+    if(!row) continue;
+    const fromIdx = row.findIndex(c => normHeader(c) === 'from');
+    const toIdx = row.findIndex(c => normHeader(c) === 'to');
+    if(fromIdx !== -1 && toIdx !== -1){
+      headerRowIdx = i; colFrom = fromIdx; colTo = toIdx;
+      colNotes = row.findIndex(c => normHeader(c) === 'notes');
+      colAlloc = row.findIndex(c => normHeader(c) === 'allocated');
+      colFree = row.findIndex(c => normHeader(c) === 'free');
+      break;
+    }
+  }
+  if(headerRowIdx === -1) return {rows: [], titleGuess: ''};
+
+  let titleGuess = '';
+  outer:
+  for(const row of aoa){
+    if(!row) continue;
+    for(const cell of row){
+      if(typeof cell === 'string' && /available bibs/i.test(cell)){
+        titleGuess = cell.split(/\s-\s/)[0].trim();
+        break outer;
+      }
+    }
+  }
+
+  const extracted = [];
+  for(let i = headerRowIdx + 1; i < aoa.length; i++){
+    const row = aoa[i];
+    if(!row) continue;
+    const von = parseInt(row[colFrom], 10);
+    const bis = parseInt(row[colTo], 10);
+    if(isNaN(von) || isNaN(bis)) continue;
+    let notes = '';
+    if(colNotes !== -1 && row[colNotes] !== null && row[colNotes] !== undefined) notes = String(row[colNotes]).trim();
+    let allocated = null, free = null;
+    if(colAlloc !== -1){ const v = parseInt(row[colAlloc], 10); if(!isNaN(v)) allocated = v; }
+    if(colFree !== -1){ const v = parseInt(row[colFree], 10); if(!isNaN(v)) free = v; }
+    extracted.push({von, bis, notes, allocated, free});
+  }
+  return {rows: extracted, titleGuess};
+}
+
+function handleBibsFile2(file){
+  const statusEl = el('bibsStatus2');
+  statusEl.style.display = 'flex';
+  statusEl.innerHTML = `<div class="spinner"></div><span>Lecture du fichier…</span>`;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(sheet, {header:1, defval:null});
+      const {rows: extracted, titleGuess} = parseAvailableBibs2(aoa);
+      if(extracted.length === 0){
+        statusEl.innerHTML = `<span>Le fichier n'a pas le format attendu (colonnes "from"/"to" introuvables) — ajoute les lignes à la main ci-dessous.</span>`;
+        return;
+      }
+      const doImport = T2.bibsRows.length === 0 || await askConfirm(`Remplacer les ${T2.bibsRows.length} ligne(s) actuelle(s) par les ${extracted.length} plage(s) trouvées dans ce fichier ?`, 'Remplacer');
+      if(!doImport){ statusEl.style.display = 'none'; return; }
+      T2.bibsRows = extracted.map(r => ({
+        id: T2.bibsIdCounter++, von: r.von, bis: r.bis, notes: r.notes,
+        allocated: r.allocated, free: r.free,
+        production:'', category: r.notes, selected:false
+      }));
+      renderBibsRows2();
+      if(titleGuess && !el('eventTitle2').value){ el('eventTitle2').value = titleGuess; }
+      statusEl.innerHTML = `<span>✅ ${extracted.length} plage(s) importée(s) — assigne une production et une catégorie à chaque ligne.</span>`;
+    }catch(err){
+      statusEl.innerHTML = `<span>Fichier illisible — ajoute les lignes à la main ci-dessous.</span>`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function t2EscapeAttr(s){ return (s || '').replace(/"/g, '&quot;'); }
+
+function renderBibsRows2(){
+  const body = el('rowsBody2');
+  body.innerHTML = '';
+  el('emptyRowsHint2').style.display = T2.bibsRows.length ? 'none' : 'block';
+  T2.bibsRows.forEach(r => {
+    const tr = document.createElement('tr');
+    const anzahl = t2AnzahlFor(r);
+    tr.innerHTML = `
+      <td><input type="checkbox" class="checkbox" data-role="select" data-id="${r.id}" ${r.selected ? 'checked':''}></td>
+      <td><input type="number" data-role="von" data-id="${r.id}" value="${r.von}"></td>
+      <td><input type="number" data-role="bis" data-id="${r.id}" value="${r.bis}"></td>
+      <td><input type="text" data-role="notes" data-id="${r.id}" value="${t2EscapeAttr(r.notes)}"></td>
+      <td><input type="text" data-role="production" data-id="${r.id}" value="${t2EscapeAttr(r.production)}" placeholder="ex. Handbike"></td>
+      <td><input type="text" data-role="category" data-id="${r.id}" value="${t2EscapeAttr(r.category)}" placeholder="ex. Frauen"></td>
+      <td class="anzahl">${anzahl === null ? '—' : anzahl}</td>
+      <td class="rowdel"><button data-role="del" data-id="${r.id}" title="Supprimer">✕</button></td>
+    `;
+    body.appendChild(tr);
+  });
+  computeMultiStats();
+  renderBons();
+  renderAnomalies();
+}
+
+el('addRowBtn2').addEventListener('click', () => {
+  T2.bibsRows.push({id: T2.bibsIdCounter++, von:'', bis:'', notes:'', allocated:null, free:null, production:'', category:'', selected:false});
+  renderBibsRows2();
+});
+
+el('rowsBody2').addEventListener('input', e => {
+  const role = e.target.dataset.role;
+  const id = parseInt(e.target.dataset.id, 10);
+  const row = T2.bibsRows.find(r => r.id === id);
+  if(!row) return;
+  if(role === 'von' || role === 'bis'){
+    row[role] = e.target.value;
+    const tr = e.target.closest('tr');
+    const anzahl = t2AnzahlFor(row);
+    tr.querySelector('.anzahl').textContent = anzahl === null ? '—' : anzahl;
+    computeMultiStats(); renderBons(); renderAnomalies();
+  } else {
+    row[role] = e.target.value;
+    if(role === 'production' || role === 'category'){ computeMultiStats(); renderBons(); }
+  }
+});
+
+el('rowsBody2').addEventListener('change', e => {
+  if(e.target.dataset.role === 'select'){
+    const id = parseInt(e.target.dataset.id, 10);
+    const row = T2.bibsRows.find(r => r.id === id);
+    if(row) row.selected = e.target.checked;
+  }
+});
+
+el('rowsBody2').addEventListener('click', e => {
+  if(e.target.dataset.role === 'del'){
+    T2.bibsRows = T2.bibsRows.filter(r => r.id !== parseInt(e.target.dataset.id, 10));
+    renderBibsRows2();
+  }
+});
+
+el('applyBulkProdBtn2').addEventListener('click', () => {
+  const val = el('bulkProduction2').value.trim();
+  if(!val) return;
+  let any = false;
+  T2.bibsRows.forEach(r => { if(r.selected){ r.production = val; any = true; } });
+  if(any){ el('bulkProduction2').value = ''; renderBibsRows2(); }
+});
+
+el('applyBulkCatBtn2').addEventListener('click', () => {
+  const val = el('bulkCategory2').value.trim();
+  if(!val) return;
+  let any = false;
+  T2.bibsRows.forEach(r => { if(r.selected){ r.category = val; any = true; } });
+  if(any){ el('bulkCategory2').value = ''; renderBibsRows2(); }
+});
+
+// ---------- STEP 2b: MULTI STATS ----------
+let T2_lastProductions = []; // [{name, groups:[{name, sub, total, minVon}], grandTotal}]
+
+function computeMultiStats(){
+  const wrap = el('multiStatsWrap');
+  const validRows = T2.bibsRows.filter(r => t2AnzahlFor(r) !== null);
+  if(validRows.length === 0){
+    wrap.innerHTML = `<div class="empty-hint">Complète les lignes ci-dessus pour voir les statistiques.</div>`;
+    T2_lastProductions = [];
+    el('sinasWrap2').style.display = 'none';
+    return;
+  }
+  const prodMap = new Map();
+  validRows.forEach(r => {
+    const prodName = (r.production && r.production.trim()) ? r.production.trim() : 'Sans production';
+    if(!prodMap.has(prodName)) prodMap.set(prodName, []);
+    prodMap.get(prodName).push(r);
+  });
+
+  const productions = [];
+  prodMap.forEach((rowsForProd, prodName) => {
+    const catMap = new Map();
+    rowsForProd.forEach(r => {
+      const catKey = (r.category && r.category.trim()) ? r.category.trim() : `Plage ${r.von}-${r.bis}`;
+      if(!catMap.has(catKey)) catMap.set(catKey, []);
+      catMap.get(catKey).push(r);
+    });
+    const groups = Array.from(catMap.entries()).map(([name, list]) => {
+      const sub = list.map(r => ({von: parseInt(r.von,10), bis: parseInt(r.bis,10), anzahl: t2AnzahlFor(r)})).sort((a,b)=>a.von-b.von);
+      const total = sub.reduce((s,x)=>s+x.anzahl,0);
+      const minVon = Math.min(...sub.map(s=>s.von));
+      return {name, sub, total, minVon};
+    }).sort((a,b)=>a.minVon-b.minVon);
+    const grandTotal = groups.reduce((s,g)=>s+g.total,0);
+    productions.push({name: prodName, groups, grandTotal});
+  });
+  productions.sort((a,b) => a.name.localeCompare(b.name));
+  T2_lastProductions = productions;
+
+  let html = '';
+  productions.forEach(p => {
+    html += `<div class="prod-block"><h3>${escapeHtml(p.name)} — total ${p.grandTotal}</h3>`;
+    html += `<table class="results-table"><thead><tr><th>Catégorie</th><th>Von</th><th>Bis</th><th style="text-align:right;">Anzahl</th></tr></thead><tbody>`;
+    p.groups.forEach(g => {
+      g.sub.forEach((s,i) => {
+        html += `<tr class="${i===0?'grp-first':''}"><td class="${i===0?'cat':'sub'}">${i===0?escapeHtml(g.name):''}</td><td class="num">${s.von}</td><td class="num">${s.bis}</td><td class="num">${s.anzahl}</td></tr>`;
+      });
+      if(g.sub.length > 1){
+        html += `<tr class="subtotal"><td></td><td></td><td>Sous-total</td><td class="num">${g.total}</td></tr>`;
+      }
+    });
+    html += `<tr class="total-row"><td></td><td></td><td>Total ${escapeHtml(p.name)}</td><td class="num">${p.grandTotal}</td></tr>`;
+    html += `</tbody></table></div>`;
+  });
+  wrap.innerHTML = html;
+  const t2GrandTotal = productions.reduce((s,p) => s + p.grandTotal, 0);
+  renderSinas2(t2GrandTotal);
+}
+
+function renderSinas2(grandTotal){
+  const box = el('sinasWrap2');
+  box.style.display = 'block';
+  box.className = 'sinas-box';
+  const n = sinasPacksFor(grandTotal);
+  box.innerHTML = `<div class="sinas-title">Sinas à prévoir (toutes productions)</div><div class="sinas-big">${n}<small>paquet${n > 1 ? 's' : ''} de 1000</small></div>`;
+}
+
+// ---------- STEP 3b: BONS DE PRODUCTION ----------
+el('addBonBtn').addEventListener('click', () => {
+  T2.bons.push({
+    id: T2.bonIdCounter++, label:'', rawRows: [], fileName:'', rowCount: 0,
+    stnrKey: null, dataOkKey: null,
+    mode:'categories', selectedRowIds: [], selectedBonIds: [],
+    manualExpected:'', multiplier:1
+  });
+  renderBons();
+});
+
+function t2FindKey(sampleObj, regex){
+  if(!sampleObj) return null;
+  const keys = Object.keys(sampleObj);
+  const found = keys.find(k => regex.test(k));
+  return found || null;
+}
+
+function handleBonFile(bonId, file){
+  const bon = T2.bons.find(b => b.id === bonId);
+  if(!bon) return;
+  bon.fileName = file.name;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(sheet, {defval:null});
+      bon.rawRows = json;
+      bon.rowCount = json.length;
+      bon.stnrKey = t2FindKey(json[0], /stnr|dossard|^bib/i);
+      bon.dataOkKey = t2FindKey(json[0], /dataok/i);
+      if(!bon.label){ bon.label = guessEventTitle(file.name) || file.name; }
+      renderBons();
+      renderAnomalies();
+    }catch(err){
+      bon.rawRows = []; bon.rowCount = 0;
+      renderBons();
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function computeBonExpected(bon){
+  if(bon.mode === 'manual'){
+    const v = parseInt(bon.manualExpected, 10);
+    return isNaN(v) ? 0 : v;
+  }
+  if(bon.mode === 'categories'){
+    let sum = 0;
+    T2.bibsRows.forEach(r => {
+      if(bon.selectedRowIds.includes(r.id)){
+        const a = t2AnzahlFor(r);
+        if(a !== null) sum += a;
+      }
+    });
+    return sum * (parseFloat(bon.multiplier) || 1);
+  }
+  if(bon.mode === 'bons'){
+    let sum = 0;
+    T2.bons.forEach(b => {
+      if(bon.selectedBonIds.includes(b.id) && b.id !== bon.id){
+        sum += computeBonExpected(b);
+      }
+    });
+    return sum;
+  }
+  return 0;
+}
+
+function renderBons(){
+  const wrap = el('bonsWrap');
+  if(T2.bons.length === 0){
+    wrap.innerHTML = `<div class="empty-hint">Aucun bon pour l'instant — clique sur « + Ajouter un bon ».</div>`;
+    return;
+  }
+  let html = '';
+  T2.bons.forEach(bon => {
+    const expected = computeBonExpected(bon);
+    const actual = bon.rowCount * (parseFloat(bon.multiplier) || 1);
+    const ok = bon.rawRows.length > 0 && expected === actual;
+    html += `<div class="bon-card" data-bon="${bon.id}">
+      <div class="bon-head">
+        <input type="text" data-bfield="label" data-bon="${bon.id}" value="${t2EscapeAttr(bon.label)}" placeholder="Nom du bon (ex. Kleidersackkleber)">
+        <button class="bon-del" data-bdel="${bon.id}">Supprimer</button>
+      </div>
+      <div id="bonDrop-${bon.id}" class="dropzone" style="padding:16px;">
+        <div class="dz-main" style="font-size:13.5px;">${bon.fileName ? '📄 ' + t2EscapeAttr(bon.fileName) : 'Dépose le fichier Excel de ce bon'}</div>
+        <div class="dz-sub">${bon.rawRows.length ? bon.rowCount + ' lignes trouvées' : 'ou clique pour choisir un fichier'}</div>
+        <input type="file" id="bonInput-${bon.id}" accept=".xlsx,.xls,.csv">
+      </div>
+
+      <div class="mode-row">
+        <label><input type="radio" name="mode-${bon.id}" value="categories" data-bfield="mode" data-bon="${bon.id}" ${bon.mode==='categories'?'checked':''}> Somme de catégories (étape 1)</label>
+        <label><input type="radio" name="mode-${bon.id}" value="bons" data-bfield="mode" data-bon="${bon.id}" ${bon.mode==='bons'?'checked':''}> Somme d'autres bons</label>
+        <label><input type="radio" name="mode-${bon.id}" value="manual" data-bfield="mode" data-bon="${bon.id}" ${bon.mode==='manual'?'checked':''}> Nombre manuel</label>
+      </div>`;
+
+    if(bon.mode === 'categories'){
+      html += `<div class="checklist">`;
+      if(T2.bibsRows.length === 0){
+        html += `<div class="empty-hint">Importe d'abord les plages à l'étape 1.</div>`;
+      }
+      T2.bibsRows.forEach(r => {
+        const a = t2AnzahlFor(r);
+        const label = `${r.production||'—'} / ${r.category||'—'} (${r.von}–${r.bis})${a!==null?': '+a:''}`;
+        html += `<label><input type="checkbox" data-bfield="cat" data-bon="${bon.id}" data-rowid="${r.id}" ${bon.selectedRowIds.includes(r.id)?'checked':''}> ${escapeHtml(label)}</label>`;
+      });
+      html += `</div>`;
+    } else if(bon.mode === 'bons'){
+      html += `<div class="checklist">`;
+      const others = T2.bons.filter(b => b.id !== bon.id);
+      if(others.length === 0){ html += `<div class="empty-hint">Ajoute d'autres bons d'abord.</div>`; }
+      others.forEach(b => {
+        html += `<label><input type="checkbox" data-bfield="bon" data-bon="${bon.id}" data-otherid="${b.id}" ${bon.selectedBonIds.includes(b.id)?'checked':''}> ${escapeHtml(b.label || 'Bon sans nom')} (${computeBonExpected(b)})</label>`;
+      });
+      html += `</div>`;
+    } else {
+      html += `<div class="mult-row"><span>Total attendu :</span><input type="number" data-bfield="manual" data-bon="${bon.id}" value="${bon.manualExpected}"></div>`;
+    }
+
+    html += `<div class="mult-row"><span>Multiplicateur :</span><input type="number" step="1" min="1" data-bfield="mult" data-bon="${bon.id}" value="${bon.multiplier}"><span style="color:var(--ink-soft);">(ex. 2 pour Helm+Beinkleber = 2 stickers/personne)</span></div>`;
+
+    html += `<div class="bon-totals">
+        <span>Lignes fichier : <b>${bon.rowCount}</b></span>
+        <span>Total réel : <b>${actual}</b></span>
+        <span>Total attendu : <b>${expected}</b></span>
+      </div>`;
+    if(bon.rawRows.length > 0){
+      html += ok
+        ? `<div class="badge ok" style="margin-top:10px;">✓ Le total correspond</div>`
+        : `<div class="badge warn" style="margin-top:10px;">⚠️ Écart de ${Math.abs(actual-expected)}</div>`;
+    }
+    html += `</div>`;
+  });
+  wrap.innerHTML = html;
+
+  T2.bons.forEach(bon => {
+    setupDropzone(el(`bonDrop-${bon.id}`), el(`bonInput-${bon.id}`), (file) => handleBonFile(bon.id, file));
+  });
+}
+
+el('bonsWrap').addEventListener('input', e => {
+  const field = e.target.dataset.bfield;
+  const bonId = parseInt(e.target.dataset.bon, 10);
+  const bon = T2.bons.find(b => b.id === bonId);
+  if(!bon) return;
+  if(field === 'label'){ bon.label = e.target.value; }
+  else if(field === 'manual'){ bon.manualExpected = e.target.value; renderBons(); }
+  else if(field === 'mult'){ bon.multiplier = e.target.value; renderBons(); }
+});
+
+el('bonsWrap').addEventListener('change', e => {
+  const field = e.target.dataset.bfield;
+  const bonId = parseInt(e.target.dataset.bon, 10);
+  const bon = T2.bons.find(b => b.id === bonId);
+  if(!bon) return;
+  if(field === 'mode'){ bon.mode = e.target.value; renderBons(); }
+  else if(field === 'cat'){
+    const rid = parseInt(e.target.dataset.rowid, 10);
+    if(e.target.checked){ if(!bon.selectedRowIds.includes(rid)) bon.selectedRowIds.push(rid); }
+    else{ bon.selectedRowIds = bon.selectedRowIds.filter(x => x !== rid); }
+    renderBons();
+  } else if(field === 'bon'){
+    const oid = parseInt(e.target.dataset.otherid, 10);
+    if(e.target.checked){ if(!bon.selectedBonIds.includes(oid)) bon.selectedBonIds.push(oid); }
+    else{ bon.selectedBonIds = bon.selectedBonIds.filter(x => x !== oid); }
+    renderBons();
+  }
+});
+
+el('bonsWrap').addEventListener('click', e => {
+  if(e.target.dataset.bdel){
+    const id = parseInt(e.target.dataset.bdel, 10);
+    T2.bons = T2.bons.filter(b => b.id !== id);
+    T2.bons.forEach(b => { b.selectedBonIds = b.selectedBonIds.filter(x => x !== id); });
+    renderBons();
+    renderAnomalies();
+  }
+});
+
+// ---------- STEP 4b: ANOMALIES ----------
+function renderAnomalies(){
+  const wrap = el('anomaliesWrap');
+  const filesWithData = T2.bons.filter(b => b.rawRows.length > 0);
+  if(filesWithData.length === 0){
+    wrap.innerHTML = `<div class="empty-hint">Importe des bons de production pour lancer la détection.</div>`;
+    return;
+  }
+
+  const items = [];
+
+  // 1) doublons + lignes vides, par fichier
+  filesWithData.forEach(bon => {
+    if(!bon.stnrKey) return;
+    const seen = new Map();
+    let blanks = 0;
+    bon.rawRows.forEach((row, idx) => {
+      const v = row[bon.stnrKey];
+      if(v === null || v === undefined || v === ''){ blanks++; return; }
+      const key = String(v).trim();
+      seen.set(key, (seen.get(key) || 0) + 1);
+    });
+    const dups = Array.from(seen.entries()).filter(([k,c]) => c > 1).map(([k]) => k);
+    if(dups.length > 0){
+      items.push({title: `Doublons dans « ${bon.label || bon.fileName} »`, text: `Numéro(s) en double : ${dups.join(', ')}`});
+    }
+    if(blanks > 0){
+      items.push({title: `Ligne(s) vide(s) dans « ${bon.label || bon.fileName} »`, text: `${blanks} ligne(s) sans numéro de dossard — probablement à supprimer avant impression.`});
+    }
+  });
+
+  // 2) incohérence DataOK entre fichiers pour un même Stnr
+  const filesWithStnrDataOk = filesWithData.filter(b => b.stnrKey && b.dataOkKey);
+  if(filesWithStnrDataOk.length >= 2){
+    const stnrMap = new Map(); // stnr -> [{bon, dataOk}]
+    filesWithStnrDataOk.forEach(bon => {
+      bon.rawRows.forEach(row => {
+        const v = row[bon.stnrKey];
+        if(v === null || v === undefined || v === '') return;
+        const key = String(v).trim();
+        const dataOk = row[bon.dataOkKey];
+        if(!stnrMap.has(key)) stnrMap.set(key, []);
+        stnrMap.get(key).push({label: bon.label || bon.fileName, dataOk: String(dataOk).trim().toLowerCase()});
+      });
+    });
+    const mismatches = [];
+    stnrMap.forEach((entries, stnr) => {
+      const values = new Set(entries.map(e => e.dataOk));
+      if(values.size > 1) mismatches.push({stnr, entries});
+    });
+    if(mismatches.length > 0){
+      const lines = mismatches.slice(0, 20).map(m =>
+        `Dossard ${m.stnr} : ${m.entries.map(e => `${e.label} = ${e.dataOk || '(vide)'}`).join(' / ')}`
+      ).join('<br>');
+      items.push({title: `Incohérences DataOK entre fichiers (${mismatches.length})`, text: lines + (mismatches.length > 20 ? '<br>…' : '')});
+    }
+  }
+
+  // 3) nachmeldungen potentiellement non reprises (allocated vs data trouvées)
+  const bibsWithAlloc = T2.bibsRows.filter(r => r.allocated !== null && r.allocated > 0 && t2AnzahlFor(r) !== null);
+  if(bibsWithAlloc.length > 0 && filesWithStnrDataOk.length > 0){
+    bibsWithAlloc.forEach(r => {
+      const von = parseInt(r.von,10), bis = parseInt(r.bis,10);
+      let foundWithData = new Set();
+      filesWithStnrDataOk.forEach(bon => {
+        bon.rawRows.forEach(row => {
+          const v = parseInt(row[bon.stnrKey], 10);
+          if(isNaN(v) || v < von || v > bis) return;
+          const dataOk = String(row[bon.dataOkKey]).trim().toLowerCase();
+          if(dataOk === 'data') foundWithData.add(v);
+        });
+      });
+      if(foundWithData.size < r.allocated){
+        items.push({
+          title: `Nachmeldungen possiblement manquantes — ${r.production||''} ${r.category||''} (${von}–${bis})`,
+          text: `L'export « Available Bibs » indique ${r.allocated} dossard(s) alloué(s) dans cette plage, mais seulement ${foundWithData.size} apparaissent avec des données dans les fichiers importés. Vérifie si un réexport plus récent est nécessaire.`
+        });
+      }
+    });
+  }
+
+  if(items.length === 0){
+    wrap.innerHTML = `<div class="anomaly-ok">✓ Aucune anomalie détectée sur les fichiers importés</div>`;
+    return;
+  }
+  wrap.innerHTML = items.map(it => `<div class="anomaly-item"><div class="a-title">${escapeHtml(it.title)}</div><div>${it.text}</div></div>`).join('');
+}
+
+// ---------- EXPORT TAB 2 ----------
+el('exportBtn2').addEventListener('click', () => {
+  if(T2_lastProductions.length === 0){ notify('Complète au moins une ligne à l\'étape 1 avant d\'exporter.'); return; }
+  const title = (el('eventTitle2').value || 'Course').trim();
+  const wb = XLSX.utils.book_new();
+  T2_lastProductions.forEach(p => {
+    const aoa = [];
+    aoa.push([`${title} - ${p.name} - Protokoll Export Stnr-Druck`, '', '', '', '']);
+    aoa.push(['Kategorie', '', 'von', 'bis', 'Anzahl']);
+    p.groups.forEach(g => {
+      g.sub.forEach((s,i) => aoa.push([i===0?g.name:'', '', s.von, s.bis, s.anzahl]));
+      if(g.sub.length > 1) aoa.push(['', '', '', 'Sous-total', g.total]);
+    });
+    aoa.push(['', '', '', 'total', p.grandTotal]);
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{wch:26},{wch:3},{wch:9},{wch:9},{wch:10}];
+    let sheetName = p.name.replace(/[\[\]\*\/\\\?:]/g, '').slice(0,31) || 'Production';
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+  const safeTitle = title.replace(/[^a-z0-9]+/gi, '_');
+  saveWorkbook(wb, `Statistik_${safeTitle}_multi.xlsx`);
+});
+
+renderBibsRows2();
+renderBons();
+renderAnomalies();
+
+// ================= TAB 3 : APERÇU GZD =================
+const PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const GZD_RS = 2; // pixels par point pour le rendu
+const G = {
+  rows: [], cols: [], fileName: '',
+  pdfName: '', pages: [], fields: [], fieldId: 1,
+  curPage: 1, selId: null, showAll: false,
+  pageRole: {}, people: [], peopleReason: {}
+};
+
+function gzdSetRows(rowsArr, fileName){
+  G.rows = rowsArr.filter(r => Object.values(r).some(v => String(v).trim() !== ''));
+  G.cols = G.rows.length ? Object.keys(G.rows[0]) : [];
+  // toutes les colonnes vues sur les 50 premières lignes
+  const seen = new Set(G.cols);
+  G.rows.slice(0, 50).forEach(r => Object.keys(r).forEach(k => seen.add(k)));
+  G.cols = Array.from(seen);
+  G.fileName = fileName;
+  G.people = [];
+  gzdRenderExcelInfo();
+  gzdBuildColorMaps(); gzdRenderColors();
+  if(G.pages.length){ gzdAutoMapAll(false); gzdRenderFields(); gzdRenderOverlay(); }
+  gzdUpdatePreviewState(true);
+}
+
+function gzdRenderExcelInfo(){
+  const info = el('gzdExcelInfo');
+  if(G.rows.length){
+    info.innerHTML = `<div class="file-pill"><span>✅ ${G.rows.length} dossards disponibles</span><span class="fname"></span></div>`;
+    info.querySelector('.fname').textContent = G.fileName;
+    el('gzdExcelDrop').style.display = 'none';
+  } else {
+    info.innerHTML = '';
+    el('gzdExcelDrop').style.display = '';
+  }
+}
+setupDropzone(el('gzdExcelDrop'), el('gzdExcelInput'), handleExcelFile);
+
+// ---------- chargement pdf.js ----------
+function gzdLoadScript(src){
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('script ' + src));
+    document.head.appendChild(s);
+  });
+}
+let gzdPdfjsReady = null;
+function gzdEnsurePdfjs(){
+  if(!gzdPdfjsReady){
+    gzdPdfjsReady = (async () => {
+      if(!window.pdfjsLib) await gzdLoadScript(PDFJS_BASE + 'pdf.min.js');
+      // le worker est chargé dans la page (pas de Web Worker nécessaire)
+      if(!window.pdfjsWorker) await gzdLoadScript(PDFJS_BASE + 'pdf.worker.min.js');
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js';
+      return window.pdfjsLib;
+    })();
+    gzdPdfjsReady.catch(() => { gzdPdfjsReady = null; });
+  }
+  return gzdPdfjsReady;
+}
+let gzdFontsReady = null;
+function gzdEnsureFonts(){
+  if(!gzdFontsReady){
+    gzdFontsReady = Promise.all([
+      '500 40px "Outfit"', '400 40px "Barlow Condensed"', '600 40px "Barlow Condensed"',
+      '700 40px "Barlow Condensed"', '600 40px "Barlow"', '700 40px "Barlow"'
+    ].map(f => document.fonts.load(f).catch(() => null)));
+  }
+  return gzdFontsReady;
+}
+
+// ---------- polices de remplacement ----------
+function gzdFontFor(realName){
+  const n = realName || '';
+  if(/euclid|circular|futura|avenir|gotham|montserrat|poppins/i.test(n)) return {family:'Outfit', weight:500};
+  const cond = /(cn|cond|narrow|compressed)/i.test(n.replace(/^[A-Z]{6}\+/, ''));
+  const bold = /(bold|bd|black|heavy|semibold|demi)/i.test(n);
+  if(cond) return {family:'Barlow Condensed', weight: bold ? 700 : 400};
+  return {family:'Barlow', weight: bold ? 700 : 600};
+}
+function gzdFontCss(f, px){ return `${f.weight} ${px}px "${f.family}", sans-serif`; }
+
+const gzdMeasureCtx = document.createElement('canvas').getContext('2d');
+function gzdMeasure(text, font, sizePt){
+  gzdMeasureCtx.font = gzdFontCss(font, sizePt * 10);
+  return gzdMeasureCtx.measureText(text).width / 10;
+}
+
+// ---------- lecture du PDF ----------
+setupDropzone(el('gzdPdfDrop'), el('gzdPdfInput'), handleGzdPdf);
+
+async function handleGzdPdf(file, restoring){
+  const st = el('gzdPdfStatus');
+  st.style.display = 'flex';
+  st.innerHTML = `<div class="spinner"></div><span>Lecture du GZD…</span>`;
+  try{
+    const [pdfjsLib] = await Promise.all([gzdEnsurePdfjs(), gzdEnsureFonts()]);
+    const rawBuf = await file.arrayBuffer();
+    PERSIST_FILES.pdf = {name: file.name, buf: rawBuf.slice(0)};
+    const data = new Uint8Array(rawBuf);
+    const doc = await pdfjsLib.getDocument({data}).promise;
+    const pages = [];
+    for(let n = 1; n <= doc.numPages; n++){
+      const page = await doc.getPage(n);
+      const vp1 = page.getViewport({scale:1});
+      const vp = page.getViewport({scale:GZD_RS});
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+      await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
+      const tc = await page.getTextContent();
+      const items = [];
+      tc.items.forEach(it => {
+        if(!it.str || !it.str.trim()) return;
+        const t = pdfjsLib.Util.transform(vp1.transform, it.transform);
+        if(Math.abs(t[1]) > 0.01 || Math.abs(t[2]) > 0.01) return; // texte tourné : ignoré
+        let real = '';
+        try{ real = page.commonObjs.get(it.fontName).name || ''; }catch(e){}
+        items.push({str: it.str.trim(), x: t[4], baseline: t[5], size: Math.abs(t[3]), width: it.width, realFont: real});
+      });
+      pages.push({num:n, width: vp1.width, height: vp1.height, base: canvas, items, dom: gzdDominant(canvas)});
+    }
+    G.pages = pages;
+    G.pdfName = file.name;
+    G.fields = []; G.fieldId = 1; G.curPage = 1; G.selId = null; G.people = [];
+    G.pageRole = gzdAutoRoles(pages);
+    pages.forEach(p => p.items.forEach(it => G.fields.push(gzdFieldFromItem(p, it))));
+    gzdAutoMapAll(true);
+    const nDetected = G.fields.filter(f => f.detected).length;
+    st.innerHTML = `<span>✅ ${pages.length} page(s) lue(s) — ${nDetected} texte(s) d'exemple repéré(s).</span>`;
+    el('gzdMapEmpty').style.display = 'none';
+    el('gzdMapWrap').style.display = 'block';
+    gzdRenderPageTabs();
+    gzdRenderEditor();
+    gzdRenderFields();
+    gzdRenderPrevPages();
+    gzdRenderColors();
+    gzdUpdatePreviewState(true);
+  }catch(err){
+    console.error(err);
+    st.innerHTML = `<span>⚠️ Impossible de lire ce PDF (${escapeHtml(err && err.message || 'erreur')}).</span>`;
+  }
+}
+
+// ---------- champs ----------
+function gzdSample(page, xPt, yPt){
+  const c = page.base.getContext('2d');
+  const px = Math.max(0, Math.min(page.base.width - 1, Math.round(xPt * GZD_RS)));
+  const py = Math.max(0, Math.min(page.base.height - 1, Math.round(yPt * GZD_RS)));
+  const d = c.getImageData(px, py, 1, 1).data;
+  return [d[0], d[1], d[2]];
+}
+function gzdHex(rgb){ return '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join(''); }
+function gzdLum(rgb){ return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]; }
+
+function gzdBoxFor(it){
+  const desc = /[gjpqyQ,;(]/.test(it.str) ? 0.26 : 0.07;
+  const pad = 0.05 * it.size;
+  return {x: it.x - pad, y: it.baseline - 0.8 * it.size, w: it.width + 2 * pad, h: (0.8 + desc) * it.size};
+}
+
+// couleur du fond (bord du cadre) et de l'encre (intérieur)
+function gzdColors(page, box){
+  const c = page.base.getContext('2d');
+  const x0 = Math.max(0, Math.floor(box.x * GZD_RS) - 3), y0 = Math.max(0, Math.floor(box.y * GZD_RS) - 3);
+  const x1 = Math.min(page.base.width - 1, Math.ceil((box.x + box.w) * GZD_RS) + 3);
+  const y1 = Math.min(page.base.height - 1, Math.ceil((box.y + box.h) * GZD_RS) + 3);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  if(w < 3 || h < 3) return {bg:[255,255,255], ink:[0,0,0]};
+  const d = c.getImageData(x0, y0, w, h).data;
+  const count = new Map();
+  const key = (i) => ((d[i] >> 3) << 10) | ((d[i+1] >> 3) << 5) | (d[i+2] >> 3);
+  const add = (i) => { const k = key(i); const e = count.get(k); if(e){ e.n++; } else count.set(k, {n:1, i}); };
+  for(let x = 0; x < w; x++){ add((0 * w + x) * 4); add(((h - 1) * w + x) * 4); }
+  for(let y = 0; y < h; y++){ add((y * w + 0) * 4); add((y * w + w - 1) * 4); }
+  let best = null; count.forEach(e => { if(!best || e.n > best.n) best = e; });
+  const bg = [d[best.i], d[best.i+1], d[best.i+2]];
+  const inkCount = new Map();
+  for(let y = 3; y < h - 3; y++) for(let x = 3; x < w - 3; x++){
+    const i = (y * w + x) * 4;
+    const dist = Math.abs(d[i] - bg[0]) + Math.abs(d[i+1] - bg[1]) + Math.abs(d[i+2] - bg[2]);
+    if(dist < 90) continue;
+    const k = key(i); const e = inkCount.get(k); if(e) e.n++; else inkCount.set(k, {n:1, i});
+  }
+  let ink = null; inkCount.forEach(e => { if(!ink || e.n > ink.n) ink = e; });
+  const inkRgb = ink ? [d[ink.i], d[ink.i+1], d[ink.i+2]] : (gzdLum(bg) < 128 ? [255,255,255] : [30,30,30]);
+  return {bg, ink: inkRgb};
+}
+
+function gzdFieldFromItem(page, it){
+  const font = gzdFontFor(it.realFont);
+  const box = gzdBoxFor(it);
+  const col = gzdColors(page, box);
+  const measured = gzdMeasure(it.str, font, it.size);
+  const k = measured > 0 ? Math.max(0.7, Math.min(1.4, it.width / measured)) : 1;
+  const centered = Math.abs((it.x + it.width / 2) - page.width / 2) < page.width * 0.03;
+  const numeric = /^\d+$/.test(it.str);
+  return {
+    id: G.fieldId++, page: page.num, kind: 'item', orig: it.str,
+    x: it.x, baseline: it.baseline, width: it.width, size: it.size,
+    sizeAdj: +(it.size * k).toFixed(1), font, box, bg: col.bg, color: gzdHex(col.ink),
+    align: (centered || numeric) ? 'center' : 'left',
+    template: '', upper: false, detected: false, dx: 0, dy: 0,
+    timeHM: /^\d{1,2}:\d{2}$/.test(it.str)
+  };
+}
+
+function gzdPickCol(cands){
+  const lower = G.cols.map(c => c.toLowerCase());
+  for(const c of cands){ const i = lower.indexOf(c.toLowerCase()); if(i !== -1) return G.cols[i]; }
+  return null;
+}
+function gzdHasOrt(){ return !!gzdPickCol(['PLZOrt', 'Ort']); }
+
+// propose une colonne pour un texte d'exemple
+function gzdGuess(str, size){
+  const s = str.trim();
+  if(/^(\d)\1{1,5}$/.test(s)) return {cols:['StnrShow', 'Stnr'], upper:false};
+  if(/muster/i.test(s)){
+    if(/,\s*\d{4}/.test(s)) return {cols:['ShowKombi', 'ShowName'], upper:false};
+    if(/\s/.test(s)) return {cols:['ShowName'], upper:false};
+    if(/^muster$/i.test(s)) return {cols:['NachName'], upper:false};
+    return {cols:['@Ort'], upper:false};
+  }
+  const knownFirst = /^(ALEXANDER|MAX|MARIA|ANNA|VORNAME|PRENOM|PRÉNOM|NAME|NOM)$/i;
+  if(knownFirst.test(s) || (/^[A-ZÄÖÜÉÈ]{3,}$/.test(s) && size >= 30)){
+    return {cols:['VorName', 'ShowName'], upper: s === s.toUpperCase()};
+  }
+  if(/^\d+([.,]\d+)?\s?(km|k|m)$/i.test(s)) return {cols:['Kat'], upper:false};
+  if(/^\d{1,2}:\d{2}$/.test(s)) return {cols:['Startzeit'], upper:false};
+  if(/^\d{1,3}:\d{2}([.,]\d)?$/.test(s) || /^\d{1,2}:\d{2}:\d{2}([.,]\d)?$/.test(s)) return {cols:['Finish Zeit', 'Finishzeit', 'Zeit'], upper:false};
+  return null;
+}
+
+function gzdAutoMapAll(resetTemplates){
+  G.fields.forEach(f => {
+    if(f.kind !== 'item' || f.dismissed) return;
+    const g = gzdGuess(f.orig, f.size);
+    f.detected = !!g;
+    if(!g) return;
+    if(!resetTemplates && f.template) return;
+    let col = null;
+    for(const c of g.cols){
+      if(c === '@Ort'){ if(gzdHasOrt() || !G.cols.length) { col = 'Ort'; break; } continue; }
+      const found = gzdPickCol([c]);
+      if(found){ col = found; break; }
+    }
+    if(!col && !G.cols.length) col = g.cols[0] === '@Ort' ? 'Ort' : g.cols[0];
+    if(col){ f.template = `{${col}}`; f.upper = g.upper; }
+  });
+}
+
+// ---------- valeurs ----------
+function gzdValue(row, col){
+  if(col === 'Ort' && !(col in row)){
+    const src = row[gzdPickCol(['PLZOrt']) || 'PLZOrt'];
+    return src ? String(src).replace(/^\s*[A-Z]{0,2}-?\d{4,5}\s+/, '').trim() : '';
+  }
+  const v = row[col];
+  return (v === null || v === undefined) ? '' : String(v);
+}
+function gzdText(f, row){
+  if(!f.template) return null;
+  let t = f.template.replace(/\{([^}]+)\}/g, (m, c) => gzdValue(row, c.trim()));
+  if(f.timeHM){ t = t.replace(/\b(\d{1,2}):(\d{2}):\d{2}\b/g, '$1:$2'); }
+  t = t.trim();
+  if(f.upper) t = t.toLocaleUpperCase('de-CH');
+  return t;
+}
+
+// ---------- éditeur ----------
+function gzdRenderPageTabs(){
+  const wrap = el('gzdPageTabs');
+  wrap.innerHTML = '';
+  if(G.pages.length < 2){ wrap.style.display = 'none'; return; }
+  wrap.style.display = 'flex';
+  G.pages.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-soft gzd-pagetab' + (p.num === G.curPage ? ' active' : '');
+    const roleLabel = (GZD_ROLES.find(r => r[0] === G.pageRole[p.num]) || [])[1];
+    b.textContent = roleLabel && G.pageRole[p.num] !== 'none' ? roleLabel : 'Page ' + p.num;
+    b.title = 'Page ' + p.num + ' du PDF';
+    b.addEventListener('click', () => { G.curPage = p.num; gzdRenderPageTabs(); gzdRenderEditor(); gzdRenderFields(); });
+    wrap.appendChild(b);
+  });
+}
+
+function gzdRenderEditor(){
+  const page = G.pages.find(p => p.num === G.curPage);
+  if(!page) return;
+  const cv = el('gzdEditorCanvas');
+  cv.width = page.base.width; cv.height = page.base.height;
+  cv.getContext('2d').drawImage(page.base, 0, 0);
+  gzdRenderOverlay();
+}
+
+function gzdHasBox(f){ return f.kind === 'item' || f.kind === 'zone'; }
+function gzdVisible(f){
+  if(f.kind !== 'item') return true;
+  if(G.showAll) return true;
+  if(f.dismissed) return false;
+  return f.detected || !!f.template;
+}
+
+function gzdFieldBox(f){
+  if(gzdHasBox(f)) return {x: f.box.x + f.dx, y: f.box.y + f.dy, w: f.box.w, h: f.box.h};
+  const txt = (G.rows[0] && gzdText(f, G.rows[0])) || f.template || 'Nouveau champ';
+  const w = Math.max(20, gzdMeasure(txt, f.font, f.sizeAdj));
+  const left = f.align === 'center' ? f.x - w / 2 : f.align === 'right' ? f.x - w : f.x;
+  return {x: left + f.dx, y: f.baseline - 0.8 * f.size + f.dy, w, h: f.size};
+}
+
+function gzdRenderOverlay(){
+  const ov = el('gzdOverlay');
+  const page = G.pages.find(p => p.num === G.curPage);
+  if(!page){ ov.innerHTML = ''; return; }
+  ov.innerHTML = '';
+  G.fields.filter(f => f.page === page.num && gzdVisible(f)).forEach(f => {
+    const b = gzdFieldBox(f);
+    const d = document.createElement('div');
+    d.className = 'gzd-box' + (f.template ? ' on' : '') + (f.id === G.selId ? ' sel' : '');
+    d.style.left = (b.x / page.width * 100) + '%';
+    d.style.top = (b.y / page.height * 100) + '%';
+    d.style.width = (b.w / page.width * 100) + '%';
+    d.style.height = (b.h / page.height * 100) + '%';
+    d.dataset.fid = f.id;
+    const tag = document.createElement('span');
+    tag.className = 'gzd-tag';
+    tag.textContent = gzdFieldNumber(f);
+    d.appendChild(tag);
+    ov.appendChild(d);
+  });
+}
+
+function gzdFieldNumber(f){
+  return G.fields.filter(x => gzdVisible(x)).findIndex(x => x.id === f.id) + 1;
+}
+
+// clic / glisser sur l'éditeur
+// - glisser un cadre existant : le déplacer
+// - glisser sur une zone vide : dessiner une zone (taille du texte = hauteur de la zone)
+// - simple clic sur une zone vide : champ libre de taille standard
+(function(){
+  const ov = el('gzdOverlay');
+  let drag = null;
+  const toPt = (d, cx, cy) => ({
+    x: Math.max(0, Math.min(d.page.width, (cx - d.rect.left) / d.rect.width * d.page.width)),
+    y: Math.max(0, Math.min(d.page.height, (cy - d.rect.top) / d.rect.height * d.page.height))
+  });
+  ov.addEventListener('pointerdown', e => {
+    const page = G.pages.find(p => p.num === G.curPage);
+    if(!page) return;
+    const rect = ov.getBoundingClientRect();
+    const boxEl = e.target.closest('.gzd-box');
+    drag = {startX: e.clientX, startY: e.clientY, moved: false, rect, page,
+            fid: boxEl ? parseInt(boxEl.dataset.fid, 10) : null};
+    if(drag.fid){
+      const f = G.fields.find(x => x.id === drag.fid);
+      drag.dx0 = f.dx; drag.dy0 = f.dy;
+    }
+    ov.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  ov.addEventListener('pointermove', e => {
+    if(!drag) return;
+    const mx = e.clientX - drag.startX, my = e.clientY - drag.startY;
+    if(Math.abs(mx) + Math.abs(my) > 4) drag.moved = true;
+    if(!drag.moved) return;
+    if(drag.fid){
+      const f = G.fields.find(x => x.id === drag.fid);
+      f.dx = drag.dx0 + mx / drag.rect.width * drag.page.width;
+      f.dy = drag.dy0 + my / drag.rect.height * drag.page.height;
+      G.selId = f.id;
+      gzdRenderOverlay();
+    } else {
+      let sel = ov.querySelector('.gzd-drawing');
+      if(!sel){ sel = document.createElement('div'); sel.className = 'gzd-drawing'; ov.appendChild(sel); }
+      const x0 = Math.min(e.clientX, drag.startX) - drag.rect.left, y0 = Math.min(e.clientY, drag.startY) - drag.rect.top;
+      sel.style.left = x0 + 'px'; sel.style.top = y0 + 'px';
+      sel.style.width = Math.abs(mx) + 'px'; sel.style.height = Math.abs(my) + 'px';
+    }
+  });
+  ov.addEventListener('pointerup', e => {
+    if(!drag) return;
+    const d = drag; drag = null;
+    if(d.fid){
+      G.selId = d.fid;
+      gzdRenderOverlay(); gzdRenderFields(true);
+      if(d.moved) gzdRenderPreview();
+      return;
+    }
+    let f;
+    if(d.moved){
+      const a = toPt(d, d.startX, d.startY), b = toPt(d, e.clientX, e.clientY);
+      const box = {x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y)};
+      if(box.w < 3 || box.h < 3){ gzdRenderOverlay(); return; }
+      const col = gzdColors(d.page, box);
+      const size = +(box.h / 0.92).toFixed(1);
+      f = {
+        id: G.fieldId++, page: d.page.num, kind: 'zone', orig: '',
+        x: box.x, baseline: box.y + 0.8 * size, width: box.w, size, sizeAdj: size,
+        font: {family:'Barlow Condensed', weight:700}, box, bg: col.bg,
+        color: gzdHex(col.ink), align: 'left', template: '', upper: false,
+        detected: false, dx: 0, dy: 0, timeHM: false
+      };
+    } else {
+      const pt = toPt(d, e.clientX, e.clientY);
+      const bg = gzdSample(d.page, pt.x, pt.y);
+      const size = 14;
+      f = {
+        id: G.fieldId++, page: d.page.num, kind: 'free', orig: '',
+        x: pt.x, baseline: pt.y + 0.35 * size, width: 0, size, sizeAdj: size,
+        font: {family:'Barlow Condensed', weight:700}, box: null, bg,
+        color: gzdLum(bg) < 128 ? '#ffffff' : '#222222',
+        align: 'left', template: '', upper: false, detected: false, dx: 0, dy: 0, timeHM: false
+      };
+    }
+    G.fields.push(f);
+    G.selId = f.id;
+    gzdRenderOverlay(); gzdRenderFields(true);
+  });
+  ov.addEventListener('pointercancel', () => { drag = null; gzdRenderOverlay(); });
+})();
+
+// ---------- tableau des champs ----------
+function gzdColOptions(f){
+  const cur = (f.template.match(/^\{([^}]+)\}$/) || [])[1];
+  const cols = G.cols.filter(c => !gzdIsColorCol(c));
+  if(gzdHasOrt() && !cols.includes('Ort')) cols.push('Ort');
+  if(cur && !cols.includes(cur)) cols.push(cur);
+  let html = `<option value="">— garder tel quel —</option>`;
+  cols.forEach(c => {
+    const label = (c === 'Ort' && !G.cols.includes('Ort')) ? 'Ort (depuis PLZOrt)' : c;
+    html += `<option value="${t2EscapeAttr(c)}" ${cur === c ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+  });
+  html += `<option value="__custom" ${(!cur && f.template) ? 'selected' : ''}>Personnalisé…</option>`;
+  return html;
+}
+
+function gzdRenderFields(scrollToSel){
+  const body = el('gzdFieldsBody');
+  const list = G.fields.filter(f => gzdVisible(f));
+  const pageList = list.filter(f => f.page === G.curPage);
+  body.innerHTML = '';
+  pageList.forEach(f => {
+    const tr = document.createElement('tr');
+    tr.dataset.fid = f.id;
+    if(f.id === G.selId) tr.className = 'gzd-sel';
+    const n = list.indexOf(f) + 1;
+    tr.innerHTML = `
+      <td class="gzd-num">${n}</td>
+      <td class="gzd-orig"></td>
+      <td><select data-g="col" data-fid="${f.id}">${gzdColOptions(f)}</select></td>
+      <td><input type="text" data-g="tpl" data-fid="${f.id}" value="${t2EscapeAttr(f.template)}" placeholder="ex. {VorName} {NachName}"></td>
+      <td style="text-align:center;"><input type="checkbox" class="checkbox" data-g="upper" data-fid="${f.id}" ${f.upper ? 'checked' : ''}></td>
+      <td><input type="number" step="0.5" min="2" data-g="size" data-fid="${f.id}" value="${f.sizeAdj}"></td>
+      <td><select data-g="align" data-fid="${f.id}">
+        <option value="left" ${f.align==='left'?'selected':''}>gauche</option>
+        <option value="center" ${f.align==='center'?'selected':''}>centre</option>
+        <option value="right" ${f.align==='right'?'selected':''}>droite</option>
+      </select></td>
+      <td class="rowdel gzd-actions">${(f.kind === 'item' && (f.dx || f.dy)) ? `<button data-g="reset" data-fid="${f.id}" title="Remettre à sa place">↺</button>` : ''}${(f.kind === 'item' && f.dismissed) ? `<button data-g="restore" data-fid="${f.id}" title="Remettre cette détection">＋</button>` : `<button data-g="del" data-fid="${f.id}" title="Supprimer cette détection">✕</button>`}</td>`;
+    const origCell = tr.querySelector('.gzd-orig');
+    if(f.kind === 'free'){ origCell.innerHTML = '<i>champ ajouté</i>'; }
+    else if(f.kind === 'zone'){ origCell.innerHTML = '<i>zone dessinée</i>'; }
+    else { origCell.textContent = f.orig.length > 40 ? f.orig.slice(0, 40) + '…' : f.orig; origCell.title = f.orig; }
+    if(f.dismissed) tr.classList.add('gzd-dismissed');
+    body.appendChild(tr);
+  });
+  const hint = el('gzdFieldsHint');
+  if(pageList.length === 0){
+    hint.style.display = 'block';
+    hint.textContent = G.pages.length ? "Aucun texte d'exemple repéré sur cette page — coche « Afficher aussi les autres textes » ou clique sur le dessin pour ajouter un champ." : '';
+  } else hint.style.display = 'none';
+  if(scrollToSel){
+    const r = body.querySelector('tr.gzd-sel');
+    if(r) r.scrollIntoView({block:'nearest', behavior:'smooth'});
+  }
+}
+
+// supprimer un champ : les champs ajoutés disparaissent, les détections automatiques sont écartées
+function gzdRemoveField(id){
+  const f = G.fields.find(x => x.id === id); if(!f) return;
+  if(f.kind === 'item'){ f.dismissed = true; f.template = ''; f.dx = 0; f.dy = 0; }
+  else G.fields = G.fields.filter(x => x.id !== id);
+  if(G.selId === id) G.selId = null;
+  gzdRenderFields(); gzdRenderOverlay(); gzdRenderPreview();
+}
+// touche Suppr / Retour arrière sur le cadre sélectionné
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Delete' && e.key !== 'Backspace') return;
+  if(!G.selId || !el('tabPanel3').classList.contains('active')) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if(['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
+  e.preventDefault();
+  gzdRemoveField(G.selId);
+});
+el('gzdShowAll').addEventListener('change', e => { G.showAll = e.target.checked; gzdRenderFields(); gzdRenderOverlay(); });
+
+el('gzdFieldsBody').addEventListener('change', e => {
+  const g = e.target.dataset.g; if(!g) return;
+  const f = G.fields.find(x => x.id === parseInt(e.target.dataset.fid, 10)); if(!f) return;
+  if(g === 'col'){
+    f.dismissed = false;
+    if(e.target.value === '__custom'){ if(!f.template) f.template = '{}'; }
+    else f.template = e.target.value ? `{${e.target.value}}` : '';
+    gzdRenderFields(); gzdRenderOverlay(); gzdRenderPreview();
+    if(e.target.value === '__custom'){ const inp = el('gzdFieldsBody').querySelector(`input[data-g=tpl][data-fid="${f.id}"]`); if(inp) inp.focus(); }
+  } else if(g === 'upper'){ f.upper = e.target.checked; gzdRenderPreview(); }
+  else if(g === 'align'){ f.align = e.target.value; gzdRenderOverlay(); gzdRenderPreview(); }
+  else if(g === 'tpl'){ gzdRenderFields(); gzdRenderOverlay(); gzdRenderPreview(); }
+});
+el('gzdFieldsBody').addEventListener('input', e => {
+  const g = e.target.dataset.g;
+  const f = G.fields.find(x => x.id === parseInt(e.target.dataset.fid, 10)); if(!f) return;
+  if(g === 'tpl'){ f.template = e.target.value; gzdRenderPreviewSoon(); }
+  else if(g === 'size'){ const v = parseFloat(e.target.value); if(!isNaN(v) && v > 0){ f.sizeAdj = v; gzdRenderPreviewSoon(); gzdRenderOverlay(); } }
+});
+el('gzdFieldsBody').addEventListener('click', e => {
+  const g = e.target.dataset.g;
+  const tr = e.target.closest('tr');
+  if(g === 'del'){ gzdRemoveField(parseInt(e.target.dataset.fid, 10)); return; }
+  if(g === 'restore'){
+    const f = G.fields.find(x => x.id === parseInt(e.target.dataset.fid, 10));
+    if(f){ f.dismissed = false; gzdAutoMapAll(false); }
+    gzdRenderFields(); gzdRenderOverlay(); gzdRenderPreview();
+    return;
+  }
+  if(g === 'reset'){
+    const f = G.fields.find(x => x.id === parseInt(e.target.dataset.fid, 10));
+    if(f){ f.dx = 0; f.dy = 0; }
+    gzdRenderFields(); gzdRenderOverlay(); gzdRenderPreview();
+    return;
+  }
+  if(tr && tr.dataset.fid && !['SELECT','INPUT','OPTION','BUTTON'].includes(e.target.tagName)){
+    G.selId = parseInt(tr.dataset.fid, 10);
+    el('gzdFieldsBody').querySelectorAll('tr').forEach(r => r.classList.toggle('gzd-sel', r === tr));
+    gzdRenderOverlay();
+  }
+});
+
+// ---------- couleurs du dossard (ColorBack / ColorStnr) ----------
+G.colorCols = {back: null, stnr: null};
+G.colorMap = {back: {}, stnr: {}};
+const GZD_COLOR_NAMES = {
+  white:'#FFFFFF', weiss:'#FFFFFF', 'weiß':'#FFFFFF', blanc:'#FFFFFF', black:'#111111', schwarz:'#111111', noir:'#111111',
+  blue:'#1F4FB8', blau:'#1F4FB8', bleu:'#1F4FB8', darkblue:'#0B2A6B', dunkelblau:'#0B2A6B', navy:'#14286B',
+  lightblue:'#5DADE2', hellblau:'#5DADE2', red:'#D7263D', rot:'#D7263D', rouge:'#D7263D',
+  green:'#2E9E4F', 'grün':'#2E9E4F', gruen:'#2E9E4F', vert:'#2E9E4F', yellow:'#F5C400', gelb:'#F5C400', jaune:'#F5C400',
+  orange:'#F28C28', pink:'#E85D9E', rosa:'#E85D9E', rose:'#E85D9E', violet:'#7B4FA0', lila:'#7B4FA0', purple:'#7B4FA0', violett:'#7B4FA0',
+  grey:'#8A8A8A', gray:'#8A8A8A', grau:'#8A8A8A', gris:'#8A8A8A', brown:'#8B5A2B', braun:'#8B5A2B', gold:'#C9A227', silver:'#B8BCC2', silber:'#B8BCC2'
+};
+function gzdIsColorCol(c){ return /^color\s*(stnr|back)/i.test(c); }
+function gzdHexToRgb(h){ const m = String(h).replace('#', ''); const n = parseInt(m.length === 3 ? m.split('').map(x => x + x).join('') : m, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function gzdDist(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+function gzdDominant(canvas){
+  const c = canvas.getContext('2d');
+  const d = c.getImageData(0, 0, canvas.width, canvas.height).data;
+  const count = new Map(); let best = null;
+  for(let i = 0; i < d.length; i += 4 * 7){
+    const k = ((d[i] >> 3) << 10) | ((d[i+1] >> 3) << 5) | (d[i+2] >> 3);
+    const e = count.get(k);
+    if(e) e.n++; else count.set(k, {n:1, i});
+  }
+  count.forEach(e => { if(!best || e.n > best.n) best = e; });
+  return best ? [d[best.i], d[best.i+1], d[best.i+2]] : null;
+}
+function gzdIsStnrField(f){ return /\{\s*(stnr|stnrshow|startnummer|bib)\s*\}/i.test(f.template); }
+// couleur d'origine sur le GZD : fond = couleur dominante du recto, numéro = encre du champ Stnr du recto
+function gzdOrigColor(kind){
+  const recto = G.pages.find(p => G.pageRole[p.num] === 'vor') || G.pages[0];
+  if(!recto) return null;
+  if(kind === 'back') return recto.dom ? gzdHex(recto.dom) : null;
+  const f = G.fields.find(x => x.page === recto.num && gzdIsStnrField(x));
+  return f ? f.color : null;
+}
+function gzdBuildColorMaps(){
+  G.colorCols.back = gzdPickCol(['ColorBack']);
+  G.colorCols.stnr = gzdPickCol(['ColorStnr']);
+  ['back', 'stnr'].forEach(kind => {
+    const col = G.colorCols[kind];
+    const old = G.colorMap[kind] || {};
+    G.colorMap[kind] = {};
+    if(!col) return;
+    const counts = new Map();
+    G.rows.forEach(r => { const v = String(r[col] ?? '').trim(); if(v) counts.set(v, (counts.get(v) || 0) + 1); });
+    const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+    sorted.forEach(([v, n], i) => {
+      let hex = old[v] && old[v].user ? old[v].hex : null, isOrig = false;
+      if(!hex){
+        if(i === 0){ hex = null; isOrig = true; }
+        else if(/^#?[0-9a-f]{6}$/i.test(v)) hex = '#' + v.replace('#', '');
+        else hex = GZD_COLOR_NAMES[v.toLowerCase().replace(/\s+/g, '')] || '#999999';
+      }
+      G.colorMap[kind][v] = {hex, n, isOrig, user: !!(old[v] && old[v].user)};
+    });
+  });
+}
+function gzdRowColor(kind, row){
+  const col = G.colorCols[kind]; if(!col) return null;
+  const v = String(row[col] ?? '').trim(); if(!v) return null;
+  const e = G.colorMap[kind][v]; if(!e) return null;
+  return e.isOrig ? null : e.hex;
+}
+function gzdRenderColors(){
+  const wrap = el('gzdColorsWrap');
+  if(!wrap) return;
+  if(!G.colorCols.back && !G.colorCols.stnr){ wrap.innerHTML = ''; return; }
+  let html = `<div class="gzd-colors"><div class="gzd-ctitle">Couleurs du dossard</div>
+    <div class="gzd-csub">Détectées automatiquement : elles ne s'écrivent pas sur le dossard, elles changent sa couleur dans l'aperçu (recto seulement). La valeur la plus fréquente garde la couleur du GZD ; choisis la teinte des autres valeurs.</div>`;
+  [['back', 'Fond (', ')'], ['stnr', 'Numéro (', ')']].forEach(([kind, a, b]) => {
+    const col = G.colorCols[kind]; if(!col) return;
+    html += `<div class="gzd-cgroup"><b>${a}${escapeHtml(col)}${b}</b><div class="gzd-crow">`;
+    Object.entries(G.colorMap[kind]).forEach(([v, e]) => {
+      const shown = e.isOrig ? (gzdOrigColor(kind) || '#ffffff') : e.hex;
+      html += `<label><input type="color" data-ck="${kind}" data-cv="${t2EscapeAttr(v)}" value="${shown}"> ${escapeHtml(v)} <small>(${e.n}${e.isOrig ? ' · couleur du GZD' : ''})</small></label>`;
+    });
+    html += `</div></div>`;
+  });
+  html += `</div>`;
+  wrap.innerHTML = html;
+}
+el('gzdColorsWrap').addEventListener('input', e => {
+  const kind = e.target.dataset.ck; if(!kind) return;
+  const e2 = G.colorMap[kind][e.target.dataset.cv]; if(!e2) return;
+  e2.hex = e.target.value; e2.isOrig = false; e2.user = true;
+  gzdRenderPreviewSoon();
+});
+// remplace la couleur de fond (et ses bords adoucis) par la nouvelle couleur
+function gzdRecolor(ctx, cv, src, dst){
+  const img = ctx.getImageData(0, 0, cv.width, cv.height);
+  const d = img.data;
+  const dr = dst[0] - src[0], dg = dst[1] - src[1], db = dst[2] - src[2];
+  const T0 = 40, T1 = 95;
+  for(let i = 0; i < d.length; i += 4){
+    const dist = Math.hypot(d[i] - src[0], d[i+1] - src[1], d[i+2] - src[2]);
+    if(dist >= T1) continue;
+    const k = dist <= T0 ? 1 : 1 - (dist - T0) / (T1 - T0);
+    d[i] = Math.max(0, Math.min(255, d[i] + dr * k));
+    d[i+1] = Math.max(0, Math.min(255, d[i+1] + dg * k));
+    d[i+2] = Math.max(0, Math.min(255, d[i+2] + db * k));
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// ---------- aperçu ----------
+// rôle des pages : recto Vormeldung (avec données), recto Nachmeldung (vierge), verso
+const GZD_ROLES = [['vor', 'Recto Vormeldung'], ['nach', 'Recto Nachmeldung'], ['verso', 'Verso'], ['none', 'Ne pas afficher']];
+function gzdAutoRoles(pages){
+  const r = {};
+  const n = pages.length;
+  pages.forEach((p, i) => {
+    if(n === 1) r[p.num] = 'vor';
+    else if(n === 2) r[p.num] = i === 0 ? 'vor' : 'verso';
+    else r[p.num] = i === 0 ? 'vor' : i === 1 ? 'nach' : (i === n - 1 ? 'verso' : 'none');
+  });
+  return r;
+}
+function gzdIsNach(row){
+  const c = gzdPickCol(['DataOK']);
+  if(c) return String(row[c] || '').trim().toLowerCase() !== 'data';
+  const names = ['VorName', 'NachName', 'ShowName'].map(x => gzdPickCol([x])).filter(Boolean);
+  return names.length > 0 && names.every(x => !String(row[x] || '').trim());
+}
+function gzdPagesFor(row){
+  const byRole = role => G.pages.filter(p => G.pageRole[p.num] === role);
+  let recto = gzdIsNach(row) ? byRole('nach') : byRole('vor');
+  if(!recto.length) recto = byRole('vor').length ? byRole('vor') : byRole('nach');
+  return recto.slice(0, 1).concat(byRole('verso'));
+}
+function gzdRenderPrevPages(){
+  const wrap = el('gzdPrevPages');
+  if(G.pages.length < 2){ wrap.innerHTML = ''; return; }
+  wrap.innerHTML = '<span>Rôle des pages :</span>' + G.pages.map(p =>
+    `<label>Page ${p.num} <select data-pr="${p.num}">${GZD_ROLES.map(([v, l]) => `<option value="${v}" ${G.pageRole[p.num] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
+}
+el('gzdPrevPages').addEventListener('change', e => {
+  const n = parseInt(e.target.dataset.pr, 10); if(!n) return;
+  G.pageRole[n] = e.target.value;
+  gzdRenderPageTabs();
+  gzdRenderPreview();
+});
+
+// colonnes utilisées par les champs (pour les mettre en évidence)
+function gzdUsedCols(){
+  const used = new Set();
+  G.fields.forEach(f => { (f.template.match(/\{([^}]+)\}/g) || []).forEach(m => used.add(m.slice(1, -1).trim())); });
+  if(used.has('Ort') && !G.cols.includes('Ort')){ const c = gzdPickCol(['PLZOrt']); if(c) used.add(c); }
+  return used;
+}
+function gzdRowTable(row){
+  const used = gzdUsedCols();
+  const cols = G.cols.filter(c => String(row[c] ?? '').trim() !== '');
+  const wrap = document.createElement('div');
+  wrap.className = 'gzd-rowwrap';
+  const t = document.createElement('table');
+  t.className = 'gzd-rowtable';
+  const hr = document.createElement('tr'), vr = document.createElement('tr');
+  cols.forEach(c => {
+    const th = document.createElement('th'); th.textContent = c;
+    const td = document.createElement('td'); td.textContent = row[c];
+    if(used.has(c)){ th.className = 'used'; td.className = 'used'; }
+    hr.appendChild(th); vr.appendChild(td);
+  });
+  const thead = document.createElement('thead'); thead.appendChild(hr);
+  const tbody = document.createElement('tbody'); tbody.appendChild(vr);
+  t.appendChild(thead); t.appendChild(tbody);
+  wrap.appendChild(t);
+  return wrap;
+}
+
+function gzdUpdatePreviewState(pickIfEmpty){
+  const ready = G.rows.length > 0 && G.pages.length > 0;
+  el('gzdPrevEmpty').style.display = ready ? 'none' : 'block';
+  el('gzdPrevWrap').style.display = ready ? 'block' : 'none';
+  if(ready && pickIfEmpty && G.people.length === 0) gzdPickRandom();
+  else if(ready) gzdRenderPreview();
+}
+
+function gzdPickRandom(){
+  const n = Math.min(3, G.rows.length);
+  const idx = new Set();
+  while(idx.size < n) idx.add(Math.floor(Math.random() * G.rows.length));
+  G.people = Array.from(idx).map(i => G.rows[i]);
+  G.peopleReason = {};
+  gzdRenderPreview();
+}
+el('gzdRandomBtn').addEventListener('click', gzdPickRandom);
+
+el('gzdExtremeBtn').addEventListener('click', () => {
+  const active = G.fields.filter(f => f.template && ['vor', 'verso'].includes(G.pageRole[f.page]));
+  // un champ par contenu : on garde le plus large
+  const byTpl = new Map();
+  active.forEach(f => { const k = f.template + '|' + f.upper; const cur = byTpl.get(k); if(!cur || f.sizeAdj > cur.sizeAdj) byTpl.set(k, f); });
+  const cands = [];
+  byTpl.forEach(f => {
+    let best = null, bestW = -1;
+    G.rows.forEach(r => {
+      const t = gzdText(f, r); if(!t) return;
+      const w = gzdMeasure(t, f.font, f.sizeAdj);
+      if(w > bestW){ bestW = w; best = r; }
+    });
+    if(best) cands.push({row: best, ratio: f.kind === 'item' && f.width ? bestW / f.width : 0, label: f.template});
+  });
+  cands.sort((a, b) => b.ratio - a.ratio);
+  const people = [], reasons = {};
+  cands.forEach(c => {
+    if(people.includes(c.row)){ reasons[G.rows.indexOf(c.row)] += ', ' + c.label.replace(/[{}]/g, ''); return; }
+    if(people.length >= 3) return;
+    people.push(c.row); reasons[G.rows.indexOf(c.row)] = 'le plus long pour ' + c.label.replace(/[{}]/g, '');
+  });
+  if(people.length === 0){ gzdPickRandom(); return; }
+  G.people = people;
+  G.peopleReason = reasons;
+  gzdRenderPreview();
+});
+
+let gzdPrevTimer = null;
+function gzdRenderPreviewSoon(){ clearTimeout(gzdPrevTimer); gzdPrevTimer = setTimeout(gzdRenderPreview, 250); }
+
+function gzdDrawPage(page, row, warnings, label){
+  const cv = document.createElement('canvas');
+  cv.width = page.base.width; cv.height = page.base.height;
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(page.base, 0, 0);
+  const fields = G.fields.filter(f => f.page === page.num && f.template);
+  const isRecto = ['vor', 'nach'].includes(G.pageRole[page.num]);
+  const backHex = isRecto ? gzdRowColor('back', row) : null;
+  const stnrHex = isRecto ? gzdRowColor('stnr', row) : null;
+  const backRgb = backHex ? gzdHexToRgb(backHex) : null;
+  if(backRgb && page.dom && gzdDist(backRgb, page.dom) > 6) gzdRecolor(ctx, cv, page.dom, backRgb);
+  const backFull = isRecto && G.colorCols.back && String(row[G.colorCols.back] ?? '').trim() ? (backHex || gzdOrigColor('back')) : null;
+  const stnrFull = isRecto && G.colorCols.stnr && String(row[G.colorCols.stnr] ?? '').trim() ? (stnrHex || gzdOrigColor('stnr')) : null;
+  if(backFull && stnrFull && gzdDist(gzdHexToRgb(backFull), gzdHexToRgb(stnrFull)) < 60){
+    warnings.push({level: 1, key: `col|${label}`, text: `${label} : la couleur du numéro (${gzdValue(row, G.colorCols.stnr)}) est presque identique à celle du fond (${gzdValue(row, G.colorCols.back)}).`});
+  }
+  // 1) masquer le texte d'exemple
+  fields.forEach(f => {
+    if(!gzdHasBox(f)) return;
+    const ox = f.kind === 'zone' ? f.dx : 0, oy = f.kind === 'zone' ? f.dy : 0;
+    ctx.fillStyle = (backRgb && page.dom && gzdDist(f.bg, page.dom) < 45) ? gzdHex(backRgb) : gzdHex(f.bg);
+    ctx.fillRect(Math.floor((f.box.x + ox) * GZD_RS), Math.floor((f.box.y + oy) * GZD_RS), Math.ceil(f.box.w * GZD_RS) + 1, Math.ceil(f.box.h * GZD_RS) + 1);
+  });
+  // 2) écrire les vraies valeurs
+  const drawn = [];
+  const flag = (r) => {
+    ctx.save(); ctx.strokeStyle = '#E0245E'; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
+    ctx.strokeRect(r.l * GZD_RS - 4, r.t * GZD_RS - 4, (r.r - r.l) * GZD_RS + 8, (r.b - r.t) * GZD_RS + 8);
+    ctx.restore();
+  };
+  fields.forEach(f => {
+    const t = gzdText(f, row);
+    if(!t) return;
+    const px = f.sizeAdj * GZD_RS;
+    ctx.font = gzdFontCss(f.font, px);
+    ctx.fillStyle = (stnrHex && gzdIsStnrField(f)) ? stnrHex : f.color;
+    ctx.textBaseline = 'alphabetic';
+    let ax = f.x;
+    if(gzdHasBox(f)){
+      if(f.align === 'center') ax = f.x + f.width / 2;
+      else if(f.align === 'right') ax = f.x + f.width;
+    }
+    ax += f.dx;
+    const ay = f.baseline + f.dy;
+    ctx.textAlign = f.align;
+    ctx.fillText(t, ax * GZD_RS, ay * GZD_RS);
+    const w = ctx.measureText(t).width / GZD_RS;
+    const left = f.align === 'center' ? ax - w / 2 : f.align === 'right' ? ax - w : ax;
+    const right = left + w;
+    const rect = {l: left, r: right, t: ay - 0.72 * f.sizeAdj, b: ay + (/[gjpqy,]/.test(t) ? 0.2 : 0.02) * f.sizeAdj, text: t};
+    if(left < 1 || right > page.width - 1){
+      warnings.push({level: 1, key: `edge|${label}|${f.id}`, text: `${label} — page ${page.num} : « ${t} » sort du dossard.`});
+      flag(rect);
+    }
+    drawn.forEach(o => {
+      if(rect.l < o.r - 0.5 && o.l < rect.r - 0.5 && rect.t < o.b - 0.5 && o.t < rect.b - 0.5){
+        warnings.push({level: 1, key: `ovl|${label}|${page.num}|${o.text}|${t}`, text: `${label} — page ${page.num} : « ${o.text} » et « ${t} » se chevauchent.`});
+        flag(rect); flag(o);
+      }
+    });
+    drawn.push(rect);
+    if(f.kind === 'zone' && w > f.width + 0.5){
+      warnings.push({level: 1, key: `zone|${label}|${f.id}`, text: `${label} — page ${page.num} : « ${t} » dépasse la zone dessinée (${Math.round(w / f.width * 100)} % de sa largeur).`});
+      flag(rect);
+    }
+    if(f.kind === 'item' && f.width > 0 && w > f.width * 1.1){
+      warnings.push({level: 2, key: `w|${f.id}`, ratio: w / f.width, text: `Page ${page.num} — « ${t} » prend ${Math.round(w / f.width * 100)} % de la largeur de l'exemple « ${f.orig} ».`});
+    }
+  });
+  return cv;
+}
+
+function gzdRenderPreview(){
+  const out = el('gzdPreview');
+  const warnWrap = el('gzdWarnings');
+  if(!G.rows.length || !G.pages.length || !G.people.length){ out.innerHTML = ''; warnWrap.innerHTML = ''; return; }
+  const stnrCol = gzdPickCol(['StnrShow', 'Stnr']);
+  const nameCol = gzdPickCol(['ShowName']);
+  const warnings = [];
+  out.innerHTML = '';
+  G.people.forEach(row => {
+    const box = document.createElement('div');
+    box.className = 'gzd-person';
+    const h = document.createElement('h4');
+    const num = stnrCol ? gzdValue(row, stnrCol) : '';
+    const nm = nameCol ? gzdValue(row, nameCol) : '';
+    const label = [num ? 'Dossard ' + num : '', nm].filter(Boolean).join(' · ') || 'Dossard';
+    h.textContent = label;
+    const nach = gzdIsNach(row);
+    if(nach){ const s = document.createElement('span'); s.className = 'gzd-kind'; s.textContent = 'Nachmeldung'; h.appendChild(s); }
+    const reason = G.peopleReason[G.rows.indexOf(row)];
+    if(reason){ const s = document.createElement('small'); s.textContent = ' — ' + reason; h.appendChild(s); }
+    box.appendChild(h);
+    const grid = document.createElement('div');
+    const pages = gzdPagesFor(row);
+    grid.className = 'gzd-pages' + (pages.length === 1 ? ' single' : '');
+    pages.forEach(p => grid.appendChild(gzdDrawPage(p, row, warnings, label)));
+    box.appendChild(grid);
+    box.appendChild(gzdRowTable(row));
+    out.appendChild(box);
+  });
+  const byKey = new Map();
+  warnings.forEach(w => { const cur = byKey.get(w.key); if(!cur || (w.ratio || 0) > (cur.ratio || 0)) byKey.set(w.key, w); });
+  const list = Array.from(byKey.values()).sort((a, b) => a.level - b.level);
+  const red = list.filter(w => w.level === 1), amber = list.filter(w => w.level === 2);
+  let wh = '';
+  if(red.length) wh += `<div class="anomaly-item"><div class="a-title">À vérifier (les textes en cause sont encadrés en rouge sur l'aperçu)</div>${red.map(w => `<div>${escapeHtml(w.text)}</div>`).join('')}</div>`;
+  if(amber.length) wh += `<div class="anomaly-item gzd-soft"><div class="a-title">Plus large que le texte d'exemple (plus grand écart parmi les dossards affichés)</div>${amber.map(w => `<div>${escapeHtml(w.text)}</div>`).join('')}</div>`;
+  warnWrap.innerHTML = wh;
+  if(!G.fields.some(f => f.template)){
+    warnWrap.innerHTML = `<div class="badge neutral" style="margin:0 0 12px;">Aucun champ relié à une colonne pour l'instant — choisis les colonnes à l'étape 3.</div>`;
+  }
+}
+
+
+// ================= TAB 4 : CHECKLIST =================
+const CHECKLIST = [
+  {id:'anm', t:'Alle Anmeldungen erfasst?', d:'Mit Event Office und Veranstalter prüfen, dass alles erfasst ist'},
+  {id:'online', t:'Online Anmeldungen prüfen'},
+  {id:'daten', t:'Alle Teilnehmerdaten stichprobeartig testen'},
+  {id:'zuteilen', t:'Startnummern zuteilen', d:'Startnummernzuteilung nach Absprache mit Veranstalter ausführen'},
+  {id:'zutest', t:'Startnummer Zuteilung testen', d:'Testen ob Athleten ohne Startnummern (Reports)'},
+  {id:'reserve', t:'Startnummer-Reserve festlegen', d:'Anzahl Stnr mit Veranstalter festlegen und ggf. Stnr-Bereiche anpassen'},
+  {id:'startz', t:'Konfiguration Startzeiten überprüfen', d:'Startzeiten im Vier-Augen-Prinzip kontrollieren → (auch Race Result, Welcome Mail & SMS)'},
+  {id:'prodcreate', t:'Startnr.-Produktionsdatei erstellen', d:'Produktionsdatei erstellen (Export)'},
+  {id:'prodcheck', t:'Startnr.-Produktionsdatei überprüfen', d:'Zusatzfelder überprüfen und ob Anzahl in Produktionsdatei mit Anzahl gemeldeter übereinstimmt', links:[{tab:1, tabLabel:'Stat simple (contrôle du total)'}, {tab:5, tabLabel:'Contrôle PrintCenter'}]},
+  {id:'felder', t:'Ansteuerung Felder vorbereiten', d:'Spaltenbezeichnungen aus der Excel-Startnr.-Produktionsdatei auf GzD beschriften', tab:3, tabLabel:'Aperçu GZD'},
+  {id:'auftrag', t:'Startnr.-Produktionsauftrag erstellen', d:'Im EM den Startnummern-Produktionsauftrag ausdrucken (Produkte → Auftrag)'},
+  {id:'teamlisten', t:'Teamlisten drucken in Race Result, wenn Teams gesammelt abgepackt werden', d:'Teamlisten für die Konfektionierung erstellen (Mitglieder ausführlich wählen)'},
+  {id:'maeppli', t:'Auftragsmäppli für Print Center zusammenstellen', subs:[
+    {id:'m1', t:'Auftrag (vorderste Einlage)'},
+    {id:'m2', t:'Protokoll Export Startnr. Druck (zweite Einlage)', tab:1, tabLabel:'Stat simple'},
+    {id:'m3', t:'Teamlisten (falls vorhanden, dritte Einlage)'},
+    {id:'m4', t:'Beschriftetes GzD (vierte Einlage)'}
+  ]},
+  {id:'startlisten', t:'Veröffentlichte Startlisten überprüfen', d:'Startliste kontrollieren (wenn Teamwertung, dies auch exportiert?)'},
+  {id:'printfile', t:'Kontrolle Startnr. Printdatei', d:'Korrektheit der Printdatei aus dem Print Center validieren (P:\\Produktionen auf Graphax\\Woche…)', strong:'ZEIT DAFÜR NEHMEN!'}
+];
+const CK = { checks: {}, course: '' }; // checks: id -> horodatage (ms)
+
+function ckFmt(ts){
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}. ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function ckRender(){
+  const wrap = el('ckList');
+  wrap.innerHTML = '';
+  CHECKLIST.forEach(item => {
+    const li = document.createElement('div');
+    li.className = 'ck-item' + (CK.checks[item.id] ? ' done' : '');
+    const row = document.createElement('label');
+    row.className = 'ck-row';
+    row.innerHTML = `<input type="checkbox" class="checkbox ck-box" data-ck="${item.id}" ${CK.checks[item.id] ? 'checked' : ''}>
+      <span class="ck-text"><span class="ck-title"></span><span class="ck-desc"></span></span><span class="ck-when"></span>`;
+    row.querySelector('.ck-title').textContent = item.t;
+    const desc = row.querySelector('.ck-desc');
+    if(item.d){ desc.textContent = item.d; if(item.strong){ const b = document.createElement('b'); b.textContent = ' ' + item.strong; desc.appendChild(b); } }
+    else desc.remove();
+    if(CK.checks[item.id]) row.querySelector('.ck-when').textContent = '✓ ' + ckFmt(CK.checks[item.id]);
+    li.appendChild(row);
+    if(item.tab){ li.appendChild(ckTabLink(item)); }
+    if(item.links){ const lw = document.createElement('div'); lw.className = 'ck-links'; item.links.forEach(l => lw.appendChild(ckTabLink(l))); li.appendChild(lw); }
+    if(item.subs){
+      const sw = document.createElement('div'); sw.className = 'ck-subs';
+      item.subs.forEach(s => {
+        const sr = document.createElement('label');
+        sr.className = 'ck-row ck-sub' + (CK.checks[s.id] ? ' done' : '');
+        sr.innerHTML = `<input type="checkbox" class="checkbox ck-box" data-ck="${s.id}" data-parent="${item.id}" ${CK.checks[s.id] ? 'checked' : ''}><span class="ck-text"><span class="ck-title"></span></span>`;
+        sr.querySelector('.ck-title').textContent = s.t;
+        sw.appendChild(sr);
+        if(s.tab){ const l = ckTabLink(s); l.classList.add('ck-sublink'); sw.appendChild(l); }
+      });
+      li.appendChild(sw);
+    }
+    wrap.appendChild(li);
+  });
+  const total = CHECKLIST.length;
+  const done = CHECKLIST.filter(i => CK.checks[i.id]).length;
+  el('ckProgressText').textContent = `${done} / ${total} étapes`;
+  el('ckProgressBar').style.width = (done / total * 100) + '%';
+  el('ckDoneBadge').style.display = done === total ? 'inline-flex' : 'none';
+}
+function ckTabLink(item){
+  const a = document.createElement('button');
+  a.className = 'ck-link';
+  a.textContent = '→ onglet ' + item.tabLabel;
+  a.addEventListener('click', e => { e.preventDefault(); el('tabBtn' + item.tab).click(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+  return a;
+}
+el('ckList').addEventListener('change', e => {
+  const id = e.target.dataset.ck; if(!id) return;
+  const now = Date.now();
+  if(e.target.checked) CK.checks[id] = now; else delete CK.checks[id];
+  const item = CHECKLIST.find(i => i.id === id);
+  if(item && item.subs){ item.subs.forEach(s => { if(e.target.checked) CK.checks[s.id] = CK.checks[s.id] || now; else delete CK.checks[s.id]; }); }
+  const parentId = e.target.dataset.parent;
+  if(parentId){
+    const parent = CHECKLIST.find(i => i.id === parentId);
+    const all = parent.subs.every(s => CK.checks[s.id]);
+    if(all) CK.checks[parentId] = CK.checks[parentId] || now; else delete CK.checks[parentId];
+  }
+  ckRender();
+  persistSoon();
+});
+el('ckCourse').addEventListener('input', e => { CK.course = e.target.value; persistSoon(); });
+ckRender();
+
+
+// ================= TAB 5 : CONTRÔLE PRINTCENTER =================
+// Reprend les contrôles de l'outil « Excellisten-Prüfung » du PrintCenter.
+const PC_PFLICHT = ['Stnr', 'DataOK', 'ColorBack', 'ColorStnr', 'Startzeit', 'Vorname', 'Nachname', 'ShowName', 'Showkombi', 'ShowKombiOrt', 'PLZOrt'];
+const PC_NO_EMPTY = ['Stnr', 'DataOK', 'ColorStnr', 'ColorBack'];
+const PC_NO_AT = ['Vorname', 'Nachname', 'ShowName', 'Showkombi', 'ShowKombiOrt', 'PLZ', 'Ort'];
+const PC_COLORS = ['red', 'blue', 'green', 'yellow', 'black', 'white', 'orange', 'pink', 'grey', 'gray', 'brown', 'purple', 'silver', 'gold', 'cyan', 'magenta'];
+
+setupDropzone(el('pcDrop'), el('pcInput'), handleExcelFile);
+
+function pcRun(buf, fname){
+  const info = el('pcExcelInfo');
+  info.innerHTML = `<div class="file-pill" style="margin-bottom:0;"><span>✅ Fichier vérifié</span><span class="fname"></span></div>`;
+  info.querySelector('.fname').textContent = fname;
+  el('pcDrop').style.display = 'none';
+  let rowsA, sheet;
+  try{
+    const wb = XLSX.read(new Uint8Array(buf), {type: 'array', cellNF: true, cellText: true, cellDates: false});
+    sheet = wb.Sheets[wb.SheetNames[0]];
+    rowsA = XLSX.utils.sheet_to_json(sheet, {header: 1, defval: ''});
+  }catch(e){ pcReport(false, 'Datei konnte nicht gelesen werden.'); return; }
+  if(rowsA.length < 1){ pcReport(false, 'Die Datei scheint leer zu sein.'); return; }
+  const errors = [];
+  const lower = rowsA[0].map(h => String(h).trim().toLowerCase());
+  const colMap = {};
+  PC_PFLICHT.forEach(p => {
+    const idx = lower.indexOf(p.toLowerCase());
+    if(idx === -1) errors.push({row: 'Header', col: p, val: 'FEHLT', desc: `Pflichtspalte '${p}' fehlt.`});
+    else colMap[p] = idx;
+  });
+  if(errors.length){ pcReport(false, 'Strukturfehler: Fehlende Spalten verhindern weitere Prüfung.', errors); return; }
+  for(let i = 1; i < rowsA.length; i++){
+    const row = rowsA[i];
+    if(row.length === 0 || row.every(c => String(c).trim() === '')) continue;
+    const rowNum = i + 1;
+    PC_PFLICHT.forEach(p => {
+      const idx = colMap[p];
+      const cellObj = sheet[XLSX.utils.encode_cell({c: idx, r: i})];
+      const rawVal = (row[idx] !== undefined) ? String(row[idx]) : '';
+      const t = rawVal.trim();
+      if(PC_NO_EMPTY.includes(p) && t === '') errors.push({row: rowNum, col: p, val: 'LEER', desc: 'Pflichtfeld darf nicht leer sein.'});
+      if((p === 'ColorBack' || p === 'ColorStnr') && t !== ''){
+        if(rawVal !== t) errors.push({row: rowNum, col: p, val: `"${rawVal}"`, desc: 'Leerzeichen am Rand entdeckt.'});
+        if(t !== t.toLowerCase()) errors.push({row: rowNum, col: p, val: t, desc: 'Großschreibung verboten.'});
+        if(!PC_COLORS.includes(t.toLowerCase())) errors.push({row: rowNum, col: p, val: t, desc: 'Kein gültiger englischer Farbwert.'});
+      }
+      if(p === 'Startzeit' && t !== '' && cellObj && cellObj.t === 'n') errors.push({row: rowNum, col: p, val: t, desc: 'Zellenformat-Fehler: Muss als TEXT formatiert sein.'});
+      if(PC_NO_AT.includes(p) && t.includes('@')) errors.push({row: rowNum, col: p, val: t, desc: "Das Zeichen '@' ist hier verboten."});
+    });
+  }
+  pcReport(errors.length === 0, errors.length === 0 ? 'Datei erfolgreich validiert.' : 'Fehler in der Liste gefunden.', errors);
+}
+
+function pcReport(ok, msg, errors){
+  errors = errors || [];
+  let html = `<div class="pc-status ${ok ? 'ok' : 'bad'}">${ok ? '✅ VALIDIERUNG ERFOLGREICH' : '❌ FEHLER GEFUNDEN'}</div><p class="pc-msg"><b>Status :</b> ${escapeHtml(msg)}</p>`;
+  if(errors.length){
+    const byType = new Map();
+    errors.forEach(e => { const k = e.col + ' — ' + e.desc; byType.set(k, (byType.get(k) || 0) + 1); });
+    html += `<div class="pc-sum">${Array.from(byType.entries()).map(([k, n]) => `<span class="pc-chip">${escapeHtml(k)} : <b>${n}</b></span>`).join('')}</div>`;
+    html += `<div class="pc-wrap"><table class="pc-table"><thead><tr><th>Zeile</th><th>Spalte</th><th>Gefundener Wert</th><th>Fehlerbeschreibung</th></tr></thead><tbody>`;
+    errors.forEach(e => { html += `<tr><td class="pc-row">${escapeHtml(String(e.row))}</td><td>${escapeHtml(e.col)}</td><td><code>${escapeHtml(String(e.val))}</code></td><td>${escapeHtml(e.desc)}</td></tr>`; });
+    html += `</tbody></table></div><p class="pc-msg" style="margin-top:12px; color:#A8123E; font-weight:700;">⚠️ Corrige la liste dans Excel, puis redépose-la (dans n'importe quel onglet).</p>`;
+  }
+  el('pcResult').innerHTML = html;
+}
+
+// ================= SAUVEGARDE DE LA PRODUCTION EN COURS =================
+// Tout reste dans ce navigateur (IndexedDB), rien n'est envoyé ailleurs.
+const QS = new URLSearchParams(location.search); // ouvert depuis centrale : ?ev=<id>&name=<course>
+const PERSIST_DB = 'statistiques-dossards', PERSIST_STORE = 'state', PERSIST_KEY = QS.get('ev') ? 'ev:' + QS.get('ev') : 'current'; // une sauvegarde par course
+let persistReady = false, persistTimer = null, persistBroken = false;
+const PERSIST_FILES = { excel: null, pdf: null }; // {name, buf}
+
+function persistOpen(){
+  return new Promise((resolve, reject) => {
+    try{
+      const req = indexedDB.open(PERSIST_DB, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(PERSIST_STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }catch(e){ reject(e); }
+  });
+}
+async function persistGet(){
+  const db = await persistOpen();
+  return new Promise((resolve, reject) => {
+    const r = db.transaction(PERSIST_STORE).objectStore(PERSIST_STORE).get(PERSIST_KEY);
+    r.onsuccess = () => resolve(r.result || null);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function persistPut(value){
+  const db = await persistOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PERSIST_STORE, 'readwrite');
+    if(value === null) tx.objectStore(PERSIST_STORE).delete(PERSIST_KEY);
+    else tx.objectStore(PERSIST_STORE).put(value, PERSIST_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function persistSnapshot(){
+  const clean = v => JSON.parse(JSON.stringify(v));
+  return {
+    v: 1, savedAt: Date.now(),
+    checklist: clean(CK),
+    t1: { excel: PERSIST_FILES.excel, rows: clean(rows), rowIdCounter, eventTitle: el('eventTitle').value },
+    t2: { bibsRows: clean(T2.bibsRows), bibsIdCounter: T2.bibsIdCounter, bons: clean(T2.bons), bonIdCounter: T2.bonIdCounter, eventTitle2: el('eventTitle2').value },
+    t3: PERSIST_FILES.pdf ? {
+      pdf: PERSIST_FILES.pdf, fields: clean(G.fields), fieldId: G.fieldId, pageRole: clean(G.pageRole),
+      colorMap: clean(G.colorMap), showAll: G.showAll, curPage: G.curPage
+    } : null
+  };
+}
+function persistSoon(){
+  if(!persistReady || persistBroken) return;
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(async () => {
+    try{ await persistPut(persistSnapshot()); gzdSavedHint(); }
+    catch(e){ persistBroken = true; console.warn('sauvegarde impossible', e); gzdSavedHint(true); }
+  }, 700);
+}
+function gzdSavedHint(failed){
+  const h = el('saveHint');
+  if(!h) return;
+  h.textContent = failed ? 'Sauvegarde automatique indisponible dans ce navigateur' : 'Production en cours sauvegardée dans ce navigateur';
+  h.classList.toggle('bad', !!failed);
+}
+// toute interaction déclenche une sauvegarde (différée)
+['input', 'change', 'pointerup', 'keyup'].forEach(ev => document.addEventListener(ev, () => persistSoon(), true));
+
+async function persistRestore(){
+  let s = null;
+  try{ s = await persistGet(); }catch(e){ persistBroken = true; gzdSavedHint(true); }
+  if(s && s.v === 1){
+    try{
+      // checklist
+      Object.assign(CK, s.checklist || {});
+      el('ckCourse').value = CK.course || '';
+      ckRender();
+      // onglet 1
+      if(s.t1){
+        if(s.t1.excel){ PERSIST_FILES.excel = s.t1.excel; processExcelBuffer(s.t1.excel.buf, s.t1.excel.name); }
+        rows = s.t1.rows || []; rowIdCounter = s.t1.rowIdCounter || 1;
+        el('eventTitle').value = s.t1.eventTitle || '';
+        renderRows();
+      }
+      // onglet 2
+      if(s.t2){
+        T2.bibsRows = s.t2.bibsRows || []; T2.bibsIdCounter = s.t2.bibsIdCounter || 1;
+        T2.bons = s.t2.bons || []; T2.bonIdCounter = s.t2.bonIdCounter || 1;
+        el('eventTitle2').value = s.t2.eventTitle2 || '';
+        renderBibsRows2();
+      }
+      // onglet 3
+      if(s.t3 && s.t3.pdf){
+        PERSIST_FILES.pdf = s.t3.pdf;
+        await handleGzdPdf(new File([s.t3.pdf.buf], s.t3.pdf.name, {type:'application/pdf'}), true);
+        if(G.pages.length){
+          G.fields = s.t3.fields || G.fields; G.fieldId = s.t3.fieldId || G.fieldId;
+          G.pageRole = s.t3.pageRole || G.pageRole; G.showAll = !!s.t3.showAll;
+          G.curPage = G.pages.some(p => p.num === s.t3.curPage) ? s.t3.curPage : 1;
+          if(s.t3.colorMap){ ['back', 'stnr'].forEach(k => { Object.entries(s.t3.colorMap[k] || {}).forEach(([v, e]) => { if(G.colorMap[k] && G.colorMap[k][v]) Object.assign(G.colorMap[k][v], e); }); }); }
+          el('gzdShowAll').checked = G.showAll;
+          gzdRenderPageTabs(); gzdRenderEditor(); gzdRenderFields(); gzdRenderPrevPages(); gzdRenderColors();
+          G.people = []; gzdUpdatePreviewState(true);
+        }
+      }
+      const when = new Date(s.savedAt);
+      const b = el('restoreBanner');
+      b.style.display = 'flex';
+      b.querySelector('span').textContent = `Production en cours reprise${CK.course ? ' : ' + CK.course : ''} (dernière modification le ${ckFmt(when)}).`;
+    }catch(e){ console.warn('restauration partielle', e); }
+  }
+  persistReady = true;
+}
+
+el('newProdBtn').addEventListener('click', async () => {
+  const ok = await askConfirm('Nouvelle production : tous les fichiers déposés, les tableaux, les réglages du GZD et les cases cochées de la checklist seront effacés de ce navigateur. Continuer ?', 'Tout effacer');
+  if(!ok) return;
+  persistReady = false; clearTimeout(persistTimer);
+  try{ await persistPut(null); }catch(e){}
+  location.reload();
+});
+
+persistRestore();
+
+</script>
+
+<script>
+/* centrale : nom de la course pré-rempli */
+setTimeout(() => { const n = new URLSearchParams(location.search).get('name'); if (!n) return;
+  ['eventTitle', 'ckCourse'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } }); }, 900);
+</script>
+<style>h1,h2,.tab-btn,.btn,.step-sub,.ck-section{text-transform:lowercase}</style>
+</body></html>

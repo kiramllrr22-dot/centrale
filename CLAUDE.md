@@ -47,6 +47,10 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/pages/protokolle.js` : kind `protokoll` { source eigen|kollege, event?, name, date, ssm, raceNr, tech, tags[], champs event-protokoll (+ `<champ>R` note), config, naechstes, text (pdf) }. import pdf « Event-Protokoll » des collègues (texte intégral + en-tête + tags auto). recherche plein texte + tags. l'onglet protokoll de durchführung écrit le même objet.
 - `js/pages/prios.js` : kind `prio` { title, kind prio|release, status neu|umsetzung|umgesetzt|info, soft[], items[], updates:[{date, text}], updated, unread }. coller un mail → statut et logiciels devinés ; thème trouvé automatiquement (`findTopic` : mots du titre en commun, aw/re ignorés), avec bouton « doch als neues thema » ; choix manuel possible. pas de champ responsable (toujours thomas).
 
+## stnr-produktion (phase 3b)
+- `js/pages/stnr.js` : liste de mes courses triées par date « stnr-prod » (termin dont le label contient « stnr »), statut `event.stnrStatus` (offen / arbeit / printcenter / kontrolliert), bouton « öffnen ».
+- `tools/stnr.html` : l'ancien artefact « stnr production » (checklist, aperçu gzd, stat simple, stat multiples, contrôle printcenter). sheetjs local `js/lib/xlsx.full.min.js`, pdf.js 3.11 via cdnjs. sauvegarde indexeddb par course (`?ev=<id>` → clé `ev:<id>`), nom pré-rempli via `?name=`. fichiers avec données de participants : jamais envoyés dans la base.
+
 ## odoo (zeit)
 - import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.
 - noms projets : `<code> <nom>, <lieu> <année>` (28xxx = 2026, 29xxx = 2027). affichage court via `shortOdoo()` → « course de l'escalade 26 ».
@@ -96,7 +100,7 @@ une course est saisie une seule fois. tout s'y rattache :
 0. maquette ✓
 1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **branchée** (projet supabase qtwtoofuirttdkdzrcmw)
 2. finanzen : 2a einsätze + pauschalen + lohn ✓ · 2b spesen ✓ (ocr à valider sur vrais tickets)
-3. 3a ✓ durchführung + protokolle + prios · 3b stnr-produktion (reprise de l'outil existant) · 3c ssm-meetings (à réfléchir ; haute saison chaque mardi, basse saison un mardi sur deux)
+3. 3a ✓ durchführung + protokolle + prios · 3b ✓ stnr-produktion · 3c ssm-meetings (à réfléchir ; haute saison chaque mardi, basse saison un mardi sur deux)
 4. académique
 5. personal
 
