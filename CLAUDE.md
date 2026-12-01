@@ -45,6 +45,9 @@ une course est saisie une seule fois. tout s'y rattache :
 - objectif : 80 %, 6h48/jour ; semaine = 34h (réglable). la **plante** grandit avec les heures et fleurit à 100 %.
 
 ## finanzen (phase 2)
+- 2a construite : `js/pages/finanzen.js`, kind `einsatz` { event, name, date, rolle (EL/AU/ZM/TM/AM), dauer (ganz|halb), anreise, feiertag, payMonth? }. réglages dans `settings.finance` { rates[], salaries[], deductions, anreise, payDay } — saisis par kira (champ « konfiguration einfügen »), jamais dans le code.
+- règles (einsatzreglement 2020, § 4) : pauschale seulement ven–dim + fériés ; lun–jeu = heures. ganz / halb (arrivée après 13 h = halb). anreisepauschale si arrivée la veille dès 17 h. junior = level d.
+- lohnmonat : paie le 26 (avancée au vendredi si week-end) ; einsatz jusqu'au jour de paie → ce mois, sinon mois suivant. net estimé = brut × (1 − ahv − alv − nbu) − bvg fixe.
 - pauschalen : trainee (01.02–31.07.26) tm 250, el 300 *(à confirmer)* ; junior (dès 01.08.26) el ou zm 400, autres 350. tarifs datés, modifiables dans « réglages ».
 - graphiques mois / année, comparaison au salaire 100 % (chiffre à recevoir).
 - spesen : formulaire datasport v2018 (onglets reise / verpflegung / übernachtung / diverse + zusammenzug, km privé 0,70 chf). photo du ticket → ocr local (montant, date) → vérification → export `.xlsx` (accepté par la compta) + pdf des tickets triés. originaux papier toujours à rendre.
@@ -78,7 +81,7 @@ une course est saisie une seule fois. tout s'y rattache :
 ## phases
 0. maquette ✓
 1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **branchée** (projet supabase qtwtoofuirttdkdzrcmw)
-2. finanzen : einsätze, pauschalen, spesen
+2. finanzen : 2a einsätze + pauschalen + lohn ✓ · 2b spesen ← prochaine étape
 3. durchführung, stnr-produktion (reprise de l'outil existant), protokolle + recherche, ssm-meetings, prios & updates
 4. académique
 5. personal
