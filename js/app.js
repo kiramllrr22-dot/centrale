@@ -8,10 +8,11 @@ import zeit, { runtimeStr } from './pages/zeit.js';
 import reglages from './pages/reglages.js';
 import finanzen from './pages/finanzen.js';
 import spesen from './pages/spesen.js';
+import serien from './pages/serien.js';
 
 const SPACES = {
   work: { label: 'workspace', lang: 'de', color: '#7E9FD6', pages: [
-    ['uebersicht', 'übersicht'], ['events', 'events'], ['aufgaben', 'aufgaben'], ['zeit', 'zeit'],
+    ['uebersicht', 'übersicht'], ['events', 'events'], ['serien', 'serien'], ['aufgaben', 'aufgaben'], ['zeit', 'zeit'],
     ['finanzen', 'finanzen'], ['spesen', 'spesen'], ['durchfuehrung', 'durchführung', 3], ['stnr', 'stnr-produktion', 3],
     ['protokolle', 'protokolle', 3], ['ssm', 'ssm-meetings', 3], ['prios', 'prios & updates', 3]] },
   acad: { label: 'académique', lang: 'fr', color: '#9A86C9', pages: [
@@ -20,7 +21,7 @@ const SPACES = {
     ['resumen', 'resumen', 5], ['tareas', 'tareas', 5], ['facturas', 'facturas', 5], ['presupuesto', 'presupuesto', 5],
     ['calendario', 'calendario', 5], ['plazos', 'plazos', 5], ['salud', 'nutrición & deporte', 5], ['medikinet', 'medikinet', 5]] },
 };
-const PAGES = { uebersicht, events, aufgaben, zeit, finanzen, spesen, reglages };
+const PAGES = { uebersicht, events, serien, aufgaben, zeit, finanzen, spesen, reglages };
 const SOON = {
   finanzen: ['einsätze & pauschalen aus den events (rolle → betrag automatisch)', 'tarife trainee bis 31.07.26 / junior ab 01.08.26', 'kuchendiagramme pro monat & jahr, vergleich mit 100 %-lohn', 'spesen : ticket fotografieren → formular .xlsx herunterladen'],
   durchfuehrung: ['ein blatt pro event, aus einer vorlage erzeugt', 'füllt sich automatisch mit „vor ort“-punkten und aufgaben', 'pdf für den einsatz'],

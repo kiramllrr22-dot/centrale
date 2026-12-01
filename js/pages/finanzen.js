@@ -131,7 +131,7 @@ export default {
     const evColor = n => M.events().find(v => v.name === n)?.color;
     const cur = ui.month ? rows.find(r => r.ym === ui.month) : rows.find(r => r.ym === todayIso().slice(0, 7)) || null;
     const noCfg = !f.rates.length || !f.salaries.length;
-    const suggestions = M.events().filter(v => v.date && v.date <= todayIso() && v.date.startsWith(ui.year + '') && !db.all('einsatz').some(e => e.event === v.id));
+    const suggestions = M.myEvents().filter(v => v.date && v.date <= todayIso() && v.date.startsWith(ui.year + '') && !db.all('einsatz').some(e => e.event === v.id));
     return `<h1 class="title">finanzen</h1><p class="subtitle">einsätze, pauschalen und lohn</p>
     ${noCfg ? `<p class="hint">zuerst tarife & lohn eintragen (unten), sonst bleiben die beträge auf 0.</p>` : ''}
     <div class="weeknav"><button class="btn small" data-act="yearMove" data-n="-1" aria-label="vorheriges jahr">‹</button><b>${ui.year}</b><button class="btn small" data-act="yearMove" data-n="1" aria-label="nächstes jahr">›</button></div>

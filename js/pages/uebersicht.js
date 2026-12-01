@@ -8,7 +8,7 @@ const ui = { month: null };
 export default {
   render() {
     const view = local.get('termView', 'liste');
-    const st = M.settings(), evs = M.events();
+    const st = M.settings(), evs = M.myEvents();
     const todays = todayList().filter(t => !M.isDone(t));
     const weekH = M.weekHours().reduce((a, b) => a + b, 0);
     const next = evs.filter(e => e.date && daysTo(e.date) >= 0);

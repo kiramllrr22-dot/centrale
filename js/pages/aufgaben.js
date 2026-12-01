@@ -7,7 +7,7 @@ import { projectSelect, readProject } from './zeit.js';
 const projColor = p => EVENT_COLORS[[...p].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % EVENT_COLORS.length];
 const evOf = t => M.evById(t.event) || M.eventForProject(t.project);
 // groupe d'une tâche : son event, sinon son projet odoo, sinon intern
-const groupKey = t => evOf(t)?.id || (t.project && t.project !== INTERN ? 'p:' + t.project : null);
+const groupKey = t => evOf(t)?.id || (M.serieForProject(t.project) ? 's:' + M.serieForProject(t.project).id : null) || (t.project && t.project !== INTERN ? 'p:' + t.project : null);
 
 const FILTERS = [['alle', 'alle'], ['heute', 'heute'], ['woche', 'diese woche'], ['dringend', 'dringend'], ['ueberfaellig', 'überfällig'], ['someday', 'someday'], ['erledigt', 'erledigt']];
 const ui = { filter: 'alle', editing: null };
@@ -18,7 +18,7 @@ export function taskRow(t) {
   const title = ui.editing === t.id
     ? `<input type="text" class="ttl-edit" data-edit="${t.id}" value="${esc(t.title)}" aria-label="titel">`
     : `<span class="ttl" data-act="editTask" data-id="${t.id}" title="klicken zum umbenennen">${esc(t.title)}${t.vorOrt ? ' <span class="tag jaune">vor ort</span>' : ''}${t.prio === 'dringend' ? ' <span class="tag rouge">dringend</span>' : ''}</span>`;
-  return `<div class="task ${done ? 'done' : ''} ${dt !== null && dt < 0 && !done ? 'late' : ''}" style="--gc:${ev?.color || (t.project && t.project !== INTERN ? projColor(t.project) : '#B8B2BE')}">
+  return `<div class="task ${done ? 'done' : ''} ${dt !== null && dt < 0 && !done ? 'late' : ''}" style="--gc:${ev?.color || M.serieForProject(t.project)?.color || (t.project && t.project !== INTERN ? projColor(t.project) : '#B8B2BE')}">
     <button class="check" data-act="checkTask" data-id="${t.id}" aria-label="erledigt"></button>
     <span class="nr num">${pad(t.nr || 0, 3)}</span>${title}
     <span class="meta">${esc(when)}</span>
@@ -48,6 +48,7 @@ export default {
     const evs = M.events();
     const projKeys = [...new Set(all.map(groupKey).filter(k => k && k.startsWith('p:')))];
     const groups = [...evs.map(e => ({ key: e.id, name: `${e.name}${e.date ? ' ' + fmt(e.date) : ''}`, color: e.color })),
+      ...M.series().map(x => ({ key: 's:' + x.id, name: x.name + ' · allgemein', color: x.color })),
       ...projKeys.map(k => ({ key: k, name: shortOdoo(k.slice(2)), color: projColor(k.slice(2)) })),
       { key: null, name: 'intern · wiederkehrend', color: '#B8B2BE' }];
     const html = groups.map(g => {
