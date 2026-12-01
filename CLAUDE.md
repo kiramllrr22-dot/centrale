@@ -1,0 +1,72 @@
+# centrale — spécifications et mode d'emploi
+
+plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, mémoire et vie perso.
+**ce fichier est la référence du projet** : le relire avant toute modification, le mettre à jour quand une décision change.
+
+## règles de travail (économiser les crédits)
+- kira est débutante en code : expliquer simplement, sans jargon ; elle ne touche ni au code ni à github.
+- modifier seulement les fichiers concernés, petits changements, pas de réécriture complète.
+- regrouper ses retours en une liste avant de coder ; valider le plan avant de construire.
+- pas d'ia à l'usage : tout doit marcher dans le navigateur, gratuitement, sans claude.
+
+## design
+- **tout en minuscules** (css `text-transform: lowercase`) ; jamais de majuscule seulement sur la première lettre.
+- police serif (charter / georgia), pastel, sobre, **pas de dégradés**, cartes arrondies, ombres légères.
+- une couleur par espace : workspace bleu pervenche `#7E9FD6`, académique violet `#9A86C9`, personal rose `#D98DAE`. une couleur par event.
+- numéros sur 2-3 chiffres (`01 aufgabe`, `004`), dates `jj|mm|aa`.
+- tout est dans `css/style.css` (variables en haut).
+
+## structure
+| espace | langue | pages |
+|---|---|---|
+| workspace (datasport) | allemand | übersicht · events · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · ssm-meetings · prios & updates |
+| académique (mémoire nid-du-crô) | français | aperçu · dernière version · fil rouge · frise & to-do |
+| personal | espagnol | resumen · tareas · facturas · presupuesto · calendario · plazos · nutrición & deporte · medikinet |
+
+- **focus** : verrouille les autres espaces, pendant 25/50/90 min ou sans limite.
+- sur l'ordi de travail, l'espace personal est masqué par défaut (à faire en phase 1).
+
+## principe central : l'event
+une course est saisie une seule fois. tout s'y rattache :
+- dates clés (anmeldung offen, onreg schluss, stnr-prod, startlisten, vor ort…)
+- aufgaben (avec drapeau « vor ort »)
+- rôle de kira → pauschale dans finanzen
+- projet odoo → timer et export
+- fiche durchführung générée depuis un modèle + points « vor ort »
+- protokoll après la course (tags + recherche)
+
+## odoo (zeit)
+- import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.
+- noms projets : `<code> <nom>, <lieu> <année>` (28xxx = 2026, 29xxx = 2027). affichage court via `shortOdoo()` → « course de l'escalade 26 ».
+- garder seulement « Datasport intern » (sans année) + projets ≥ 2025. liste mise à jour en réimportant l'export `project.project`.
+- aufgaben standard : SSM: Vorbereitungsarbeiten, Onreg Konfig, Timing Konfig, Datenimport Teilnehmer (SSM), Materialplanung, Personalplanung, Einsatzdoku, Nachbearbeitung, Abrechnung, DS intern (affichées sans « SSM: »).
+- entrée sans projet odoo existant → « zu klassieren », retenue à l'export.
+- objectif : 80 %, 6h48/jour ; semaine = 34h (réglable). la **plante** grandit avec les heures et fleurit à 100 %.
+
+## finanzen (phase 2)
+- pauschalen : trainee (01.02–31.07.26) tm 250, el 300 *(à confirmer)* ; junior (dès 01.08.26) el ou zm 400, autres 350. tarifs datés, modifiables dans « réglages ».
+- graphiques mois / année, comparaison au salaire 100 % (chiffre à recevoir).
+- spesen : formulaire datasport v2018 (onglets reise / verpflegung / übernachtung / diverse + zusammenzug, km privé 0,70 chf). photo du ticket → ocr local (montant, date) → vérification → export `.xlsx` (accepté par la compta) + pdf des tickets triés. originaux papier toujours à rendre.
+
+## données et confidentialité
+- site public sur github pages, **aucune donnée personnelle dans le code** (tarifs, listes odoo, réglages → base de données).
+- données dans supabase (europe), accès par connexion de kira uniquement (row level security).
+- personal / finances perso / medikinet : chiffrés côté navigateur avec un mot de passe de kira.
+- **jamais de données de participants** dans la plateforme.
+- medikinet = carnet (date, dose, effets) exportable pour le médecin, aucun conseil de dosage.
+
+## technique
+- html + css + js sans étape de build (modules es). un fichier js par page à partir de la phase 1 (`js/pages/…`).
+- pwa installable (mac, lenovo, iphone).
+- imports dans le navigateur : excel (sheetjs), word (mammoth), pdf (pdf.js), ocr (tesseract.js), emails collés.
+
+## phases
+0. maquette : coquille, 3 espaces, focus, übersicht, events, aufgaben, zeit + plante ← **en cours**
+1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo (remplace les artefacts « orga », « heures »)
+2. finanzen : einsätze, pauschalen, spesen
+3. durchführung, stnr-produktion (reprise de l'outil existant), protokolle + recherche, ssm-meetings, prios & updates
+4. académique
+5. personal
+
+## anciens outils à reprendre
+artefacts claude : `orga · tasks` (base préférée pour aufgaben), `heures`, `event durchführung`, `stnr production`, `protocoles ssm`, `zkb · préparation courses`, `event · zlc`. docs : débriefs ste-catherine, yb stadionlauf, zlc suivi, jurace 2027 ; mémoire : fil rouge, tableau de bord, fiche de cadrage.
