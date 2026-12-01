@@ -59,8 +59,9 @@ export default {
     return `<h1 class="title">aufgaben</h1><p class="subtitle num">${pad(doneToday)}/${pad(todays.length)} heute erledigt</p>
     <div class="progress"><i style="width:${todays.length ? doneToday / todays.length * 100 : 0}%"></i></div>
     <form class="card add" data-form="addTask">
-      <div class="add-row"><input type="text" name="title" placeholder="neue aufgabe …" aria-label="neue aufgabe" required>
-        ${projectSelect('proj', INTERN, null)}</div>
+      <input type="text" name="title" placeholder="neue aufgabe …" aria-label="neue aufgabe" required>
+      <label class="proj-row"><span>projekt</span>${projectSelect('proj', INTERN, null)}</label>
+      ${M.settings().odooProjects.length ? '' : `<p class="hint">die odoo-projekte erscheinen hier, sobald du die liste in ⚙ importiert hast.</p>`}
       <div class="add-row">
         <select name="prio" aria-label="priorität"><option>normal</option><option>dringend</option></select>
         <select name="rec" aria-label="wiederholung"><option value="">einmalig</option><option>täglich</option><option>wöchentlich</option></select>
