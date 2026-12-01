@@ -41,6 +41,12 @@ une course est saisie une seule fois. tout s'y rattache :
 - « + rennen » dans une série crée l'event et génère tâches + termine depuis le modèle (`applyTemplate`, sans doublons ; bouton « vorlage ↻ » pour compléter).
 - séries de kira : zkb zürilaufcup (zlc), tour du pays de vaud (tpv) estival et printanier. chaque course a son projet odoo + un projet général par série.
 
+## durchführung · protokolle · prios (phase 3a)
+- `js/pages/durchfuehrung.js` : une fiche par event (kind `df` { event, checked, hidden, custom, mails, notes }), onglets vorbereitung / vor ort / mails / protokoll / notizen. checklists dans l'objet unique `dfvorlage` { vorbereitung, vorort : [{key, name, items:[{t, code?}]}], mailItems, hinweise } — importé depuis un .json (contient des mots de passe : **jamais dans le dépôt**). « vor ort » montre aussi event.notes, serie.notes et les aufgaben `vorOrt`.
+- `tools/werkzeuge.html` : l'ancien artefact « event durchführung » tel quel pour le terrain (chronoprinter, calcul d'heures, zieleinlauf, nachmeldungen, podium, étiquettes, no-show, liste d'attente), sans checklists ni mots de passe, données en localStorage (clé `centrale-werkzeuge:v1`).
+- `js/pages/protokolle.js` : kind `protokoll` { source eigen|kollege, event?, name, date, ssm, raceNr, tech, tags[], champs event-protokoll (+ `<champ>R` note), config, naechstes, text (pdf) }. import pdf « Event-Protokoll » des collègues (texte intégral + en-tête + tags auto). recherche plein texte + tags. l'onglet protokoll de durchführung écrit le même objet.
+- `js/pages/prios.js` : kind `prio` { title, kind prio|release, status neu|umsetzung|umgesetzt|info, soft[], items[], updates:[{date, text}], updated, unread }. coller un mail → statut et logiciels devinés ; « update zu » rattache un mail à un thème. pas de champ responsable (toujours thomas).
+
 ## odoo (zeit)
 - import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.
 - noms projets : `<code> <nom>, <lieu> <année>` (28xxx = 2026, 29xxx = 2027). affichage court via `shortOdoo()` → « course de l'escalade 26 ».
@@ -90,7 +96,7 @@ une course est saisie une seule fois. tout s'y rattache :
 0. maquette ✓
 1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **branchée** (projet supabase qtwtoofuirttdkdzrcmw)
 2. finanzen : 2a einsätze + pauschalen + lohn ✓ · 2b spesen ✓ (ocr à valider sur vrais tickets)
-3. durchführung, stnr-produktion (reprise de l'outil existant), protokolle + recherche, ssm-meetings, prios & updates
+3. 3a ✓ durchführung + protokolle + prios · 3b stnr-produktion (reprise de l'outil existant) · 3c ssm-meetings (à réfléchir ; haute saison chaque mardi, basse saison un mardi sur deux)
 4. académique
 5. personal
 
