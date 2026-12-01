@@ -31,7 +31,7 @@ function collect(form) {
 }
 
 function editor() {
-  const d = ui.edit, projects = M.settings().odooProjects;
+  const d = ui.edit, projects = M.odooProjects();
   return `<form class="card editor" data-form="saveSerie">
     <h2 class="sec" style="margin-top:0">${d.id ? 'serie bearbeiten' : 'neue serie'}</h2>
     <div class="fgrid">
@@ -74,7 +74,7 @@ function detail(s) {
     ${ui.addRace ? `<form class="card add" data-form="addRace">
       <div class="fgrid"><label>name<input type="text" name="name" value="${esc(s.name)} ${pad(races.length + 1)}" required></label><label>ort<input type="text" name="ort"></label>
         <label>datum<input type="date" name="date" required></label><label>meine rolle<select name="rolle">${ROLES.map(r => `<option>${r}</option>`).join('')}</select></label>
-        <label class="wide">odoo-projekt<input type="text" name="odoo" list="odooList3"><datalist id="odooList3">${M.settings().odooProjects.map(p => `<option value="${esc(p)}">${esc(shortOdoo(p))}</option>`).join('')}</datalist></label></div>
+        <label class="wide">odoo-projekt<input type="text" name="odoo" list="odooList3"><datalist id="odooList3">${M.odooProjects().map(p => `<option value="${esc(p)}">${esc(shortOdoo(p))}</option>`).join('')}</datalist></label></div>
       <div class="add-row" style="margin-top:8px"><label class="chk"><input type="radio" name="who" value="me" checked> ich bin zuständig</label><label class="chk"><input type="radio" name="who" value="other"> kolleg·in : <input type="text" name="kollege" placeholder="name" style="max-width:140px"></label></div>
       <div class="dlg-actions"><button type="button" class="btn" data-act="cancelRace">abbrechen</button><button class="btn primary">rennen anlegen</button></div></form>`
       : `<button class="btn primary" data-act="newRace" style="margin-top:10px">+ rennen</button>`}`;

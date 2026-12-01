@@ -18,7 +18,7 @@ function collect(form) {
 }
 
 function editor() {
-  const d = ui.draft, projects = M.settings().odooProjects;
+  const d = ui.draft, projects = M.odooProjects();
   return `<form class="card editor" data-form="saveEvent">
     <h2 class="sec" style="margin-top:0">${d.id ? 'event bearbeiten' : 'neues event'}</h2>
     <div class="fgrid">

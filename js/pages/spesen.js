@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
 import { $, esc, fmt, todayIso, toast, download } from '../util.js';
-import { shrink, ocr, parse } from '../ocr.js';
+import { shrink, ocr, parse, readPdf } from '../ocr.js';
 
 const KATS = [['reise', 'reisespesen', 'Reisespesen'], ['verpflegung', 'verpflegung', 'Verpflegungsspesen'], ['uebernachtung', 'übernachtung', 'Uebernachtungsspesen'], ['diverse', 'diverse', 'Diverse Spesen']];
 const katLabel = k => (KATS.find(x => x[0] === k) || KATS[3])[1];
@@ -103,7 +103,8 @@ export default {
     <div class="weeknav"><label class="chk">periode <input type="month" data-change-month value="${ui.month}" aria-label="periode"></label></div>
 
     ${ui.draft ? draftForm() : `<div class="card spese-add">
-      <label class="btn primary file big">📷 ticket fotografieren / hochladen<input type="file" accept="image/*" capture="environment" data-change="ticket" hidden></label>
+      <label class="btn primary file big">📷 ticket fotografieren<input type="file" accept="image/*" capture="environment" data-change="ticket" hidden></label>
+      <label class="btn file big">📄 bild oder pdf hochladen<input type="file" accept="image/*,application/pdf,.pdf" data-change="ticket" hidden></label>
       <button class="btn" data-act="manualSpese">ohne foto erfassen</button>
       ${ui.busy ? `<p class="muted">${esc(ui.busy)}</p>` : ''}
     </div>`}
@@ -169,18 +170,21 @@ export default {
   files: {
     async ticket(file, ctx) {
       try {
-        ui.busy = 'foto wird vorbereitet …'; ctx.render();
-        const big = await shrink(file, 1600, .85), small = await shrink(file, 900, .6);
+        ui.busy = 'datei wird vorbereitet …'; ctx.render();
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        let big, small, pdfText = '';
+        if (isPdf) ({ big, small, text: pdfText } = await readPdf(file));
+        else { big = await shrink(file, 1600, .85); small = await shrink(file, 900, .6); }
         const e0 = nearestEvent(todayIso());
         ui.draft = { beleg: small, anlass: e0?.name || '', currency: 'CHF', kategorie: 'diverse' };
         try {
           ui.busy = 'ticket wird gelesen … (beim ersten mal ca. 30 sek.)'; ctx.render();
-          const text = await ocr(big, p => { const el = $('.spese-add .muted'); if (el) el.textContent = `ticket wird gelesen … ${Math.round(p * 100)} %`; });
+          const text = pdfText.length > 20 ? pdfText : await ocr(big, p => { const el = $('.spese-add .muted'); if (el) el.textContent = `ticket wird gelesen … ${Math.round(p * 100)} %`; });
           const r = parse(text);
           const ev = r.date ? nearestEvent(r.date) : e0;
           Object.assign(ui.draft, { date: r.date || todayIso(), betrag: r.amount ?? '', currency: r.currency, lieferant: r.lieferant, kategorie: r.kategorie, anlass: ev?.name || ui.draft.anlass, ocrDone: true });
         } catch { toast('lesen nicht möglich — bitte von hand ausfüllen'); }
-      } catch { toast('foto konnte nicht geöffnet werden'); }
+      } catch (e) { toast('datei konnte nicht geöffnet werden'); }
       ui.busy = null; ctx.render();
     },
     async vorlage(file, ctx) {

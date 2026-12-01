@@ -42,3 +42,23 @@ export function parse(text) {
   const kategorie = (KAT.find(([, re]) => re.test(text)) || ['diverse'])[0];
   return { amount, date, currency, lieferant, kategorie };
 }
+
+// pdf : texte direct si le pdf en contient, sinon image de la 1re page pour l'ocr
+export async function readPdf(file) {
+  const pdfjs = await import('./lib/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.mjs', import.meta.url).href;
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  const page = await doc.getPage(1);
+  const tc = await page.getTextContent();
+  let text = '', lastY = null;
+  tc.items.forEach(it => { const y = Math.round(it.transform[5]); if (lastY !== null && Math.abs(y - lastY) > 2) text += '\n'; else if (text) text += ' '; text += it.str; lastY = y; });
+  const vp0 = page.getViewport({ scale: 1 }), scale = Math.min(3, 1600 / Math.max(vp0.width, vp0.height));
+  const vp = page.getViewport({ scale }), c = document.createElement('canvas');
+  c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  const big = c.toDataURL('image/jpeg', .85);
+  const k = Math.min(1, 900 / Math.max(c.width, c.height)), s = document.createElement('canvas');
+  s.width = Math.round(c.width * k); s.height = Math.round(c.height * k); s.getContext('2d').drawImage(c, 0, 0, s.width, s.height);
+  return { text: text.trim(), big, small: s.toDataURL('image/jpeg', .6) };
+}
