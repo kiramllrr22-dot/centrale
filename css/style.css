@@ -401,3 +401,8 @@ mark { background: var(--jaune-pale); border-radius: 3px; }
 .prio-items { columns: 2; font-size: .9rem; }
 .prio-mail { margin: 10px 0; }
 @media (max-width: 600px) { .pr-grid { grid-template-columns: 1fr; } .prio-items { columns: 1; } }
+/* ---------- stnr ---------- */
+.stnr-row { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.stnr-row .bar { width: 5px; align-self: stretch; border-radius: 5px; background: var(--gc); }
+.stnr-main { flex: 1; min-width: 200px; }
+.stnr-row.ok { opacity: .6; }
