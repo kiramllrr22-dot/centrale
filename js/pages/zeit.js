@@ -7,7 +7,7 @@ const ui = { monday: null, editEntry: null, again: false };
 const WD = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 
 // valeur d'option : "p:<projet odoo>" ou "e:<id event sans projet>"
-function projectSelect(name, cur, curEvent) {
+export function projectSelect(name, cur, curEvent) {
   const evNoOdoo = M.events().filter(e => !e.odoo && (!e.date || e.date >= iso(addDays(today(), -30))));
   const opts = M.projectOptions();
   const evProjects = new Set(M.events().map(e => e.odoo).filter(Boolean));
@@ -19,7 +19,7 @@ function projectSelect(name, cur, curEvent) {
     <optgroup label="andere odoo-projekte">${opts.filter(p => p !== INTERN && !evProjects.has(p)).sort((a, b) => (b.match(/(20\d\d)\s*$/) || [0, 0])[1] - (a.match(/(20\d\d)\s*$/) || [0, 0])[1] || shortOdoo(a).localeCompare(shortOdoo(b))).map(p => o('p:' + p, shortOdoo(p))).join('')}</optgroup>
   </select>`;
 }
-function readProject(v) {
+export function readProject(v) {
   if (v.startsWith('e:')) return { project: '', event: v.slice(2) };
   const project = v.slice(2);
   return { project, event: M.eventForProject(project)?.id || null };
