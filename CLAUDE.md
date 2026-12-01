@@ -76,7 +76,7 @@ une course est saisie une seule fois. tout s'y rattache :
 
 ## phases
 0. maquette ✓
-1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **construite, en attente des clés supabase** (`js/config.js`)
+1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **branchée** (projet supabase qtwtoofuirttdkdzrcmw, zurich)
 2. finanzen : einsätze, pauschalen, spesen
 3. durchführung, stnr-produktion (reprise de l'outil existant), protokolle + recherche, ssm-meetings, prios & updates
 4. académique
