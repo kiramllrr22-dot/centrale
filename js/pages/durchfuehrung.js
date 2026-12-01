@@ -76,7 +76,7 @@ export default {
       : `<textarea class="df-notes" data-input="dfNotes" placeholder="freie notizen für dieses rennen …">${esc(s.notes || '')}</textarea>`;
     return `<div class="no-print"><h1 class="title">durchführung</h1><p class="subtitle">ein blatt pro rennen</p>
       <div class="toolbar"><select data-change-ev aria-label="event">${evs.map(e => `<option value="${e.id}" ${e.id === ev.id ? 'selected' : ''}>${esc(e.name)} · ${fmt(e.date)}</option>`).join('')}</select>
-        <a class="btn" href="tools/werkzeuge.html" target="_blank" rel="noopener">🧰 werkzeuge vor ort</a><button class="btn" data-act="dfPrint">pdf / drucken</button></div></div>
+        <a class="btn" href="tools/werkzeuge.html?ev=${ev.id}&name=${encodeURIComponent(ev.name + ' ' + fmt(ev.date))}" target="_blank" rel="noopener">🧰 werkzeuge vor ort</a><button class="btn" data-act="dfPrint">pdf / drucken</button></div></div>
     <div class="card df-head" style="--gc:${ev.color}"><div class="bar"></div><div><h2 style="margin:0">${esc(ev.name)}${ev.ort ? ' · ' + esc(ev.ort) : ''}</h2>
       <div class="muted">${fmt(ev.date)} · ${daysTo(ev.date) >= 0 ? 'in ' + daysTo(ev.date) + ' tagen' : 'vorbei'} · rolle ${esc(ev.rolle || '—')}${ev.serie && db.get(ev.serie) ? ' · serie ' + esc(db.get(ev.serie).name) : ''}</div>
       <div class="milestones">${(ev.ms || []).filter(m => m.date).sort((a, b) => a.date.localeCompare(b.date)).map(m => `<span class="ms ${daysTo(m.date) < 0 ? 'past' : ''}">${esc(m.label)} · ${fmt(m.date)}</span>`).join('')}</div></div></div>

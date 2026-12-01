@@ -548,6 +548,7 @@
   .bk-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;}
   .bk-msg{font-size:12.5px;color:var(--ink-soft);text-align:center;min-height:1em;max-width:520px;}
   .bk-msg.ok{color:var(--done);} .bk-msg.err{color:var(--rose-deep);}
+  .qn-fab{display:none!important;}
   @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important;} }
 </style>
 
@@ -565,16 +566,11 @@
   <p class="hint"><span>tout reste enregistré jusqu'à « nouvelle course ».</span><span class="sync" id="sync"><i></i><span id="syncTxt">enregistré sur cet appareil</span></span></p>
 
   <div class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="avant" role="tab">avant l'événement</button>
-    <button class="tab-btn" data-tab="mail" role="tab">mail</button>
-    <button class="tab-btn" data-tab="surplace" role="tab">sur place</button>
     <button class="tab-btn" data-tab="dossards" role="tab">dossards à suivre<span class="badge" id="wlBadge" hidden>0</span></button>
     <button class="tab-btn" data-tab="zieleinlauf" role="tab">contrôle zieleinlauf</button>
     <button class="tab-btn" data-tab="noshow" role="tab">stats no show</button>
     <button class="tab-btn" data-tab="chrono" role="tab">chronoprinter</button>
     <button class="tab-btn" data-tab="calcul" role="tab">calcul d'heures</button>
-    <button class="tab-btn" data-tab="notes" role="tab">notes</button>
-    <button class="tab-btn" data-tab="protokoll" role="tab">protokoll</button>
     <button class="tab-btn" data-tab="nachmeldungen" role="tab">nachmeldungen</button>
     <button class="tab-btn" data-tab="podium" role="tab">contrôle podium</button>
     <button class="tab-btn" data-tab="etiquettes" role="tab">étiquettes</button>
@@ -718,7 +714,8 @@
 <script>
 const DATA = { avant: [], surplace: [] }; // checklists : dans centrale (privé)
 
-const LS_KEY = "centrale-werkzeuge:v1";
+const QS = new URLSearchParams(location.search); // ouvert depuis centrale : ?ev=<id>&name=<course>
+const LS_KEY = "centrale-werkzeuge:" + (QS.get("ev") || "v1"); // une sauvegarde par course
 const LS_UI = "abschluss-arbeiten:ui";
 const empty = () => ({ hiddenTabs:{ avant:1, mail:1, surplace:1, notes:1, protokoll:1 }, updatedAt:0, title:"", checked:{}, custom:{}, waitlist:[], events:[], docName:"", chrono:[], chronoOff:"", notes:"", proto:{}, mails:[{ id:"welcome", name:"welcome mail", date:"", checked:{}, custom:[] }] });
 let state = empty();
@@ -2315,6 +2312,7 @@ function renderTabs(){
 function renderAll(){ renderTabs(); renderChecklist(); renderWaitlist(); renderMails(); if (ui.tab === "dossards") { renderTimeline(); renderEvents(); } if (ui.tab === "zieleinlauf") renderZK(); if (ui.tab === "noshow") renderNS(); if (ui.tab === "chrono") { renderCP(); cpStart(); } if (ui.tab === "calcul") renderCH(); if (ui.tab === "notes") renderNT(); if (ui.tab === "protokoll") renderPR(); if (ui.tab === "nachmeldungen") renderNM(); if (ui.tab === "podium") renderPO(); if (ui.tab === "etiquettes") renderLB(); }
 document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => { ui.tab = b.dataset.tab; saveUi(); renderAll(); }));
 
+if (!state.title && QS.get("name")) { state.title = QS.get("name"); save(); }
 $("eventTitle").value = state.title || "";
 $("eventTitle").addEventListener("input", e => { state.title = e.target.value; save(); });
 

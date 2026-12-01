@@ -18,6 +18,8 @@ const saveFin = patch => M.saveSettings({ finance: { ...fin(), ...patch } });
 const inRange = (row, date) => (!row.from || date >= row.from) && (!row.to || date <= row.to);
 
 /* ---------- calculs ---------- */
+// jours de « von » à « bis » inclus (max 14)
+const daysBetween = (a, b) => { const out = [], d = parseIso(a), e = parseIso(b && b >= a ? b : a); while (d <= e && out.length < 14) { out.push(iso(d)); d.setDate(d.getDate() + 1); } return out; };
 const wd = date => parseIso(date).getDay(); // 0 = so
 export const isPauschalTag = e => e.feiertag || [5, 6, 0].includes(wd(e.date));
 export function betrag(e) {
@@ -98,7 +100,8 @@ function form() {
       <label>event<select name="event"><option value="">— ohne event (einsatz ohne vorbereitung) —</option>${evs.map(v => `<option value="${v.id}" ${e?.event === v.id ? 'selected' : ''}>${esc(v.name)}${v.date ? ' · ' + fmt(v.date) : ''}</option>`).join('')}</select></label>
       <label>name des rennens (ohne event)<input type="text" name="name" value="${esc(e?.name || '')}" placeholder="z.b. zlc winterthur"></label>
       <label>ort<input type="text" name="ort" value="${esc(e?.ort || '')}"></label>
-      <label>datum<input type="date" name="date" value="${esc(e?.date || todayIso())}" required></label>
+      <label>datum${e ? '' : ' (von)'}<input type="date" name="date" value="${esc(e?.date || todayIso())}" required></label>
+      ${e ? '' : '<label>bis (bei mehreren tagen)<input type="date" name="dateEnd"></label>'}
       <label>rolle<select name="rolle">${ROLLEN.map(r => `<option ${e?.rolle === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
       <label>dauer<select name="dauer"><option value="ganz">ganzer tag</option><option value="halb" ${e?.dauer === 'halb' ? 'selected' : ''}>halber tag (anreise nach 13 uhr)</option></select></label>
       <label>lohnmonat (leer = automatisch)<input type="month" name="payMonth" value="${esc(e?.payMonth || '')}"></label>
@@ -158,7 +161,7 @@ export default {
       ${pieCard('pauschalen nach event', Object.entries(byEvent).map(([label, h]) => ({ label, h, color: evColor(label) })), 'noch keine einsätze', chf0)}
     </div>
     ${suggestions.length ? `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">events ohne einsatz <small>${suggestions.length}</small></h2>
-      ${suggestions.map(v => `<div class="term"><span class="num muted">${fmt(v.date)}</span><span>${esc(v.name)} · ${esc(v.rolle || '')}</span><button class="btn small" data-act="fromEvent" data-id="${v.id}">+ einsatz</button></div>`).join('')}</div>` : ''}
+      ${suggestions.map(v => `<div class="term"><span class="num muted">${fmt(v.date)}${v.dateEnd && v.dateEnd > v.date ? '–' + fmt(v.dateEnd) : ''}</span><span>${esc(v.name)} · ${esc(v.rolle || '')}</span><button class="btn small" data-act="fromEvent" data-id="${v.id}">+ einsatz</button></div>`).join('')}</div>` : ''}
     <h2 class="sec">einsätze ${ui.year}</h2>
     ${form()}
     ${einsatzTable('als ssm · meine events', all.filter(isSsm), 'noch keine einsätze bei deinen events.')}
@@ -173,8 +176,9 @@ export default {
     delEinsatz(el, ctx) { if (confirm('einsatz löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
     fromEvent(el, ctx) {
       const v = M.evById(el.dataset.id), r = ROLLEN.includes(v.rolle) ? v.rolle : 'TM';
-      db.put('einsatz', { event: v.id, date: v.date, rolle: r, dauer: 'ganz', anreise: false, feiertag: false });
-      toast('einsatz hinzugefügt — dauer & anreise bei bedarf anpassen'); ctx.render();
+      const days = daysBetween(v.date, v.dateEnd);
+      days.forEach(d => db.put('einsatz', { event: v.id, date: d, rolle: r, dauer: 'ganz', anreise: false, feiertag: false }));
+      toast(`${days.length} einsatztag(e) hinzugefügt — dauer & anreise bei bedarf anpassen`); ctx.render();
     },
     showCfg(el, ctx) { ui.showCfg = true; ctx.render(); },
     addRate(el, ctx) { saveCfgFrom(el.form); saveFin({ rates: [...fin().rates, { label: '', from: '', to: '' }] }); ctx.render(); },
@@ -193,8 +197,9 @@ export default {
       const v = Object.fromEntries(new FormData(form));
       if (!v.event && !v.name.trim()) return toast('event wählen oder namen eingeben');
       const base = ui.edit ? db.get(ui.edit) : {};
-      db.put('einsatz', { ...base, event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: v.date, rolle: v.rolle, dauer: v.dauer, anreise: !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null });
-      ui.edit = null; toast('gespeichert'); ctx.render();
+      const days = ui.edit ? [v.date] : daysBetween(v.date, v.dateEnd);
+      days.forEach((d, i) => db.put('einsatz', { ...(i ? {} : base), event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: d, rolle: v.rolle, dauer: v.dauer, anreise: i === 0 && !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null }));
+      ui.edit = null; toast(days.length > 1 ? `${days.length} einsatztage gespeichert` : 'gespeichert'); ctx.render();
     },
     saveCfg(form, ctx) { saveCfgFrom(form); toast('gespeichert'); ui.showCfg = false; ctx.render(); },
   },
