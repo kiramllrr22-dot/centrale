@@ -52,6 +52,7 @@ une course est saisie une seule fois. tout s'y rattache :
 
 ## finanzen (phase 2)
 - 2a construite : `js/pages/finanzen.js`, kind `einsatz` { event, name, date, rolle (EL/AU/ZM/TM/AM), dauer (ganz|halb), anreise, feiertag, payMonth? }. réglages dans `settings.finance` { rates[], salaries[], deductions, anreise, payDay } — saisis par kira (champ « konfiguration einfügen »), jamais dans le code.
+- deux listes : « als ssm » (einsatz lié à un de mes events, `isSsm`) et « weitere einsätze » (sans event ou course d'un·e collègue : tm/am sans préparation, champs name + ort). ces derniers apparaissent aussi dans übersicht (termine + kalender).
 - règles (einsatzreglement 2020, § 4) : pauschale seulement ven–dim + fériés ; lun–jeu = heures. ganz / halb (arrivée après 13 h = halb). anreisepauschale si arrivée la veille dès 17 h. junior = level d.
 - lohnmonat : paie le 26 (avancée au vendredi si week-end) ; einsatz jusqu'au jour de paie → ce mois, sinon mois suivant. net estimé = brut × (1 − ahv − alv − nbu) − bvg fixe.
 - pauschalen : trainee (01.02–31.07.26) tm 250, el 300 *(à confirmer)* ; junior (dès 01.08.26) el ou zm 400, autres 350. tarifs datés, modifiables dans « réglages ».

@@ -52,6 +52,16 @@ function monthRows(year) {
   });
 }
 
+// einsatz « ssm » = lié à un de mes events ; sinon einsatz simple (tm/am chez un·e collègue, sans préparation)
+export const isSsm = e => !!e.event && M.isMine(M.evById(e.event));
+function einsatzTable(title, list, empty) {
+  return `<h3 class="sub">${title} <small class="muted">${pad(list.length)} · chf ${chf0(list.reduce((a, e) => a + betrag(e), 0))}</small></h3>
+  <div class="card" style="padding:6px 10px;overflow-x:auto">${list.length ? `<table class="entries"><tr><th>datum</th><th>event</th><th>rolle</th><th>dauer</th><th>lohnmonat</th><th>betrag</th><th></th></tr>
+    ${list.map(e => `<tr><td class="num">${fmt(e.date)}</td><td>${esc(evName(e))}${e.ort ? ' · ' + esc(e.ort) : ''}</td><td>${esc(e.rolle)}</td><td>${e.dauer === 'halb' ? '½ tag' : 'ganzer tag'}${e.anreise ? ' + anreise' : ''}</td><td>${MONATE[+lohnmonat(e).slice(5) - 1]}</td>
+      <td class="num">${isPauschalTag(e) ? chf0(betrag(e)) : '<span class="warn" title="mo–do : stunden statt pauschale">stunden</span>'}</td>
+      <td style="white-space:nowrap"><button class="ico" data-act="editEinsatz" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEinsatz" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`).join('')}</table>` : `<p class="muted">${empty}</p>`}</div>`;
+}
+
 /* ---------- vues ---------- */
 function bars(rows) {
   const max = Math.max(1, ...rows.map(r => Math.max(r.brutto, r.L?.full || 0)));
@@ -85,8 +95,9 @@ function form() {
   return `<form class="card add" data-form="saveEinsatz">
     <h2 class="sec" style="margin-top:0">${e ? 'einsatz bearbeiten' : 'neuer einsatz'}</h2>
     <div class="fgrid">
-      <label>event<select name="event"><option value="">— anderes (name unten) —</option>${evs.map(v => `<option value="${v.id}" ${e?.event === v.id ? 'selected' : ''}>${esc(v.name)}${v.date ? ' · ' + fmt(v.date) : ''}</option>`).join('')}</select></label>
-      <label>name (falls kein event)<input type="text" name="name" value="${esc(e?.name || '')}"></label>
+      <label>event<select name="event"><option value="">— ohne event (einsatz ohne vorbereitung) —</option>${evs.map(v => `<option value="${v.id}" ${e?.event === v.id ? 'selected' : ''}>${esc(v.name)}${v.date ? ' · ' + fmt(v.date) : ''}</option>`).join('')}</select></label>
+      <label>name des rennens (ohne event)<input type="text" name="name" value="${esc(e?.name || '')}" placeholder="z.b. zlc winterthur"></label>
+      <label>ort<input type="text" name="ort" value="${esc(e?.ort || '')}"></label>
       <label>datum<input type="date" name="date" value="${esc(e?.date || todayIso())}" required></label>
       <label>rolle<select name="rolle">${ROLLEN.map(r => `<option ${e?.rolle === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
       <label>dauer<select name="dauer"><option value="ganz">ganzer tag</option><option value="halb" ${e?.dauer === 'halb' ? 'selected' : ''}>halber tag (anreise nach 13 uhr)</option></select></label>
@@ -150,10 +161,8 @@ export default {
       ${suggestions.map(v => `<div class="term"><span class="num muted">${fmt(v.date)}</span><span>${esc(v.name)} · ${esc(v.rolle || '')}</span><button class="btn small" data-act="fromEvent" data-id="${v.id}">+ einsatz</button></div>`).join('')}</div>` : ''}
     <h2 class="sec">einsätze ${ui.year}</h2>
     ${form()}
-    <div class="card" style="padding:6px 10px;overflow-x:auto;margin-top:12px">${all.length ? `<table class="entries"><tr><th>datum</th><th>event</th><th>rolle</th><th>dauer</th><th>lohnmonat</th><th>betrag</th><th></th></tr>
-      ${all.map(e => `<tr><td class="num">${fmt(e.date)}</td><td>${esc(evName(e))}</td><td>${esc(e.rolle)}</td><td>${e.dauer === 'halb' ? '½ tag' : 'ganzer tag'}${e.anreise ? ' + anreise' : ''}</td><td>${MONATE[+lohnmonat(e).slice(5) - 1]}</td>
-        <td class="num">${isPauschalTag(e) ? chf0(betrag(e)) : '<span class="warn" title="mo–do : stunden statt pauschale">stunden</span>'}</td>
-        <td style="white-space:nowrap"><button class="ico" data-act="editEinsatz" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEinsatz" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`).join('')}</table>` : '<p class="muted">noch keine einsätze in diesem jahr.</p>'}</div>
+    ${einsatzTable('als ssm · meine events', all.filter(isSsm), 'noch keine einsätze bei deinen events.')}
+    ${einsatzTable('weitere einsätze · ohne vorbereitung', all.filter(e => !isSsm(e)), 'noch keine. z.b. als tm bei einem rennen von kolleg·innen : oben ohne event erfassen.')}
     <div style="margin-top:14px">${ui.showCfg || noCfg ? config() : '<button class="btn small" data-act="showCfg">tarife & lohn bearbeiten</button>'}</div>`;
   },
   actions: {
@@ -184,7 +193,7 @@ export default {
       const v = Object.fromEntries(new FormData(form));
       if (!v.event && !v.name.trim()) return toast('event wählen oder namen eingeben');
       const base = ui.edit ? db.get(ui.edit) : {};
-      db.put('einsatz', { ...base, event: v.event || null, name: v.event ? '' : v.name.trim(), date: v.date, rolle: v.rolle, dauer: v.dauer, anreise: !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null });
+      db.put('einsatz', { ...base, event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: v.date, rolle: v.rolle, dauer: v.dauer, anreise: !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null });
       ui.edit = null; toast('gespeichert'); ctx.render();
     },
     saveCfg(form, ctx) { saveCfgFrom(form); toast('gespeichert'); ui.showCfg = false; ctx.render(); },
