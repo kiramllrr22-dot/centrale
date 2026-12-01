@@ -63,11 +63,14 @@ export const serieForProject = p => (p ? series().find(s => s.odoo === p) || nul
 export const isMine = e => !!e && e.mine !== false;
 export const myEvents = () => events().filter(isMine);
 
+// liste odoo utile : « Datasport intern » + projets 2026 et après
+export const odooProjects = () => settings().odooProjects.filter(p => p === INTERN || +((p.match(/(20\d\d)\s*$/) || [])[1] || 0) >= 2026);
+
 export function projectOptions() {
   const set = new Set([INTERN]);
   events().forEach(e => e.odoo && set.add(e.odoo));
   series().forEach(s => s.odoo && set.add(s.odoo));
-  settings().odooProjects.forEach(p => set.add(p));
+  odooProjects().forEach(p => set.add(p));
   return [...set];
 }
 export function eventForProject(p) { return events().find(e => e.odoo === p) || null; }

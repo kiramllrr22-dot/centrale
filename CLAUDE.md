@@ -44,7 +44,7 @@ une course est saisie une seule fois. tout s'y rattache :
 ## odoo (zeit)
 - import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.
 - noms projets : `<code> <nom>, <lieu> <année>` (28xxx = 2026, 29xxx = 2027). affichage court via `shortOdoo()` → « course de l'escalade 26 ».
-- garder seulement « Datasport intern » (sans année) + projets ≥ 2025. liste mise à jour en réimportant l'export `project.project`.
+- garder seulement « Datasport intern » (sans année) + projets ≥ 2026. liste mise à jour en réimportant l'export `project.project`.
 - aufgaben standard : SSM: Vorbereitungsarbeiten, Onreg Konfig, Timing Konfig, Datenimport Teilnehmer (SSM), Materialplanung, Personalplanung, Einsatzdoku, Nachbearbeitung, Abrechnung, DS intern (affichées sans « SSM: »).
 - entrée sans projet odoo existant → « zu klassieren », retenue à l'export.
 - import des heures déjà dans odoo (export account.analytic.line) dans ⚙ : doublons ignorés, marquées exported.
@@ -56,7 +56,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - lohnmonat : paie le 26 (avancée au vendredi si week-end) ; einsatz jusqu'au jour de paie → ce mois, sinon mois suivant. net estimé = brut × (1 − ahv − alv − nbu) − bvg fixe.
 - pauschalen : trainee (01.02–31.07.26) tm 250, el 300 *(à confirmer)* ; junior (dès 01.08.26) el ou zm 400, autres 350. tarifs datés, modifiables dans « réglages ».
 - graphiques mois / année, comparaison au salaire 100 % (chiffre à recevoir).
-- 2b construite : `js/pages/spesen.js` + `js/ocr.js` (tesseract.js 5.1.1 via jsdelivr, deu+fra+ita ; `parse()` devine montant/date/monnaie/catégorie). kinds `spese` { date, kategorie (reise|verpflegung|uebernachtung|diverse), lieferant, anlass, event, betrag, currency, ohneBeleg, beleg (jpeg 900px dataurl) } et `km` { strecke, date, km }. vorlage xlsx (convertie depuis le .xls de kira) stockée dans l'objet unique `vorlage` { b64 }, remplie avec exceljs (`js/lib/exceljs.min.js` 4.4.0) : lignes 11–32 (diverse 12–33), col a lieferant, b datum·anlass, c eur, d chf ; zusammenzug b10–b13, km a29–c32, ohne beleg a37–e39 ; résultats des formules écrits en cache. réglages `settings.spesen` { name, nr }.
+- 2b construite : `js/pages/spesen.js` + `js/ocr.js` (pdf : texte direct via `js/lib/pdf.min.mjs` pdfjs 4.4.168, sinon image page 1 ; images : tesseract.js 5.1.1 via jsdelivr, deu+fra+ita ; `parse()` devine montant/date/monnaie/catégorie). kinds `spese` { date, kategorie (reise|verpflegung|uebernachtung|diverse), lieferant, anlass, event, betrag, currency, ohneBeleg, beleg (jpeg 900px dataurl) } et `km` { strecke, date, km }. vorlage xlsx (convertie depuis le .xls de kira) stockée dans l'objet unique `vorlage` { b64 }, remplie avec exceljs (`js/lib/exceljs.min.js` 4.4.0) : lignes 11–32 (diverse 12–33), col a lieferant, b datum·anlass, c eur, d chf ; zusammenzug b10–b13, km a29–c32, ohne beleg a37–e39 ; résultats des formules écrits en cache. réglages `settings.spesen` { name, nr }.
 - spesen : formulaire datasport v2018 (onglets reise / verpflegung / übernachtung / diverse + zusammenzug, km privé 0,70 chf). photo du ticket → ocr local (montant, date) → vérification → export `.xlsx` (accepté par la compta) + pdf des tickets triés. originaux papier toujours à rendre.
 
 ## données et confidentialité

@@ -9,7 +9,7 @@ async function readSheet(file) {
   const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
 }
-// garde « Datasport intern » + projets de 2025 et après, sans les « Datasport intern <année> »
+// garde « Datasport intern » + projets de 2026 et après, sans les « Datasport intern <année> »
 export function filterProjects(names) {
   const out = new Set();
   names.forEach(n => {
@@ -17,7 +17,7 @@ export function filterProjects(names) {
     if (/^datasport intern$/i.test(n)) return out.add(INTERN);
     if (/datasport intern\s+20\d\d$/i.test(n)) return;
     const y = +(n.match(/(20\d\d)\s*$/) || [])[1];
-    if (y >= 2025) out.add(n);
+    if (y >= 2026) out.add(n);
   });
   return [...out].sort();
 }
@@ -54,7 +54,7 @@ export default {
         <button class="btn primary" style="margin-top:10px">enregistrer</button></form>
 
       <section class="card"><h2 class="sec" style="margin-top:0">odoo <small>${st.odooProjects.length} projets · ${st.odooTasks.length} aufgaben</small></h2>
-        <p class="muted" style="font-size:.9rem">dans odoo, exporte la liste des projets (project.project) et celle des aufgaben (project.task), puis choisis les fichiers ici. on garde seulement « Datasport intern » et les projets de 2025 et après.</p>
+        <p class="muted" style="font-size:.9rem">dans odoo, exporte la liste des projets (project.project) et celle des aufgaben (project.task), puis choisis les fichiers ici. on garde seulement « Datasport intern » et les projets de 2026 et après.</p>
         <div class="add-row"><label class="btn file">importer les projets<input type="file" accept=".xlsx,.xls,.csv" data-change="importProjects" hidden></label>
         <label class="btn file">importer les aufgaben<input type="file" accept=".xlsx,.xls,.csv" data-change="importTasks" hidden></label></div>
         <p class="muted" style="font-size:.9rem;margin-top:12px">pour retrouver tes heures déjà saisies dans odoo : exporte tes zeiterfassungen (account.analytic.line) et importe le fichier ici. les doublons sont ignorés, et ces heures sont marquées comme déjà dans odoo (✓).</p>
