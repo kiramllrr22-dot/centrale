@@ -11,7 +11,7 @@ function blank() {
 // relit le formulaire dans le brouillon (pour ne rien perdre en ajoutant une ligne)
 function collect(form) {
   const d = ui.draft;
-  ['name', 'ort', 'date', 'rolle', 'odoo', 'notes', 'kollege'].forEach(k => d[k] = form[k].value.trim());
+  ['name', 'ort', 'date', 'dateEnd', 'rolle', 'odoo', 'notes', 'kollege'].forEach(k => d[k] = form[k].value.trim());
   d.serie = form.serie.value || null; d.mine = form.who.value !== 'other';
   d.color = form.color.value || d.color;
   d.ms = [...form.querySelectorAll('.ms-row')].map(r => ({ label: r.querySelector('[name=msl]').value.trim(), date: r.querySelector('[name=msd]').value }));
@@ -24,7 +24,8 @@ function editor() {
     <div class="fgrid">
       <label>name<input type="text" name="name" value="${esc(d.name)}" required placeholder="course de l'escalade"></label>
       <label>ort<input type="text" name="ort" value="${esc(d.ort)}" placeholder="genève"></label>
-      <label>datum<input type="date" name="date" value="${esc(d.date)}"></label>
+      <label>datum (von)<input type="date" name="date" value="${esc(d.date)}"></label>
+      <label>bis (mehrtägig)<input type="date" name="dateEnd" value="${esc(d.dateEnd || '')}"></label>
       <label>meine rolle<select name="rolle">${ROLES.map(r => `<option ${d.rolle === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
       <label class="wide">odoo-projekt<input type="text" name="odoo" list="odooList" value="${esc(d.odoo)}" placeholder="${projects.length ? 'tippen zum suchen …' : 'zuerst die odoo-liste in den réglages importieren'}">
         <datalist id="odooList">${projects.map(p => `<option value="${esc(p)}">${esc(shortOdoo(p))}</option>`).join('')}</datalist></label>
@@ -59,7 +60,7 @@ export default {
         <div class="odoo">${!M.isMine(e) ? 'zuständig : ' + esc(e.kollege || 'kolleg·in') + (e.odoo ? ' · odoo : ' + esc(shortOdoo(e.odoo)) : '') : `${e.odoo ? 'odoo : ' + esc(shortOdoo(e.odoo)) : '<span class="warn">kein odoo-projekt</span>'} · rolle ${esc(e.rolle)} · ${pad(open)} offene aufgaben`}</div>
         <div class="milestones">${(e.ms || []).filter(m => m.date).sort((a, b) => a.date.localeCompare(b.date)).map(m => `<span class="ms ${daysTo(m.date) < 0 ? 'past' : m === nextMs ? 'next' : ''}">${esc(m.label)} · ${fmt(m.date)}</span>`).join('')}</div>
         ${e.notes ? `<div class="notes">⚑ ${esc(e.notes)}</div>` : ''}
-      </div><div class="ev-side">${e.date ? `<div class="num" style="font-size:1.2rem">${fmt(e.date)}</div><div class="muted" style="font-size:.85rem">${daysTo(e.date) >= 0 ? 'in ' + daysTo(e.date) + ' tagen' : 'vorbei'}</div>` : ''}
+      </div><div class="ev-side">${e.date ? `<div class="num" style="font-size:1.2rem">${fmt(e.date)}${e.dateEnd && e.dateEnd > e.date ? '<br><small>– ' + fmt(e.dateEnd) + '</small>' : ''}</div><div class="muted" style="font-size:.85rem">${daysTo(e.date) >= 0 ? 'in ' + daysTo(e.date) + ' tagen' : 'vorbei'}</div>` : ''}
         <div class="ev-btns"><button class="ico" data-act="editEvent" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEvent" data-id="${e.id}" aria-label="löschen">✕</button></div></div></div>`;
     }).join('') || `<p class="muted empty">${M.events().length ? 'keine events gefunden.' : 'noch keine events. leg dein erstes rennen an ✿'}</p>`}`;
   },

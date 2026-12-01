@@ -5,7 +5,7 @@ import { $, esc, fmt, todayIso, toast } from '../util.js';
 const STATUS = [['neu', 'neu'], ['umsetzung', 'in umsetzung'], ['umgesetzt', 'umgesetzt'], ['info', 'info']];
 const SOFT = [['emm', /\bemm\b/i], ['online-anmeldung', /online.?anmeldung|einstiegsseite|checkout/i], ['website', /website|editionsseite/i], ['mydatasport', /mydatasport|myds\b/i],
   ['noc', /\bnoc\b|bestellkonzept/i], ['race result', /race ?result|\brr1?4?\b/i], ['racemap', /racemap|tracking/i], ['rms', /\brms\b/i], ['startplatzbörse', /startplatzb/i], ['odoo', /odoo/i]];
-const ui = { q: '', soft: null, st: 'offen', open: null, adding: false };
+const ui = { q: '', soft: null, st: 'offen', open: null, adding: false, last: null };
 const topics = () => db.all('prio').sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
 
 function guess(text) {
@@ -18,6 +18,18 @@ function guess(text) {
   // release notes : titres courts sans point = rubriques
   const items = release ? text.split('\n').map(l => l.trim()).filter(l => l && l.length < 80 && !/[.:!?]$/.test(l) && !/^(hallo|sportliche|image|\d|[-*•])/i.test(l) && /^[A-ZÄÖÜa-zäöü]/.test(l)).slice(0, 40) : [];
   return { title, kind: release ? 'release' : 'prio', status, soft, items };
+}
+
+// thème existant qui parle de la même chose (mots du titre en commun, « AW: / RE: » ignorés)
+const words = x => new Set(String(x).toLowerCase().replace(/^(aw|re|fw|wg):\s*/g, '').split(/[^a-zäöüß0-9]+/).filter(w => w.length > 4));
+function findTopic(g, text) {
+  const w = words(g.title); let best = null, bestScore = 0;
+  topics().forEach(t => {
+    const tw = words(t.title), common = [...w].filter(x => tw.has(x)).length;
+    const score = Math.max(common / Math.max(1, Math.min(w.size, tw.size)), text.toLowerCase().includes(t.title.toLowerCase()) && t.title.length > 12 ? 1 : 0);
+    if (score > bestScore) { bestScore = score; best = t; }
+  });
+  return bestScore >= .6 && g.kind !== 'release' ? best : null;
 }
 
 function card(t) {
@@ -43,13 +55,20 @@ export default {
     const unread = topics().filter(t => t.unread).length, softs = [...new Set(topics().flatMap(t => t.soft || []))];
     return `<h1 class="title">prios & updates</h1><p class="subtitle">ssm-prios und software-updates auf einen blick${unread ? ` · <b>${unread} neu</b>` : ''}</p>
     <form class="card add" data-form="prioAdd"><textarea name="text" rows="${ui.adding ? 8 : 2}" placeholder="mail hier einfügen (betreff + text) …" data-input="prioGrow" required></textarea>
-      <div class="add-row"><input type="date" name="date" value="${todayIso()}" aria-label="datum"><select name="topic" aria-label="thema"><option value="">neues thema</option>${topics().map(t => `<option value="${t.id}">update zu : ${esc(t.title.slice(0, 50))}</option>`).join('')}</select><button class="btn primary">hinzufügen</button></div></form>
+      <div class="add-row"><input type="date" name="date" value="${todayIso()}" aria-label="datum"><select name="topic" aria-label="thema"><option value="">thema automatisch erkennen</option><option value="neu">immer neues thema</option>${topics().map(t => `<option value="${t.id}">update zu : ${esc(t.title.slice(0, 50))}</option>`).join('')}</select><button class="btn primary">hinzufügen</button></div></form>
+    ${ui.last ? `<p class="hint">als update zu « ${esc(db.get(ui.last.topic)?.title || '')} » gespeichert. falsch ? <button class="btn small" data-act="prioSplit">doch als neues thema</button></p>` : ''}
     <div class="toolbar" style="margin-top:12px"><input type="search" data-input="prioSearch" value="${esc(ui.q)}" placeholder="suchen …" aria-label="suchen"></div>
     <div class="filters">${[['offen', 'offen'], ['umgesetzt', 'umgesetzt'], ['info', 'info / releases'], ['alle', 'alle']].map(([k, l]) => `<button class="${ui.st === k ? 'on' : ''}" data-act="prioSt" data-s="${k}">${l}</button>`).join('')}
       <span class="sep"></span>${softs.map(s => `<button class="${ui.soft === s ? 'on' : ''}" data-act="prioSoft" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     ${list.map(card).join('') || '<p class="muted empty">nichts in diesem filter.</p>'}`;
   },
   actions: {
+    prioSplit(el, ctx) {
+      const L = ui.last, t = db.get(L.topic); if (!t) return;
+      db.put('prio', { ...t, updates: t.updates.filter(u => !(u.date === L.date && u.text === L.text)) });
+      db.put('prio', { ...guess(L.text), updates: [{ date: L.date, text: L.text }], updated: L.date, unread: true });
+      ui.last = null; toast('als neues thema gespeichert'); ctx.render();
+    },
     prioOpen(el, ctx) { const t = db.get(el.dataset.id); ui.open = ui.open === t.id ? null : t.id; if (t.unread) db.put('prio', { ...t, unread: false }); ctx.render(); },
     prioDel(el, ctx) { if (confirm('thema löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
     prioSt(el, ctx) { ui.st = el.dataset.s; ctx.render(); },
@@ -59,11 +78,13 @@ export default {
     prioAdd(form, ctx) {
       const text = form.text.value.trim(), date = form.date.value || todayIso(); if (!text) return;
       const g = guess(text);
-      if (form.topic.value) {
-        const t = db.get(form.topic.value);
+      const pick = form.topic.value, t0 = pick === 'neu' ? null : pick ? db.get(pick) : findTopic(g, text);
+      ui.last = null;
+      if (t0) {
+        const t = t0; ui.last = { topic: t.id, date, text };
         db.put('prio', { ...t, status: g.status === 'neu' ? t.status : g.status, soft: [...new Set([...(t.soft || []), ...g.soft])], updates: [...t.updates, { date, text }], updated: date, unread: true });
       } else db.put('prio', { ...g, updates: [{ date, text }], updated: date, unread: true });
-      ui.adding = false; toast(`gespeichert · status « ${STATUS.find(s => s[0] === g.status)[1]} » erkannt — bei bedarf ändern`); ctx.render();
+      ui.adding = false; toast(ui.last ? 'als update zu einem bestehenden thema gespeichert' : `neues thema · status « ${STATUS.find(s => s[0] === g.status)[1]} »`); ctx.render();
     },
     prioUpdate(form, ctx) {
       const t = db.get(form.dataset.id), text = form.text.value.trim(), date = form.date.value || todayIso(); if (!text) return;

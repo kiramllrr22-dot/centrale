@@ -43,9 +43,9 @@ une course est saisie une seule fois. tout s'y rattache :
 
 ## durchführung · protokolle · prios (phase 3a)
 - `js/pages/durchfuehrung.js` : une fiche par event (kind `df` { event, checked, hidden, custom, mails, notes }), onglets vorbereitung / vor ort / mails / protokoll / notizen. checklists dans l'objet unique `dfvorlage` { vorbereitung, vorort : [{key, name, items:[{t, code?}]}], mailItems, hinweise } — importé depuis un .json (contient des mots de passe : **jamais dans le dépôt**). « vor ort » montre aussi event.notes, serie.notes et les aufgaben `vorOrt`.
-- `tools/werkzeuge.html` : l'ancien artefact « event durchführung » tel quel pour le terrain (chronoprinter, calcul d'heures, zieleinlauf, nachmeldungen, podium, étiquettes, no-show, liste d'attente), sans checklists ni mots de passe, données en localStorage (clé `centrale-werkzeuge:v1`).
+- `tools/werkzeuge.html` : l'ancien artefact « event durchführung » tel quel pour le terrain (chronoprinter, calcul d'heures, zieleinlauf, nachmeldungen, podium, étiquettes, no-show, liste d'attente), sans checklists, onglets avant/mail/sur place/notes/protokoll ni mots de passe. ouvert depuis durchführung avec `?ev=<id>&name=` : une sauvegarde localStorage par course (`centrale-werkzeuge:<id>`), titre pré-rempli.
 - `js/pages/protokolle.js` : kind `protokoll` { source eigen|kollege, event?, name, date, ssm, raceNr, tech, tags[], champs event-protokoll (+ `<champ>R` note), config, naechstes, text (pdf) }. import pdf « Event-Protokoll » des collègues (texte intégral + en-tête + tags auto). recherche plein texte + tags. l'onglet protokoll de durchführung écrit le même objet.
-- `js/pages/prios.js` : kind `prio` { title, kind prio|release, status neu|umsetzung|umgesetzt|info, soft[], items[], updates:[{date, text}], updated, unread }. coller un mail → statut et logiciels devinés ; « update zu » rattache un mail à un thème. pas de champ responsable (toujours thomas).
+- `js/pages/prios.js` : kind `prio` { title, kind prio|release, status neu|umsetzung|umgesetzt|info, soft[], items[], updates:[{date, text}], updated, unread }. coller un mail → statut et logiciels devinés ; thème trouvé automatiquement (`findTopic` : mots du titre en commun, aw/re ignorés), avec bouton « doch als neues thema » ; choix manuel possible. pas de champ responsable (toujours thomas).
 
 ## odoo (zeit)
 - import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.
@@ -83,7 +83,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/pages/*.js` : chaque page exporte `{ render, actions, forms, changes, inputs, files, edits }` ; les éléments html portent `data-act`, `data-form`, `data-input`, `data-change`
 - `js/lib/xlsx.mjs` : sheetjs 0.18.5 en local (lecture des exports odoo, fichiers de kira seulement)
 ### types de données (kind)
-- `event` { name, ort, date, rolle, color, odoo, ms:[{label,date}], notes }
+- `event` { name, ort, date, dateEnd?, rolle, color, odoo, ms:[{label,date}], notes } — einsätze sur plusieurs jours : un `einsatz` par jour (formulaire von/bis, « + einsatz » depuis un event multi-jours).
 - `task` { title, event, due, prio, rec (täglich|wöchentlich), done, doneAt, lastDone, vorOrt, nr }
 - `entry` { date, project, event, task, desc, h, exported }
 - `settings` { weekTarget, dayTarget, odooProjects[], odooTasks[] } · `timer` { running, start, project, event, task, desc, taskId }
