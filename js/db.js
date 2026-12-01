@@ -1,0 +1,115 @@
+// stockage : copie locale dans le navigateur + synchronisation avec supabase (table items).
+// chaque donnée = { id, kind, data, deleted, updated_at }. dernière écriture gagne.
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { uuid } from './util.js';
+
+const KEY = 'centrale.db.v1';
+let cache = { items: {}, lastPull: null, queue: [] };
+try { const raw = localStorage.getItem(KEY); if (raw) cache = { ...cache, ...JSON.parse(raw) }; } catch { }
+
+export const configured = !!(SUPABASE_URL && SUPABASE_KEY);
+export let sb = null;
+let listeners = [], pushT = null;
+export const status = { online: navigator.onLine, syncing: false, lastSync: null, error: null, user: null };
+
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { } }
+function emit() { listeners.forEach(f => f()); }
+export const onChange = f => listeners.push(f);
+
+/* ---------- lecture ---------- */
+export function all(kind) {
+  return Object.values(cache.items).filter(r => r.kind === kind && !r.deleted).map(r => ({ ...r.data, id: r.id }));
+}
+export function get(id) { const r = cache.items[id]; return r && !r.deleted ? { ...r.data, id: r.id } : null; }
+
+/* ---------- écriture ---------- */
+export function put(kind, obj) {
+  const id = obj.id || uuid();
+  const { id: _, ...data } = obj;
+  cache.items[id] = { id, kind, data, deleted: false, updated_at: cache.items[id]?.updated_at || null };
+  queue(id); return id;
+}
+export function del(id) {
+  if (!cache.items[id]) return;
+  cache.items[id].deleted = true; queue(id);
+}
+// objets uniques (réglages, timer) : id fixe par type
+const SINGLE = { settings: '00000000-0000-4000-8000-000000000001', timer: '00000000-0000-4000-8000-000000000002' };
+export const single = (kind, def = {}) => ({ ...def, ...(get(SINGLE[kind]) || {}), id: SINGLE[kind] });
+export const putSingle = (kind, obj) => put(kind, { ...obj, id: SINGLE[kind] });
+
+function queue(id) {
+  if (!cache.queue.includes(id)) cache.queue.push(id);
+  persist(); emit();
+  clearTimeout(pushT); pushT = setTimeout(sync, 800);
+}
+
+/* ---------- sauvegarde complète ---------- */
+export const exportAll = () => JSON.stringify({ version: 1, exported: new Date().toISOString(), items: Object.values(cache.items) }, null, 1);
+export function importAll(json) {
+  const d = JSON.parse(json); let n = 0;
+  (d.items || []).forEach(r => { if (r.id && r.kind) { cache.items[r.id] = { ...r }; queue(r.id); n++; } });
+  persist(); emit(); return n;
+}
+
+/* ---------- supabase ---------- */
+export async function init() {
+  if (!configured) return null;
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+  sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  const { data } = await sb.auth.getSession();
+  status.user = data.session?.user || null;
+  sb.auth.onAuthStateChange((_e, s) => { status.user = s?.user || null; emit(); });
+  window.addEventListener('online', () => { status.online = true; sync(); });
+  window.addEventListener('offline', () => { status.online = false; emit(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  setInterval(sync, 30000);
+  return status.user;
+}
+export async function login(email, password) {
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  status.user = data.user;
+  // si l'appareil a changé de compte, on repart de zéro
+  if (cache.owner && cache.owner !== data.user.id) cache = { items: {}, lastPull: null, queue: [] };
+  cache.owner = data.user.id; persist();
+  await sync(); return data.user;
+}
+export async function logout() { await sb?.auth.signOut(); status.user = null; emit(); }
+
+let running = false;
+export async function sync() {
+  if (!sb || !status.user || running || !navigator.onLine) return;
+  running = true; status.syncing = true; status.error = null; emit();
+  try {
+    // 1) envoyer les changements locaux
+    const ids = [...cache.queue];
+    if (ids.length) {
+      const rows = ids.map(id => cache.items[id]).filter(Boolean).map(r => ({ id: r.id, kind: r.kind, data: r.data, deleted: r.deleted }));
+      for (let i = 0; i < rows.length; i += 200) {
+        const { error } = await sb.from('items').upsert(rows.slice(i, i + 200));
+        if (error) throw error;
+      }
+      cache.queue = cache.queue.filter(id => !ids.includes(id));
+    }
+    // 2) recevoir les changements des autres appareils
+    let from = cache.lastPull, more = true;
+    while (more) {
+      let q = sb.from('items').select('*').order('updated_at', { ascending: true }).limit(1000);
+      if (from) q = q.gt('updated_at', from);
+      const { data, error } = await q;
+      if (error) throw error;
+      data.forEach(r => { if (!cache.queue.includes(r.id)) cache.items[r.id] = { id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updated_at: r.updated_at }; });
+      if (data.length) from = data[data.length - 1].updated_at;
+      more = data.length === 1000;
+    }
+    cache.lastPull = from;
+    status.lastSync = new Date();
+    persist();
+  } catch (e) {
+    status.error = e.message || String(e);
+  } finally {
+    running = false; status.syncing = false; emit();
+  }
+}
+export const pending = () => cache.queue.length;

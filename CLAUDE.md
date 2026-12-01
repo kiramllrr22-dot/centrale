@@ -56,13 +56,27 @@ une course est saisie une seule fois. tout s'y rattache :
 - medikinet = carnet (date, dose, effets) exportable pour le médecin, aucun conseil de dosage.
 
 ## technique
+### fichiers
+- `index.html` (coquille + écran de connexion), `css/style.css`, `manifest.json`, `sw.js` (hors ligne, réseau d'abord), `icons/`
+- `js/config.js` : url + clé publique supabase (vide = mode local)
+- `js/db.js` : copie locale + synchro (table `items` : id uuid, user_id, kind, data jsonb, deleted, updated_at ; rls « seulement moi »). `all(kind)`, `get`, `put`, `del`, `single/putSingle` (settings, timer)
+- `js/model.js` : règles (tâches récurrentes, projet odoo d'une entrée, timer, heures de la semaine)
+- `js/util.js`, `js/widgets.js` (plante, camembert, anneau, calendrier)
+- `js/pages/*.js` : chaque page exporte `{ render, actions, forms, changes, inputs, files, edits }` ; les éléments html portent `data-act`, `data-form`, `data-input`, `data-change`
+- `js/lib/xlsx.mjs` : sheetjs 0.18.5 en local (lecture des exports odoo, fichiers de kira seulement)
+### types de données (kind)
+- `event` { name, ort, date, rolle, color, odoo, ms:[{label,date}], notes }
+- `task` { title, event, due, prio, rec (täglich|wöchentlich), done, doneAt, lastDone, vorOrt, nr }
+- `entry` { date, project, event, task, desc, h, exported }
+- `settings` { weekTarget, dayTarget, odooProjects[], odooTasks[] } · `timer` { running, start, project, event, task, desc, taskId }
+- réglages par appareil (localStorage, non synchronisés) : workDevice, nav, focus, termView
 - html + css + js sans étape de build (modules es). un fichier js par page à partir de la phase 1 (`js/pages/…`).
 - pwa installable (mac, lenovo, iphone).
 - imports dans le navigateur : excel (sheetjs), word (mammoth), pdf (pdf.js), ocr (tesseract.js), emails collés.
 
 ## phases
-0. maquette : coquille, 3 espaces, focus, übersicht, events, aufgaben, zeit + plante ← **en cours**
-1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo (remplace les artefacts « orga », « heures »)
+0. maquette ✓
+1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **construite, en attente des clés supabase** (`js/config.js`)
 2. finanzen : einsätze, pauschalen, spesen
 3. durchführung, stnr-produktion (reprise de l'outil existant), protokolle + recherche, ssm-meetings, prios & updates
 4. académique

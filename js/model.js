@@ -1,0 +1,65 @@
+// règles métier partagées entre les pages
+import * as db from './db.js';
+import { iso, todayIso, mondayOf, today, addDays, INTERN, DEFAULT_TASKS, shortOdoo } from './util.js';
+
+export const settings = () => db.single('settings', { weekTarget: 34, dayTarget: 6.8, odooProjects: [], odooTasks: DEFAULT_TASKS, favTasks: [] });
+export const saveSettings = patch => db.putSingle('settings', { ...settings(), ...patch });
+
+export const events = () => db.all('event').sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+export const evById = id => (id ? db.get(id) : null);
+export const tasks = () => db.all('task');
+export const entries = () => db.all('entry');
+
+/* ---------- tâches ---------- */
+export function isDone(t) {
+  if (t.rec === 'täglich') return t.lastDone === todayIso();
+  if (t.rec === 'wöchentlich') return !!t.lastDone && t.lastDone >= iso(mondayOf(today()));
+  return !!t.done;
+}
+export function toggleTask(t) {
+  if (t.rec) db.put('task', { ...t, lastDone: isDone(t) ? null : todayIso() });
+  else db.put('task', { ...t, done: !t.done, doneAt: t.done ? null : todayIso() });
+}
+// date utile pour trier / filtrer (les récurrentes sont « aujourd'hui »)
+export const dueOf = t => t.rec ? (isDone(t) ? null : todayIso()) : t.due || null;
+export const nextNr = () => tasks().reduce((m, t) => Math.max(m, t.nr || 0), 0) + 1;
+
+/* ---------- heures ---------- */
+// projet odoo d'une entrée : choisi directement, sinon celui de l'event
+export function projectOf(e) {
+  if (e.project) return e.project;
+  if (e.event) return evById(e.event)?.odoo || '';
+  return '';
+}
+export const projectLabel = p => p ? shortOdoo(p) : 'zu klassieren';
+
+export const timer = () => db.single('timer', { running: false, start: 0, project: INTERN, event: null, task: DEFAULT_TASKS[0], desc: '', taskId: null });
+export function startTimer(patch = {}) {
+  if (timer().running) stopTimer();
+  db.putSingle('timer', { ...timer(), ...patch, running: true, start: Date.now() });
+}
+export function stopTimer() {
+  const t = timer(); if (!t.running) return null;
+  const h = Math.max((Date.now() - t.start) / 36e5, 1 / 60);
+  const startDay = iso(new Date(t.start));
+  const id = db.put('entry', { date: startDay, project: t.project || '', event: t.event || null, task: t.task, desc: t.desc || '', h: Math.round(h * 100) / 100, exported: false });
+  db.putSingle('timer', { ...t, running: false, start: 0, taskId: null });
+  return id;
+}
+export const runningHours = () => { const t = timer(); return t.running ? (Date.now() - t.start) / 36e5 : 0; };
+
+export function weekHours(monday = mondayOf(today())) {
+  const out = [0, 0, 0, 0, 0, 0, 0], m0 = iso(monday), end = iso(addDays(monday, 7));
+  entries().forEach(e => { if (e.date >= m0 && e.date < end) out[(new Date(e.date + 'T12:00').getDay() + 6) % 7] += e.h; });
+  if (timer().running && iso(mondayOf(today())) === m0) out[(new Date().getDay() + 6) % 7] += runningHours();
+  return out;
+}
+
+// liste des projets proposés : intern + projets des events + liste odoo importée
+export function projectOptions() {
+  const set = new Set([INTERN]);
+  events().forEach(e => e.odoo && set.add(e.odoo));
+  settings().odooProjects.forEach(p => set.add(p));
+  return [...set];
+}
+export function eventForProject(p) { return events().find(e => e.odoo === p) || null; }

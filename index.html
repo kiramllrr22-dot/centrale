@@ -3,37 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF8F9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="centrale">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
   <title>centrale</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-space="work">
-  <header class="top">
-    <div class="brand">
+  <section id="login" class="login" hidden lang="fr">
+    <form id="loginForm" class="card login-card">
       <div class="logo">c</div>
-      <div>
-        <div class="brand-name">centrale</div>
-        <div class="brand-date" id="today"></div>
+      <h1>centrale</h1>
+      <label>email<input type="email" name="email" autocomplete="username" required></label>
+      <label>mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn primary">me connecter</button>
+      <p id="loginMsg" class="warn" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div class="brand">
+        <div class="logo">c</div>
+        <div>
+          <div class="brand-name">centrale <span id="syncDot" class="sync-dot"></span></div>
+          <div class="brand-date" id="today"></div>
+        </div>
       </div>
-    </div>
-    <nav class="spaces" id="spaces"></nav>
-    <button class="focus-btn" id="focusBtn">◎ focus</button>
-  </header>
+      <nav class="spaces" id="spaces" aria-label="espaces"></nav>
+      <div class="top-actions">
+        <button class="focus-btn" id="focusBtn" data-act="focus">◎ focus</button>
+        <button class="focus-btn" data-act="settings" aria-label="réglages" title="réglages">⚙</button>
+      </div>
+    </header>
+    <div class="focus-banner" id="focusBanner" hidden></div>
+    <nav class="pages" id="pages" aria-label="pages"></nav>
+    <main class="wrap" id="main"></main>
+  </div>
 
-  <div class="focus-banner" id="focusBanner" hidden></div>
-
-  <nav class="pages" id="pages"></nav>
-
-  <main class="wrap" id="main"></main>
-
-  <div class="demo-note">maquette · données de démonstration · rien n'est enregistré</div>
-
-  <dialog id="focusDialog">
+  <dialog id="focusDialog" lang="fr">
     <form method="dialog" class="dlg">
       <h3>focus</h3>
       <p class="muted">quel espace garder ouvert ? les autres sont verrouillés.</p>
       <div class="choice" id="focusSpaces"></div>
       <p class="muted">pendant</p>
-      <div class="choice" id="focusDur">
+      <div class="choice">
         <label><input type="radio" name="dur" value="25"> 25 min</label>
         <label><input type="radio" name="dur" value="50" checked> 50 min</label>
         <label><input type="radio" name="dur" value="90"> 90 min</label>
