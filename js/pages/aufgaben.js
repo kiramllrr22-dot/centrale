@@ -1,17 +1,24 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { $, esc, pad, fmt, daysTo, iso, addDays, today, todayIso } from '../util.js';
+import { $, esc, pad, fmt, daysTo, iso, addDays, today, todayIso, shortOdoo, INTERN, EVENT_COLORS } from '../util.js';
+import { projectSelect, readProject } from './zeit.js';
+
+// couleur stable pour un projet odoo sans event
+const projColor = p => EVENT_COLORS[[...p].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % EVENT_COLORS.length];
+const evOf = t => M.evById(t.event) || M.eventForProject(t.project);
+// groupe d'une tâche : son event, sinon son projet odoo, sinon intern
+const groupKey = t => evOf(t)?.id || (t.project && t.project !== INTERN ? 'p:' + t.project : null);
 
 const FILTERS = [['alle', 'alle'], ['heute', 'heute'], ['woche', 'diese woche'], ['dringend', 'dringend'], ['ueberfaellig', 'überfällig'], ['someday', 'someday'], ['erledigt', 'erledigt']];
 const ui = { filter: 'alle', editing: null };
 
 export function taskRow(t) {
-  const ev = M.evById(t.event), done = M.isDone(t), due = M.dueOf(t), dt = !t.rec && t.due ? daysTo(t.due) : null;
+  const ev = evOf(t), done = M.isDone(t), due = M.dueOf(t), dt = !t.rec && t.due ? daysTo(t.due) : null;
   const when = t.rec ? t.rec : dt === null ? 'someday' : dt === 0 ? 'heute' : dt === 1 ? 'morgen' : dt < 0 ? `${-dt} t. überfällig` : fmt(t.due);
   const title = ui.editing === t.id
     ? `<input type="text" class="ttl-edit" data-edit="${t.id}" value="${esc(t.title)}" aria-label="titel">`
     : `<span class="ttl" data-act="editTask" data-id="${t.id}" title="klicken zum umbenennen">${esc(t.title)}${t.vorOrt ? ' <span class="tag jaune">vor ort</span>' : ''}${t.prio === 'dringend' ? ' <span class="tag rouge">dringend</span>' : ''}</span>`;
-  return `<div class="task ${done ? 'done' : ''} ${dt !== null && dt < 0 && !done ? 'late' : ''}" style="--gc:${ev?.color || '#B8B2BE'}">
+  return `<div class="task ${done ? 'done' : ''} ${dt !== null && dt < 0 && !done ? 'late' : ''}" style="--gc:${ev?.color || (t.project && t.project !== INTERN ? projColor(t.project) : '#B8B2BE')}">
     <button class="check" data-act="checkTask" data-id="${t.id}" aria-label="erledigt"></button>
     <span class="nr num">${pad(t.nr || 0, 3)}</span>${title}
     <span class="meta">${esc(when)}</span>
@@ -39,10 +46,12 @@ export default {
     const todays = todayList(all);
     const doneToday = todays.filter(M.isDone).length;
     const evs = M.events();
+    const projKeys = [...new Set(all.map(groupKey).filter(k => k && k.startsWith('p:')))];
     const groups = [...evs.map(e => ({ key: e.id, name: `${e.name}${e.date ? ' ' + fmt(e.date) : ''}`, color: e.color })),
+      ...projKeys.map(k => ({ key: k, name: shortOdoo(k.slice(2)), color: projColor(k.slice(2)) })),
       { key: null, name: 'intern · wiederkehrend', color: '#B8B2BE' }];
     const html = groups.map(g => {
-      const ts = all.filter(t => (t.event || null) === g.key && match(t, f))
+      const ts = all.filter(t => groupKey(t) === g.key && match(t, f))
         .sort((a, b) => M.isDone(a) - M.isDone(b) || (M.dueOf(a) || '9').localeCompare(M.dueOf(b) || '9') || (a.nr - b.nr));
       if (!ts.length) return '';
       return `<div class="group" style="--gc:${g.color}"><div class="group-head"><span class="name">${esc(g.name)}</span><span class="muted num">${pad(ts.length)} aufgaben</span></div>${ts.map(taskRow).join('')}</div>`;
@@ -51,7 +60,7 @@ export default {
     <div class="progress"><i style="width:${todays.length ? doneToday / todays.length * 100 : 0}%"></i></div>
     <form class="card add" data-form="addTask">
       <div class="add-row"><input type="text" name="title" placeholder="neue aufgabe …" aria-label="neue aufgabe" required>
-        <select name="event" aria-label="event"><option value="">intern</option>${evs.filter(e => !e.date || daysTo(e.date) >= -14).map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></div>
+        ${projectSelect('proj', INTERN, null)}</div>
       <div class="add-row">
         <select name="prio" aria-label="priorität"><option>normal</option><option>dringend</option></select>
         <select name="rec" aria-label="wiederholung"><option value="">einmalig</option><option>täglich</option><option>wöchentlich</option></select>
@@ -71,8 +80,8 @@ export default {
     delTask(el, ctx) { if (confirm('aufgabe löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
     editTask(el, ctx) { ui.editing = el.dataset.id; ctx.render(); const i = $(`[data-edit="${el.dataset.id}"]`); i?.focus(); i?.select(); },
     playTask(el, ctx) {
-      const t = db.get(el.dataset.id), ev = M.evById(t.event);
-      M.startTimer({ event: t.event || null, project: ev ? (ev.odoo || '') : 'Datasport intern', desc: t.title, taskId: t.id });
+      const t = db.get(el.dataset.id), ev = evOf(t);
+      M.startTimer({ event: ev?.id || null, project: t.project || ev?.odoo || (t.event ? '' : INTERN), desc: t.title, taskId: t.id });
       ctx.go('work', 'zeit');
     },
     clearDone(el, ctx) {
@@ -85,7 +94,7 @@ export default {
     addTask(form, ctx) {
       const v = Object.fromEntries(new FormData(form));
       if (!v.title.trim()) return;
-      db.put('task', { title: v.title.trim(), event: v.event || null, prio: v.prio, rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt, done: false, nr: M.nextNr(), created: todayIso() });
+      db.put('task', { title: v.title.trim(), ...readProject(v.proj), prio: v.prio, rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt, done: false, nr: M.nextNr(), created: todayIso() });
       ctx.render(); $('[data-form=addTask] [name=title]')?.focus();
     },
   },

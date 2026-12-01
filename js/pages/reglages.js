@@ -58,7 +58,7 @@ export default {
     </div>`;
   },
   actions: {
-    syncNow(el, ctx) { db.sync().then(() => { toast(db.status.error ? 'erreur de synchro' : 'synchronisé ✿'); ctx.render(); }); },
+    syncNow(el, ctx) { db.sync().then(() => { toast(db.status.error ? 'erreur de synchro : ' + db.status.error : 'synchronisé ✿'); ctx.render(); }); },
     logout(el, ctx) { if (confirm('te déconnecter de cet appareil ?')) db.logout().then(() => location.reload()); },
     workDevice(el, ctx) { local.set('workDevice', el.checked); ctx.render(); },
     backup() { download(`centrale-sauvegarde-${iso(today())}.json`, db.exportAll(), 'application/json'); },
