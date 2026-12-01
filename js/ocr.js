@@ -1,0 +1,44 @@
+// lecture d'un ticket dans le navigateur (tesseract.js, gratuit, rien n'est envoyé à un service d'ia)
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
+let workerP = null;
+
+// image réduite (pour l'ocr et pour garder une copie légère du ticket)
+export async function shrink(file, max = 1400, q = .8) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  return c.toDataURL('image/jpeg', q);
+}
+
+export async function ocr(dataUrl, onProgress = () => { }) {
+  if (!workerP) workerP = import(TESS).then(T => (T.default || T).createWorker('deu+fra+ita', 1, { logger: m => m.status === 'recognizing text' && onProgress(m.progress) }));
+  const w = await workerP;
+  const { data } = await w.recognize(dataUrl);
+  return data.text || '';
+}
+
+const KAT = [
+  ['uebernachtung', /hotel|ibis|motel|übernacht|uebernacht|nuit|nuitée|chambre|zimmer|b&b|airbnb|logement/i],
+  ['reise', /sbb|cff|ffs|bahn|zug|billet|ticket|taxi|uber|benzin|diesel|tank|shell|avia|esso|bp |migrol|socar|tamoil|parking|parkhaus|vignette|maut|péage|bus|tram/i],
+  ['verpflegung', /restaurant|café|cafe|bistro|bar |pizz|kebab|burger|mcdonald|coop|migros|denner|lidl|aldi|spar|bäck|boulang|kiosk|k kiosk|avec|selecta|menu|essen|repas/i],
+];
+// devine date, montant, monnaie, commerce et catégorie depuis le texte lu
+export function parse(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const num = s => parseFloat(s.replace(/['’ ]/g, '').replace(',', '.'));
+  const AMT = /(\d{1,4}(?:['’ ]\d{3})*[.,]\d{2})(?!\d)/g;
+  let amount = null;
+  const key = /(total|summe|gesamt|betrag|zu zahlen|zahlung|bezahlt|bar|karte|montant|à payer|a payer|totale|importo)/i;
+  for (let i = lines.length - 1; i >= 0 && amount === null; i--) {
+    if (key.test(lines[i])) { const m = [...lines[i].matchAll(AMT)]; if (m.length) amount = num(m[m.length - 1][1]); }
+  }
+  if (amount === null) { const all = [...text.matchAll(AMT)].map(m => num(m[1])).filter(n => n > 0 && n < 5000); if (all.length) amount = Math.max(...all); }
+  let date = null; const dm = text.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4}|\d{2})(?!\d)/);
+  if (dm) { let y = +dm[3]; if (y < 100) y += 2000; const m = +dm[2], d = +dm[1]; if (m >= 1 && m <= 12 && d >= 1 && d <= 31) date = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+  const currency = /\b(eur|euro)\b|€/i.test(text) && !/\bchf\b|fr\./i.test(text) ? 'EUR' : 'CHF';
+  const lieferant = (lines.find(l => /[a-zà-ü]{3,}/i.test(l) && !/^\d/.test(l)) || '').slice(0, 40);
+  const kategorie = (KAT.find(([, re]) => re.test(text)) || ['diverse'])[0];
+  return { amount, date, currency, lieferant, kategorie };
+}
