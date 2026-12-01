@@ -8,15 +8,17 @@ const WD = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 
 // valeur d'option : "p:<projet odoo>" ou "e:<id event sans projet>"
 export function projectSelect(name, cur, curEvent) {
-  const evNoOdoo = M.events().filter(e => !e.odoo && (!e.date || e.date >= iso(addDays(today(), -30))));
+  const evNoOdoo = M.myEvents().filter(e => !e.odoo && (!e.date || e.date >= iso(addDays(today(), -30))));
   const opts = M.projectOptions();
-  const evProjects = new Set(M.events().map(e => e.odoo).filter(Boolean));
+  const evProjects = new Set(M.myEvents().map(e => e.odoo).filter(Boolean));
+  const serProjects = new Set(M.series().map(x => x.odoo).filter(Boolean));
   const val = cur ? 'p:' + cur : curEvent ? 'e:' + curEvent : 'p:' + INTERN;
   const o = (v, l) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`;
   return `<select name="${name}" aria-label="projekt">
     ${o('p:' + INTERN, 'intern')}
+    ${serProjects.size ? `<optgroup label="serien · allgemein">${[...serProjects].map(p => o('p:' + p, (M.serieForProject(p)?.name || '') + ' · gesamt')).join('')}</optgroup>` : ''}
     <optgroup label="meine events">${opts.filter(p => evProjects.has(p)).map(p => o('p:' + p, shortOdoo(p))).join('')}${evNoOdoo.map(e => o('e:' + e.id, e.name + ' (zu klassieren)')).join('')}</optgroup>
-    <optgroup label="andere odoo-projekte">${opts.filter(p => p !== INTERN && !evProjects.has(p)).sort((a, b) => (b.match(/(20\d\d)\s*$/) || [0, 0])[1] - (a.match(/(20\d\d)\s*$/) || [0, 0])[1] || shortOdoo(a).localeCompare(shortOdoo(b))).map(p => o('p:' + p, shortOdoo(p))).join('')}</optgroup>
+    <optgroup label="andere odoo-projekte">${opts.filter(p => p !== INTERN && !evProjects.has(p) && !serProjects.has(p)).sort((a, b) => (b.match(/(20\d\d)\s*$/) || [0, 0])[1] - (a.match(/(20\d\d)\s*$/) || [0, 0])[1] || shortOdoo(a).localeCompare(shortOdoo(b))).map(p => o('p:' + p, shortOdoo(p))).join('')}</optgroup>
   </select>`;
 }
 export function readProject(v) {

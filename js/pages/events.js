@@ -11,7 +11,8 @@ function blank() {
 // relit le formulaire dans le brouillon (pour ne rien perdre en ajoutant une ligne)
 function collect(form) {
   const d = ui.draft;
-  ['name', 'ort', 'date', 'rolle', 'odoo', 'notes'].forEach(k => d[k] = form[k].value.trim());
+  ['name', 'ort', 'date', 'rolle', 'odoo', 'notes', 'kollege'].forEach(k => d[k] = form[k].value.trim());
+  d.serie = form.serie.value || null; d.mine = form.who.value !== 'other';
   d.color = form.color.value || d.color;
   d.ms = [...form.querySelectorAll('.ms-row')].map(r => ({ label: r.querySelector('[name=msl]').value.trim(), date: r.querySelector('[name=msd]').value }));
 }
@@ -28,6 +29,8 @@ function editor() {
       <label class="wide">odoo-projekt<input type="text" name="odoo" list="odooList" value="${esc(d.odoo)}" placeholder="${projects.length ? 'tippen zum suchen …' : 'zuerst die odoo-liste in den réglages importieren'}">
         <datalist id="odooList">${projects.map(p => `<option value="${esc(p)}">${esc(shortOdoo(p))}</option>`).join('')}</datalist></label>
     </div>
+    <div class="fgrid" style="margin-top:10px"><label>serie<select name="serie"><option value="">— keine —</option>${M.series().map(x => `<option value="${x.id}" ${d.serie === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <div class="add-row" style="align-self:end"><label class="chk"><input type="radio" name="who" value="me" ${d.mine !== false ? 'checked' : ''}> ich bin zuständig</label><label class="chk"><input type="radio" name="who" value="other" ${d.mine === false ? 'checked' : ''}> kolleg·in</label><input type="text" name="kollege" value="${esc(d.kollege || '')}" placeholder="name" style="max-width:130px"></div></div>
     <div class="swatches" role="radiogroup" aria-label="farbe">${EVENT_COLORS.map(c => `<label style="--c:${c}"><input type="radio" name="color" value="${c}" ${d.color === c ? 'checked' : ''}><span></span></label>`).join('')}</div>
     <h3 class="sub">termine</h3>
     <datalist id="msList">${MS_PRESETS.map(m => `<option value="${m}">`).join('')}</datalist>
@@ -51,9 +54,9 @@ export default {
     ${list.map(e => {
       const nextMs = (e.ms || []).find(m => m.date && daysTo(m.date) >= 0);
       const open = tasks.filter(t => t.event === e.id && !M.isDone(t)).length;
-      return `<div class="card ev" style="--gc:${e.color}"><div class="bar"></div><div>
-        <div class="ev-name">${esc(e.name)}${e.ort ? ' · ' + esc(e.ort) : ''}</div>
-        <div class="odoo">${e.odoo ? 'odoo : ' + esc(shortOdoo(e.odoo)) : '<span class="warn">kein odoo-projekt</span>'} · rolle ${esc(e.rolle)} · ${pad(open)} offene aufgaben</div>
+      return `<div class="card ev ${M.isMine(e) ? '' : 'other'}" style="--gc:${e.color}"><div class="bar"></div><div>
+        <div class="ev-name">${esc(e.name)}${e.ort ? ' · ' + esc(e.ort) : ''}${e.serie && db.get(e.serie) ? ` <span class="tag">${esc(db.get(e.serie).name)}</span>` : ''}${M.isMine(e) ? '' : ` <span class="tag jaune">${esc(e.kollege || 'kolleg·in')}</span>`}</div>
+        <div class="odoo">${!M.isMine(e) ? 'zuständig : ' + esc(e.kollege || 'kolleg·in') + (e.odoo ? ' · odoo : ' + esc(shortOdoo(e.odoo)) : '') : `${e.odoo ? 'odoo : ' + esc(shortOdoo(e.odoo)) : '<span class="warn">kein odoo-projekt</span>'} · rolle ${esc(e.rolle)} · ${pad(open)} offene aufgaben`}</div>
         <div class="milestones">${(e.ms || []).filter(m => m.date).sort((a, b) => a.date.localeCompare(b.date)).map(m => `<span class="ms ${daysTo(m.date) < 0 ? 'past' : m === nextMs ? 'next' : ''}">${esc(m.label)} · ${fmt(m.date)}</span>`).join('')}</div>
         ${e.notes ? `<div class="notes">⚑ ${esc(e.notes)}</div>` : ''}
       </div><div class="ev-side">${e.date ? `<div class="num" style="font-size:1.2rem">${fmt(e.date)}</div><div class="muted" style="font-size:.85rem">${daysTo(e.date) >= 0 ? 'in ' + daysTo(e.date) + ' tagen' : 'vorbei'}</div>` : ''}
@@ -79,6 +82,7 @@ export default {
       collect(form);
       const d = ui.draft; d.ms = d.ms.filter(m => m.label || m.date).map(m => (m.label === 'vor ort' && !m.date ? { ...m, date: d.date } : m));
       if (!d.name) return;
+      const se = d.serie && db.get(d.serie); if (se) d.color = se.color;
       db.put('event', d); ui.draft = null; ctx.render();
     },
   },

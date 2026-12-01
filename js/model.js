@@ -56,9 +56,17 @@ export function weekHours(monday = mondayOf(today())) {
 }
 
 // liste des projets proposés : intern + projets des events + liste odoo importée
+// séries (zlc, tpv …) : une fiche commune + un modèle ; les courses restent des events
+export const series = () => db.all('serie').sort((a, b) => a.name.localeCompare(b.name));
+export const serieForProject = p => (p ? series().find(s => s.odoo === p) || null : null);
+// course gérée par moi (les courses d'un·e collègue restent visibles mais ne comptent pas)
+export const isMine = e => !!e && e.mine !== false;
+export const myEvents = () => events().filter(isMine);
+
 export function projectOptions() {
   const set = new Set([INTERN]);
   events().forEach(e => e.odoo && set.add(e.odoo));
+  series().forEach(s => s.odoo && set.add(s.odoo));
   settings().odooProjects.forEach(p => set.add(p));
   return [...set];
 }

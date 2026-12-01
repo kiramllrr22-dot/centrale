@@ -35,6 +35,12 @@ une course est saisie une seule fois. tout s'y rattache :
 - fiche durchführung générée depuis un modèle + points « vor ort »
 - protokoll après la course (tags + recherche)
 
+## serien (début phase 3)
+- `js/pages/serien.js`, kind `serie` { name, color, odoo (projet « allgemein » : gesamtwertung…), notes, tasks:[{title, offset, vorOrt}], ms:[{label, offset}] } — offset en jours par rapport au jour de course.
+- event : champs `serie`, `mine` (false = course d'un·e collègue), `kollege`. `M.isMine` / `M.myEvents()` : les courses de collègues restent visibles (grisées) mais ne comptent pas (übersicht, finanzen, timer).
+- « + rennen » dans une série crée l'event et génère tâches + termine depuis le modèle (`applyTemplate`, sans doublons ; bouton « vorlage ↻ » pour compléter).
+- séries de kira : zkb zürilaufcup (zlc), tour du pays de vaud (tpv) estival et printanier. chaque course a son projet odoo + un projet général par série.
+
 ## odoo (zeit)
 - import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.
 - noms projets : `<code> <nom>, <lieu> <année>` (28xxx = 2026, 29xxx = 2027). affichage court via `shortOdoo()` → « course de l'escalade 26 ».
