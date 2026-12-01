@@ -41,6 +41,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - garder seulement « Datasport intern » (sans année) + projets ≥ 2025. liste mise à jour en réimportant l'export `project.project`.
 - aufgaben standard : SSM: Vorbereitungsarbeiten, Onreg Konfig, Timing Konfig, Datenimport Teilnehmer (SSM), Materialplanung, Personalplanung, Einsatzdoku, Nachbearbeitung, Abrechnung, DS intern (affichées sans « SSM: »).
 - entrée sans projet odoo existant → « zu klassieren », retenue à l'export.
+- import des heures déjà dans odoo (export account.analytic.line) dans ⚙ : doublons ignorés, marquées exported.
 - objectif : 80 %, 6h48/jour ; semaine = 34h (réglable). la **plante** grandit avec les heures et fleurit à 100 %.
 
 ## finanzen (phase 2)
