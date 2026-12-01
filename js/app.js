@@ -9,19 +9,22 @@ import reglages from './pages/reglages.js';
 import finanzen from './pages/finanzen.js';
 import spesen from './pages/spesen.js';
 import serien from './pages/serien.js';
+import durchfuehrung from './pages/durchfuehrung.js';
+import protokolle from './pages/protokolle.js';
+import prios from './pages/prios.js';
 
 const SPACES = {
   work: { label: 'workspace', lang: 'de', color: '#7E9FD6', pages: [
     ['uebersicht', 'übersicht'], ['events', 'events'], ['serien', 'serien'], ['aufgaben', 'aufgaben'], ['zeit', 'zeit'],
-    ['finanzen', 'finanzen'], ['spesen', 'spesen'], ['durchfuehrung', 'durchführung', 3], ['stnr', 'stnr-produktion', 3],
-    ['protokolle', 'protokolle', 3], ['ssm', 'ssm-meetings', 3], ['prios', 'prios & updates', 3]] },
+    ['finanzen', 'finanzen'], ['spesen', 'spesen'], ['durchfuehrung', 'durchführung'], ['stnr', 'stnr-produktion', 3],
+    ['protokolle', 'protokolle'], ['ssm', 'ssm-meetings', 3], ['prios', 'prios & updates']] },
   acad: { label: 'académique', lang: 'fr', color: '#9A86C9', pages: [
     ['apercu', 'aperçu', 4], ['version', 'dernière version', 4], ['filrouge', 'fil rouge', 4], ['frise', 'frise & to-do', 4]] },
   perso: { label: 'personal', lang: 'es', color: '#D98DAE', pages: [
     ['resumen', 'resumen', 5], ['tareas', 'tareas', 5], ['facturas', 'facturas', 5], ['presupuesto', 'presupuesto', 5],
     ['calendario', 'calendario', 5], ['plazos', 'plazos', 5], ['salud', 'nutrición & deporte', 5], ['medikinet', 'medikinet', 5]] },
 };
-const PAGES = { uebersicht, events, serien, aufgaben, zeit, finanzen, spesen, reglages };
+const PAGES = { uebersicht, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, reglages };
 const SOON = {
   finanzen: ['einsätze & pauschalen aus den events (rolle → betrag automatisch)', 'tarife trainee bis 31.07.26 / junior ab 01.08.26', 'kuchendiagramme pro monat & jahr, vergleich mit 100 %-lohn', 'spesen : ticket fotografieren → formular .xlsx herunterladen'],
   durchfuehrung: ['ein blatt pro event, aus einer vorlage erzeugt', 'füllt sich automatisch mit „vor ort“-punkten und aufgaben', 'pdf für den einsatz'],
@@ -117,7 +120,7 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.change && t.files?.[0]) { current()?.files?.[t.dataset.change]?.(t.files[0], ctx); t.value = ''; return; }
+  if (t.dataset.change && t.files?.[0]) { const fs = [...t.files]; current()?.files?.[t.dataset.change]?.(fs[0], ctx, fs); t.value = ''; return; }
   const f = t.closest('[data-form]');
   if (f && current()?.changes?.[f.dataset.form]) current().changes[f.dataset.form](f, ctx);
 });

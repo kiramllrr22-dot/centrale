@@ -357,3 +357,47 @@ input[type=number], input[type=month] { border: 1px solid var(--ligne); border-r
 .race-name { font-weight: 600; }
 .race-meta { font-size: .85rem; color: var(--gris); }
 @media (max-width: 600px) { .race { grid-template-columns: 70px 1fr; } .race-meta, .race .btn { grid-column: 2; justify-self: start; } }
+
+/* ---------- durchführung ---------- */
+.df-head { display: flex; gap: 14px; margin-bottom: 14px; }
+.df-head .bar { width: 6px; border-radius: 6px; background: var(--gc); }
+.df-sec { margin-bottom: 10px; padding: 10px 16px; }
+.df-sec summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; padding: 4px 0; }
+.df-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-top: 1px solid var(--ligne-douce); }
+.df-item .chk { flex: 1; color: var(--encre); align-items: flex-start; }
+.df-item .chk input { margin-top: 4px; }
+.df-item.done span { text-decoration: line-through; color: var(--gris); }
+.code { border: 1px solid var(--acc); background: var(--acc-pale); color: var(--acc-fonce); border-radius: 8px; padding: 2px 8px; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; text-transform: none; }
+.df-add { margin-top: 6px; }
+.df-add input { flex: 1; }
+.df-notes { width: 100%; min-height: 50vh; border: 1px solid var(--ligne); border-radius: 14px; padding: 14px; }
+.df-mail { margin-bottom: 10px; }
+.df-mail.sent { background: var(--vert-pale); }
+.df-mailname { flex: 1; font-weight: 600; }
+/* ---------- protokolle ---------- */
+.pr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.pr-box { border: 1px solid var(--ligne); border-radius: 12px; padding: 8px 10px; }
+.pr-box.mine { background: var(--acc-doux); border-color: var(--acc); }
+.pr-top { display: flex; gap: 6px; align-items: center; }
+.pr-top h3 { flex: 1; margin: 0; font-size: .92rem; }
+.pr-box textarea { width: 100%; margin-top: 6px; }
+.pr-sel { font-size: .82rem; padding: 3px 6px; }
+.cpy { border: 1px solid var(--ligne); background: none; border-radius: 99px; font-size: .75rem; padding: 2px 8px; color: var(--acc-fonce); }
+.tagpick { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.chip { background: var(--acc-pale); border-radius: 99px; padding: 1px 10px; font-size: .8rem; }
+.pr-card .row, .prio .row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.pr-card, .prio { margin-bottom: 10px; }
+.next-time { margin: 4px 0; color: var(--acc-fonce); }
+.hit { margin: 4px 0; padding-left: 10px; border-left: 2px solid var(--acc); font-size: .9rem; }
+mark { background: var(--jaune-pale); border-radius: 3px; }
+.pr-detail p { margin: 8px 0; white-space: pre-wrap; }
+.texte { white-space: pre-wrap; font: .8rem/1.5 ui-monospace, Menlo, monospace; background: var(--fond); border: 1px solid var(--ligne); border-radius: 8px; padding: 10px; max-height: 360px; overflow: auto; text-transform: none; }
+.filters .sep { width: 1px; background: var(--ligne); margin: 0 6px; }
+.filters small { opacity: .6; }
+/* ---------- prios ---------- */
+.prio.unread { border-left: 4px solid var(--rouge); }
+.prio-peek { margin: 4px 0 0; font-size: .9rem; }
+.prio-items { columns: 2; font-size: .9rem; }
+.prio-mail { margin: 10px 0; }
+@media (max-width: 600px) { .pr-grid { grid-template-columns: 1fr; } .prio-items { columns: 1; } }

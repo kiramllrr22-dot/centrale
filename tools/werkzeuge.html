@@ -1,0 +1,2391 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>werkzeuge vor ort · centrale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* layout : colonne unique 760px, onglets en piste, cartes de section repliables ; pastel rose/violet, aplats sans dégradé */
+  :root{
+    --bg:#F7F8FC; --panel:#FFFFFF; --border:#E7E4EE;
+    --rose:#E2A0C0; --rose-deep:#C97DA8; --rose-soft:#F8E6EF;
+    --violet:#7A9CC6; --violet-deep:#5A7DAA; --violet-soft:#E6EEF8;
+    --ink:#3A3B4C; --ink-soft:#858A9C; --track:#EEF1F7;
+    --ok:#A9C4B0; --ok-soft:#EEF4EF; --other:#B9BFCC;
+    --done:#5E9C72; --done-bg:#DDF0E2; --done-bib:#EAF6ED; --done-ink:#2F5E3E;
+    --display:'Fraunces',Georgia,serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#211C29; --panel:#2A2333; --border:#3B3245;
+      --rose:#E2A0C0; --rose-deep:#E9B4CE; --rose-soft:#43303D;
+      --violet:#93B2D8; --violet-deep:#B5CBE6; --violet-soft:#2D3646;
+      --ink:#ECE6F2; --ink-soft:#A79CB8; --track:#362D42;
+      --ok:#9FBFA8; --ok-soft:#2A342D; --other:#6F6580;
+      --done:#7DBE90; --done-bg:#2B4232; --done-bib:#DDF0E2; --done-ink:#2F5E3E;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#211C29; --panel:#2A2333; --border:#3B3245;
+    --rose:#E2A0C0; --rose-deep:#E9B4CE; --rose-soft:#43303D;
+    --violet:#93B2D8; --violet-deep:#B5CBE6; --violet-soft:#2D3646;
+    --ink:#ECE6F2; --ink-soft:#A79CB8; --track:#362D42;
+    --ok:#9FBFA8; --ok-soft:#2A342D; --other:#6F6580;
+    --done:#7DBE90; --done-bg:#2B4232; --done-bib:#DDF0E2; --done-ink:#2F5E3E;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased;}
+  button,input,textarea,select{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+  .wrap{max-width:760px;margin:0 auto;padding:36px 20px 80px;}
+  .eyebrow{font-family:var(--display);font-size:13px;color:var(--rose-deep);margin:0 0 4px;}
+  h1{font-family:var(--display);font-weight:600;font-size:30px;margin:0 0 18px;letter-spacing:-0.01em;text-wrap:balance;}
+  .title-row input{width:100%;font-family:var(--display);font-size:17px;font-weight:500;padding:11px 14px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--ink);outline:none;}
+  .title-row input:focus{border-color:var(--rose);}
+  .hint{font-size:12px;color:var(--ink-soft);margin:8px 0 20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .sync{display:inline-flex;align-items:center;gap:6px;}
+  .sync i{width:7px;height:7px;border-radius:50%;background:var(--other);display:inline-block;}
+  .sync.on i{background:var(--ok);}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;background:var(--track);padding:5px;border-radius:14px;}
+  .tab-btn{flex:1;border:none;background:transparent;padding:11px 8px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink-soft);cursor:pointer;transition:background .15s,color .15s;}
+  .tab-btn.active{background:var(--panel);color:var(--violet-deep);box-shadow:0 1px 3px rgba(90,125,170,.15);}
+  .tab-btn .badge{display:inline-block;min-width:18px;padding:1px 6px;margin-left:4px;border-radius:99px;background:var(--rose);color:#fff;font-size:11px;}
+  .tab-btn .badge[hidden]{display:none!important;}
+
+  .progress-block{display:flex;align-items:center;gap:12px;margin-bottom:22px;}
+  .progress-track{flex:1;height:8px;border-radius:99px;background:var(--track);overflow:hidden;}
+  .progress-fill{height:100%;border-radius:99px;background:var(--violet);transition:width .3s;width:0%;}
+  .progress-label{font-size:13px;font-weight:600;color:var(--ink-soft);min-width:52px;text-align:right;font-variant-numeric:tabular-nums;}
+
+  .callout{background:var(--rose-soft);border:1px solid var(--border);border-radius:14px;padding:12px 16px;font-size:13.5px;line-height:1.5;margin-bottom:22px;}
+  .callout b{color:var(--rose-deep);}
+  body{transition:background-color .5s;}
+  body.all-done{--bg:#EEF4EF;}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.all-done{--bg:#26332A;} }
+  :root[data-theme="dark"] body.all-done{--bg:#26332A;}
+  .mail-date{flex:0 0 auto;width:160px;background:var(--panel);padding:6px 8px;}
+  .mail-left{font-size:12.5px;font-weight:600;color:var(--violet-deep);font-variant-numeric:tabular-nums;}
+  .mail-left.late{color:var(--rose-deep);}
+  .mail-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;margin-bottom:14px;overflow:hidden;}
+  .mail-card.done{border-color:var(--ok);}
+  .mail-head{display:flex;align-items:center;gap:10px;padding:14px 18px 6px;}
+  .mail-head .dot{width:8px;height:8px;border-radius:50%;background:var(--rose);flex-shrink:0;}
+  .mail-card.done .mail-head .dot{background:var(--ok);}
+  .mail-name{flex:1;min-width:0;font-family:var(--display);font-size:16px;font-weight:600;border:none;border-bottom:1px dashed transparent;background:transparent;color:var(--ink);padding:3px 0;outline:none;}
+  .mail-name:focus{border-bottom-color:var(--rose);}
+  .mail-name[readonly]{cursor:default;}
+  .mail-toggle{background:none;border:none;cursor:pointer;padding:6px;display:inline-flex;align-items:center;gap:8px;color:var(--ink-soft);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .mail-card.collapsed .chevron{transform:rotate(-45deg);}
+  .mail-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 18px 10px;font-size:13px;color:var(--ink-soft);}
+  .mail-x{flex-shrink:0;background:none;border:1px solid var(--border);color:var(--ink-soft);font-size:12px;font-weight:600;padding:6px 10px;border-radius:99px;cursor:pointer;white-space:nowrap;}
+  .mail-x:hover,.mail-x.sure{border-color:var(--rose);color:var(--rose-deep);background:var(--rose-soft);}
+  .mail-x.sure{background:var(--rose);color:#fff;}
+  .mail-x-no{flex-shrink:0;background:none;border:none;color:var(--ink-soft);font-size:12px;cursor:pointer;padding:6px 4px;}
+  @media (max-width:520px){ .mail-head{flex-wrap:wrap;} .mail-name{flex-basis:calc(100% - 18px);} }
+  .mail-del{margin-left:auto;background:none;border:1px solid var(--border);color:var(--ink-soft);font-size:12px;padding:5px 12px;border-radius:99px;cursor:pointer;}
+  .mail-del:hover,.mail-del.sure{border-color:var(--rose);color:var(--rose-deep);}
+  .mail-body{padding:0 18px 16px;}
+  .mail-send{flex-shrink:0;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--violet);background:var(--panel);color:var(--violet-deep);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:background .2s,color .2s,transform .2s;}
+  .mail-send svg{width:17px;height:17px;transform:translateX(-1px);}
+  .mail-send:hover{background:var(--violet-soft);transform:rotate(-8deg);}
+  .mail-card.sent{background:var(--ok-soft);border-color:var(--ok);}
+  .mail-card.sent .mail-send{background:var(--ok);border-color:var(--ok);color:#fff;}
+  .mail-card.sent .mail-head .dot{background:var(--ok);}
+  .mail-sent-at{font-size:12px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--ok);border-radius:99px;padding:3px 10px;}
+  .mail-card.collapsed .mail-body,.mail-card.collapsed .mail-meta{display:none;}
+
+  .section{background:var(--panel);border:1px solid var(--border);border-radius:16px;margin-bottom:14px;overflow:hidden;}
+  .section-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;cursor:pointer;user-select:none;gap:10px;}
+  .section-title{display:flex;align-items:center;gap:10px;min-width:0;}
+  .section-title .dot{width:8px;height:8px;border-radius:50%;background:var(--rose);flex-shrink:0;}
+  .section-title .name{font-weight:600;font-size:14.5px;}
+  .section-count{font-size:12.5px;color:var(--ink-soft);font-weight:500;font-variant-numeric:tabular-nums;}
+  .chevron{width:9px;height:9px;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(45deg);transition:transform .2s;margin-left:10px;}
+  .section.collapsed .chevron{transform:rotate(-45deg);}
+  .section-body{padding:0 18px 16px;}
+  .section.collapsed .section-body{display:none;}
+
+  .item{display:flex;align-items:flex-start;gap:11px;padding:8px 0;border-top:1px solid var(--border);}
+  .item:first-child{border-top:none;}
+  .cb{appearance:none;-webkit-appearance:none;width:19px;height:19px;border-radius:6px;border:1.5px solid var(--rose);background:var(--panel);flex-shrink:0;margin-top:1px;cursor:pointer;position:relative;}
+  .cb:checked{background:var(--violet);border-color:var(--violet);}
+  .cb:checked::after{content:"";position:absolute;left:5.5px;top:2px;width:5px;height:9px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg);}
+  .item label{font-size:14px;line-height:1.45;cursor:pointer;flex:1;min-width:0;}
+  .item.checked label{color:var(--ink-soft);text-decoration:line-through;text-decoration-color:var(--rose);}
+  .code{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-family:var(--mono);font-size:12.5px;background:var(--violet-soft);color:var(--violet-deep);padding:4px 8px;border-radius:7px;word-break:break-all;}
+  .code button{border:none;background:none;color:var(--violet-deep);cursor:pointer;font-size:11.5px;font-family:var(--body);font-weight:600;padding:0 2px;}
+  .remove{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;opacity:.55;}
+  .remove:hover{opacity:1;color:var(--rose-deep);}
+
+  .add-row{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);flex-wrap:wrap;}
+  .field{flex:1;min-width:0;font-size:13.5px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--ink);outline:none;}
+  .field:focus{border-color:var(--violet);}
+  .btn{border:none;background:var(--violet);color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap;}
+  .btn:hover{background:var(--violet-deep);}
+  .btn.ghost{background:transparent;color:var(--violet-deep);border:1px solid var(--border);}
+  .btn.ghost:hover{border-color:var(--violet);background:transparent;}
+  .btn:disabled{opacity:.5;cursor:default;}
+
+  /* ---------- onglet 3 : journée ---------- */
+  .day{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+  .day-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+  .day-head h2{font-family:var(--display);font-weight:600;font-size:18px;margin:0;}
+  .day-left{font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
+  .tl{position:relative;height:44px;margin:0 8px;}
+  .tl-track{position:absolute;left:0;right:0;top:19px;height:6px;border-radius:99px;background:var(--track);}
+  .tl-fill{position:absolute;left:0;top:19px;height:6px;border-radius:99px;background:var(--violet-soft);border-right:2px solid var(--violet);}
+  .tl-now{position:absolute;top:8px;width:2px;height:28px;background:var(--violet-deep);border-radius:2px;transform:translateX(-1px);}
+  .tl-mark{position:absolute;top:13px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:3px solid var(--panel);cursor:pointer;padding:0;}
+  .tl-mark.depart{background:var(--rose);}
+  .tl-mark.rang{background:var(--violet);}
+  .tl-mark.autre{background:var(--other);width:14px;height:14px;margin-left:-7px;top:15px;}
+  .tl-mark:hover,.tl-mark:focus-visible{transform:scale(1.2);}
+  .tl-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;margin:2px 0 0;}
+  .tip{position:absolute;bottom:40px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:5;}
+  .tip b{font-variant-numeric:tabular-nums;margin-right:4px;}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);margin-top:12px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:10px;height:10px;border-radius:50%;display:inline-block;}
+  .tl-empty{font-size:13px;color:var(--ink-soft);padding:6px 0 2px;line-height:1.5;}
+
+  .doc-zone{margin-top:16px;border-top:1px dashed var(--border);padding-top:14px;}
+  .drop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1.5px dashed var(--rose);border-radius:12px;padding:12px 14px;background:var(--bg);font-size:13px;color:var(--ink-soft);cursor:pointer;}
+  .drop.over{background:var(--rose-soft);}
+  .drop strong{color:var(--ink);font-weight:600;}
+  .status{font-size:12.5px;color:var(--ink-soft);margin-top:8px;min-height:1em;}
+  .status.err{color:var(--rose-deep);}
+  .ev-toggle{background:none;border:none;color:var(--violet-deep);font-size:12.5px;font-weight:600;cursor:pointer;padding:10px 0 0;}
+  .ev-list{margin-top:8px;display:grid;gap:6px;}
+  .ev-row{display:grid;grid-template-columns:86px 150px 1fr auto;gap:6px;align-items:center;}
+  .ev-row .field{padding:6px 8px;font-size:13px;}
+  @media (max-width:520px){ .ev-row{grid-template-columns:80px 1fr auto;} .ev-row .lbl{grid-column:1 / -1;order:4;} }
+
+  /* ---------- liste d'attente ---------- */
+  .wl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 12px;flex-wrap:wrap;}
+  .wl-head h2{font-family:var(--display);font-weight:600;font-size:18px;margin:0;}
+  .wl-count{font-size:12.5px;color:var(--ink-soft);}
+  .add-bib{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--violet);background:var(--violet-soft);color:var(--violet-deep);font-weight:600;font-size:14px;padding:13px;border-radius:14px;cursor:pointer;margin-bottom:12px;}
+  .add-bib .plus{font-size:18px;line-height:1;}
+  .new-form{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;display:grid;grid-template-columns:110px 1fr;gap:8px;}
+  .new-form textarea{grid-column:1 / -1;resize:vertical;min-height:54px;}
+  .new-form .actions{grid-column:1 / -1;display:flex;gap:8px;justify-content:flex-end;}
+  .new-form label{font-size:11.5px;color:var(--ink-soft);display:block;margin-bottom:3px;}
+  .new-form .f{display:flex;flex-direction:column;min-width:0;}
+
+  .cards{display:grid;gap:10px;}
+  .card{display:flex;gap:14px;align-items:stretch;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;}
+  .card{transition:background .2s,border-color .2s;}
+  .card.done{background:var(--done-bg);border-color:var(--done);}
+  .bib-col{width:88px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .bib{position:relative;width:84px;height:60px;border-radius:8px;background:#fff;border:2px solid var(--rose);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:21px;color:#3A3B4C;font-variant-numeric:tabular-nums;}
+  .bib::before,.bib::after{content:"";position:absolute;top:6px;width:6px;height:6px;border-radius:50%;background:var(--rose);}
+  .bib::before{left:6px;} .bib::after{right:6px;}
+  .bib .pin-b{position:absolute;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--rose);}
+  .bib .pin-b.l{left:6px;} .bib .pin-b.r{right:6px;}
+  .card.done .bib{border-color:var(--done);background:var(--done-bib);color:var(--done-ink);}
+  .card.done .bib::before,.card.done .bib::after,.card.done .bib .pin-b{background:var(--done);}
+  .bib-name{font-size:12px;color:var(--ink-soft);text-align:center;line-height:1.3;word-break:break-word;max-width:88px;}
+  .bib-name.empty{opacity:.6;}
+  .card-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
+  .card-body textarea{flex:1;width:100%;min-height:60px;resize:vertical;font-size:13.5px;line-height:1.45;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--ink);outline:none;}
+  .card-body textarea:focus{border-color:var(--violet);}
+  .card.done textarea{text-decoration:line-through;text-decoration-color:var(--done);color:var(--ink-soft);background:var(--panel);}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .card-time{font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
+  .vu{border:1.5px solid var(--ok);background:transparent;color:var(--ink);font-weight:600;font-size:12.5px;padding:6px 12px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+  .vu:hover{background:var(--ok-soft);}
+  .card.done .vu{background:var(--done);color:#fff;border-color:var(--done);}
+  .wl-empty{text-align:center;color:var(--ink-soft);font-size:13px;padding:20px;border:1px dashed var(--border);border-radius:14px;}
+
+  .footer-actions{display:flex;justify-content:center;margin-top:30px;gap:8px;flex-wrap:wrap;align-items:center;}
+  .reset-btn{background:none;border:1px solid var(--border);color:var(--ink-soft);font-size:12.5px;padding:8px 16px;border-radius:99px;cursor:pointer;}
+  .reset-btn:hover{border-color:var(--rose);color:var(--rose-deep);}
+  .reset-btn.danger{background:var(--rose);border-color:var(--rose);color:#fff;}
+  .confirm-txt{font-size:12.5px;color:var(--ink-soft);}
+  /* ---------- onglet 4 : contrôle zieleinlauf ---------- */
+  .zk-intro{font-size:13px;color:var(--ink-soft);margin:0 0 16px;line-height:1.5;}
+  .zk-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
+  .zk-pill{display:inline-flex;align-items:center;gap:6px;background:var(--rose);border-radius:99px;padding:4px 5px 4px 14px;border:2px solid var(--rose);}
+  .zk-pill.bad{border-color:var(--ink);}
+  .zk-pill b{font-size:13px;color:#fff;letter-spacing:.02em;}
+  .zk-pill input{width:70px;border:none;border-radius:99px;background:var(--panel);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:15px;padding:6px 8px;text-align:center;}
+  .zk-hint{font-size:12.5px;color:var(--ink-soft);}
+  .zk-hint.bad{color:var(--rose-deep);}
+  .zk-drop{display:block;line-height:1.45;overflow-wrap:anywhere;border:1.5px dashed var(--rose);border-radius:16px;padding:28px 16px;text-align:center;background:var(--panel);cursor:pointer;font-size:14px;}
+  .zk-drop.over{background:var(--rose-soft);}
+  .zk-drop small{display:block;margin-top:6px;font-size:12px;color:var(--ink-soft);line-height:1.45;}
+  .zk-file{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px 14px;margin-bottom:16px;font-family:var(--mono);font-size:13px;min-width:0;}
+  .zk-file span{overflow-wrap:anywhere;min-width:0;}
+  .zk-h{font-size:12px;font-weight:600;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase;margin:18px 0 8px;}
+  .zk-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px 14px;margin-bottom:6px;}
+  .zk-sec.off{opacity:.5;}
+  .zk-sec label{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;flex:1;}
+  .zk-sec .meta{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);}
+  .zk-all{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-soft);padding:4px 14px 8px;cursor:pointer;}
+  .zk-run{margin-top:10px;padding:10px 22px;border-radius:99px;font-size:14px;}
+  .zk-err{background:var(--rose-soft);border:1px solid var(--rose);border-radius:12px;padding:10px 14px;font-size:13px;margin-top:12px;}
+  .zk-ok{background:var(--ok-soft);border:1px solid var(--ok);border-radius:14px;padding:12px 16px;font-size:13.5px;}
+  .zk-desc{font-size:12.5px;color:var(--ink-soft);margin:0 0 10px;line-height:1.5;}
+  .zk-list{border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:8px;}
+  .zk-list.warn{border-color:var(--rose);}
+  .zk-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--panel);font-size:13.5px;flex-wrap:wrap;}
+  .zk-row:nth-child(even){background:var(--bg);}
+  .zk-row .bibn{font-family:var(--mono);color:var(--ink-soft);margin-right:8px;font-size:12.5px;}
+  .zk-row .where{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-left:6px;}
+  .zk-row .val{font-family:var(--mono);font-size:13.5px;text-align:right;}
+  .zk-card{position:relative;background:var(--rose-soft);border:1px solid var(--rose);border-radius:16px;padding:14px 16px;margin-bottom:10px;overflow:hidden;}
+  .zk-card.done{background:var(--panel);border-color:var(--border);}
+  .zk-card.done .zk-inner{opacity:.5;}
+  .zk-stamp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);border:4px solid var(--rose-deep);color:var(--rose-deep);border-radius:6px;padding:2px 16px;font-weight:700;font-size:26px;letter-spacing:.1em;pointer-events:none;z-index:2;}
+  .zk-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-family:var(--mono);font-size:12px;color:var(--ink-soft);}
+  .zk-name{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-family:var(--display);font-size:19px;font-weight:600;margin-bottom:6px;}
+  .zk-name .bibn{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink-soft);}
+  .zk-name .ln{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--ink-soft);}
+  .zk-mw{font-size:13px;color:var(--ink-soft);margin-bottom:10px;}
+  .zk-mw b{font-family:var(--mono);color:var(--ink);}
+  .zk-times{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;font-family:var(--mono);font-size:13px;}
+  .zk-times small{display:block;font-family:var(--body);font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.02em;margin-bottom:2px;}
+  .zk-copy{display:inline-flex;align-items:center;gap:8px;background:var(--violet-soft);border:1px solid var(--violet);border-radius:99px;padding:3px 10px;cursor:pointer;font-family:var(--mono);color:var(--violet-deep);font-weight:700;font-size:13px;}
+  .zk-copy span{font-family:var(--body);font-weight:500;font-size:11px;color:var(--ink-soft);}
+  .zk-copy:disabled{cursor:not-allowed;opacity:.6;}
+  .zk-done{display:inline-flex;align-items:center;gap:6px;background:none;border:none;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;padding:0;}
+  .zk-card.done .zk-done{color:var(--ok);}
+  .zk-dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .zk-dl .btn{border-radius:99px;padding:9px 16px;white-space:normal;text-align:left;}
+  .zk-note{font-size:11.5px;color:var(--ink-soft);margin-top:8px;line-height:1.5;}
+  /* ---------- onglet stats no show ---------- */
+  .ns-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+  .ns-card h2{font-family:var(--display);font-weight:600;font-size:18px;margin:0 0 12px;}
+  .ns-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .ns-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .ns-f{display:flex;flex-direction:column;min-width:0;}
+  .ns-f label{font-size:11.5px;color:var(--ink-soft);margin-bottom:3px;}
+  .ns-wide{grid-column:1 / -1;}
+  .ns-live,.ns-global{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;background:var(--rose-soft);border-radius:12px;padding:12px 14px;margin:12px 0 4px;}
+  .ns-global{background:var(--violet-soft);margin:0 0 12px;}
+  .ns-big{font-family:var(--display);font-weight:600;font-size:28px;color:var(--rose-deep);font-variant-numeric:tabular-nums;}
+  .ns-global .ns-big{color:var(--violet-deep);}
+  .ns-sub{font-size:12.5px;color:var(--ink-soft);}
+  #nsAdd{margin-top:8px;}
+  .ns-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;}
+  .ns-table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  .ns-table th,.ns-table td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .ns-table td:first-child{white-space:normal;}
+  .ns-table tr:last-child td{border-bottom:none;}
+  .ns-table th{font-size:11.5px;font-weight:600;color:var(--ink-soft);letter-spacing:.04em;}
+  .ns-table .num{text-align:right;font-variant-numeric:tabular-nums;}
+  @media (max-width:480px){ .ns-table th,.ns-table td{padding:8px 7px;} .ns-table th:nth-child(3),.ns-table td:nth-child(3){display:none;} .ns-form{grid-template-columns:1fr;} }
+  .ns-pill{display:inline-block;background:var(--rose-soft);color:var(--rose-deep);font-weight:600;border-radius:99px;padding:2px 8px;font-size:12.5px;}
+
+  /* ---------- onglet chronoprinter ---------- */
+  .cp-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+  .cp-clock{font-family:var(--mono);font-weight:700;font-size:clamp(34px,9vw,54px);text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:var(--ink);padding:6px 0 2px;}
+  .cp-clock .cs{color:var(--rose-deep);}
+  .cp-date{text-align:center;font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;}
+  .cp-ctrl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;}
+  .cp-ctrl .f{display:flex;flex-direction:column;min-width:0;}
+  .cp-ctrl label,.ch-f label{font-size:11.5px;color:var(--ink-soft);margin-bottom:3px;}
+  .cp-ctrl .field{font-family:var(--mono);font-size:15px;}
+  .cp-imp{border:none;background:var(--rose);color:#fff;font-weight:700;font-size:15px;padding:12px 22px;border-radius:12px;cursor:pointer;white-space:nowrap;}
+  .cp-imp:hover{background:var(--rose-deep);}
+  .cp-imp:active{transform:translateY(1px);}
+  .cp-help{font-size:12px;color:var(--ink-soft);margin:10px 0 0;line-height:1.5;}
+  .cp-help kbd{font-family:var(--mono);font-size:11px;background:var(--track);border:1px solid var(--border);border-radius:5px;padding:1px 5px;}
+  .tape{background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+  .tape-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px dashed var(--border);}
+  .tape-head h2{font-family:var(--display);font-weight:600;font-size:18px;margin:0;}
+  .tape-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .tape-scroll{overflow-x:auto;}
+  .tape-row{display:grid;grid-template-columns:44px 132px 96px 1fr auto;gap:8px;align-items:center;padding:7px 16px;font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums;border-top:1px solid var(--border);min-width:460px;}
+  .tape-row:first-child{border-top:none;}
+  .tape-row.start{background:var(--rose-soft);}
+  .tape-row.fresh{animation:cpflash .9s ease-out;}
+  @keyframes cpflash{from{background:var(--violet-soft);}to{background:transparent;}}
+  .tape-row .n{color:var(--ink-soft);font-size:12px;}
+  .tape-row .bibin{font-family:var(--mono);font-size:13px;padding:4px 7px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--ink);width:100%;min-width:0;}
+  .tape-row .rel{color:var(--violet-deep);font-size:13px;}
+  .tape-row .rel.lbl{font-family:var(--body);font-size:12px;font-weight:600;color:var(--rose-deep);}
+  .tape-row .acts{display:flex;gap:2px;}
+  .flag{background:none;border:none;cursor:pointer;color:var(--ink-soft);font-size:12px;font-family:var(--body);font-weight:600;padding:3px 6px;border-radius:6px;}
+  .flag:hover{background:var(--track);color:var(--rose-deep);}
+  .tape-row.start .flag{color:var(--rose-deep);}
+  .tape-empty{padding:22px 16px;text-align:center;font-size:13px;color:var(--ink-soft);}
+  @media (max-width:520px){ .cp-ctrl{grid-template-columns:1fr 1fr;} .cp-imp{grid-column:1 / -1;} }
+  /* ---------- onglet calcul d'heures ---------- */
+  .ch-seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--track);border-radius:12px;padding:4px;margin-bottom:14px;width:fit-content;max-width:100%;}
+  .ch-seg button{border:none;background:transparent;padding:8px 12px;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink-soft);cursor:pointer;}
+  .ch-seg button.active{background:var(--panel);color:var(--violet-deep);box-shadow:0 1px 3px rgba(90,125,170,.15);}
+  .ch-calc{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:start;}
+  .ch-f{display:flex;flex-direction:column;min-width:0;}
+  .ch-f .field{font-family:var(--mono);font-size:16px;padding:10px 11px;}
+  .ch-read{font-size:11.5px;color:var(--ink-soft);min-height:1.3em;margin-top:4px;font-family:var(--mono);}
+  .ch-read.bad{color:var(--rose-deep);font-family:var(--body);}
+  .ch-op{font-family:var(--mono);font-size:22px;color:var(--rose);padding-top:28px;text-align:center;}
+  .ch-out{font-family:var(--mono);font-weight:700;font-size:19px;padding:10px 11px;border-radius:9px;background:var(--violet-soft);color:var(--violet-deep);min-height:45px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums;}
+  .ch-tag{font-family:var(--body);font-size:11px;font-weight:600;background:var(--rose-soft);color:var(--rose-deep);border-radius:99px;padding:2px 8px;}
+  .ch-multi{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:14px;align-items:start;}
+  .ch-multi textarea{min-height:150px;resize:vertical;font-family:var(--mono);font-size:14px;line-height:1.6;width:100%;}
+  .ch-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:12px;}
+  .ch-table th{font-family:var(--body);font-size:11.5px;font-weight:600;color:var(--ink-soft);text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);}
+  .ch-table td{padding:6px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .ch-table td.bad{color:var(--rose-deep);font-family:var(--body);}
+  @media (max-width:600px){ .ch-calc{grid-template-columns:1fr;} .ch-op{padding:0;text-align:left;font-size:16px;} .ch-multi{grid-template-columns:1fr;} }
+  /* ---------- onglets notes + protokoll ---------- */
+  .nt-area{width:100%;min-height:58vh;resize:vertical;font-size:14.5px;line-height:1.6;padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--ink);outline:none;font-family:var(--body);}
+  .nt-area:focus{border-color:var(--violet);}
+  .nt-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--ink-soft);}
+  .pr-intro{font-size:13px;color:var(--ink-soft);margin:0 0 14px;line-height:1.5;}
+  .pr-head{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+  .pr-head .wide{grid-column:span 2;}
+  .pr-kv{display:flex;flex-direction:column;min-width:0;}
+  .pr-kv label{font-size:11.5px;color:var(--ink-soft);margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;gap:6px;}
+  .pr-kv .field{font-family:var(--mono);font-size:14px;}
+  .pr-kv .calc{font-family:var(--mono);font-size:14px;font-weight:700;padding:8px 10px;border-radius:9px;background:var(--violet-soft);color:var(--violet-deep);min-height:37px;}
+  .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .pr-box{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0;}
+  .pr-box.filled{border-color:var(--ok);}
+  .pr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .pr-top h3{font-size:13.5px;font-weight:600;margin:0;flex:1;min-width:0;overflow-wrap:anywhere;}
+  .pr-sel{font-size:12.5px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--ink);}
+  .pr-sel.v-perfekt,.pr-sel.v-gut,.pr-sel.v-problemlos{border-color:var(--done);color:var(--done-ink);background:var(--done-bg);}
+  .pr-sel.v-mit{border-color:var(--rose);color:var(--rose-deep);background:var(--rose-soft);}
+  .pr-box textarea{width:100%;min-height:76px;resize:vertical;font-size:13.5px;line-height:1.45;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--ink);outline:none;font-family:var(--body);}
+  .pr-box textarea:focus{border-color:var(--violet);}
+  .cpy{flex-shrink:0;background:none;border:1px solid var(--border);color:var(--violet-deep);font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:99px;cursor:pointer;white-space:nowrap;}
+  .cpy:hover{border-color:var(--violet);background:var(--violet-soft);}
+  .cpy.ok{border-color:var(--done);color:var(--done-ink);background:var(--done-bg);}
+  .pr-kv .cpy{padding:1px 7px;font-size:10.5px;}
+  .pr-sub{font-size:12px;font-weight:600;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase;margin:20px 0 8px;}
+  @media (max-width:620px){ .pr-grid{grid-template-columns:1fr;} .pr-head{grid-template-columns:1fr 1fr;} }
+  /* ---------- plus de vie : accents par onglet, en-tête, icônes ---------- */
+  :root{
+    --a-rose:#E2A0C0; --a-rose-s:#F8E6EF; --a-blue:#7A9CC6; --a-blue-s:#E6EEF8; --a-mint:#7FBF9C; --a-mint-s:#E2F3EA;
+    --a-peach:#E9A877; --a-peach-s:#FBEBDD; --a-lav:#A396D6; --a-lav-s:#EEEAF8; --a-butter:#D9B84F; --a-butter-s:#FBF3D9;
+  }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+    --a-rose-s:#43303D; --a-blue-s:#2D3646; --a-mint-s:#263A30; --a-peach-s:#41322A; --a-lav-s:#332D47; --a-butter-s:#3B3524; } }
+  :root[data-theme="dark"]{ --a-rose-s:#43303D; --a-blue-s:#2D3646; --a-mint-s:#263A30; --a-peach-s:#41322A; --a-lav-s:#332D47; --a-butter-s:#3B3524; }
+  [data-tab="avant"],[data-tab="noshow"]{--acc:var(--a-rose);--acc-s:var(--a-rose-s);}
+  [data-tab="mail"]{--acc:var(--a-blue);--acc-s:var(--a-blue-s);}
+  [data-tab="surplace"],[data-tab="calcul"]{--acc:var(--a-mint);--acc-s:var(--a-mint-s);}
+  [data-tab="dossards"],[data-tab="chrono"]{--acc:var(--a-peach);--acc-s:var(--a-peach-s);}
+  [data-tab="zieleinlauf"],[data-tab="protokoll"]{--acc:var(--a-lav);--acc-s:var(--a-lav-s);}
+  [data-tab="notes"]{--acc:var(--a-butter);--acc-s:var(--a-butter-s);}
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--rose-soft);border:1px solid var(--border);border-radius:20px;padding:20px 22px;margin-bottom:16px;}
+  .hero h1{margin:0 0 4px;}
+  .hero-sub{margin:0;font-size:13px;color:var(--ink-soft);}
+  .hero-sub b{color:var(--rose-deep);font-weight:600;}
+  .hero-bib{width:112px;flex-shrink:0;transform:rotate(-6deg);transition:transform .3s;}
+  .hero:hover .hero-bib{transform:rotate(2deg) scale(1.04);}
+  @media (max-width:520px){ .hero{padding:16px;} .hero-bib{width:80px;} }
+  .tab-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+  .tab-btn svg{width:17px;height:17px;flex-shrink:0;fill:none;stroke:var(--acc,currentColor);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .tab-btn:hover{background:var(--acc-s);}
+  .tab-btn.active{background:var(--acc-s);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc);}
+  .progress-block{flex-wrap:wrap;}
+  .progress-fill{background:var(--acc,var(--violet));}
+  .progress-msg{flex-basis:100%;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-top:-4px;}
+  body.all-done .progress-msg{color:var(--done);}
+  #sections .section{border-left:4px solid var(--acc,var(--rose));}
+  #sections .section-title .dot{background:var(--acc,var(--rose));}
+  #sections .section-count{background:var(--acc-s,var(--track));border-radius:99px;padding:2px 9px;color:var(--ink);}
+  .section,.mail-card,.card,.pr-box,.ns-card,.cp-card,.day,.zk-card{transition:box-shadow .2s,border-color .2s,background .2s;}
+  .section:hover,.mail-card:hover,.card:hover,.pr-box:hover,.ns-card:hover,.cp-card:hover,.day:hover{box-shadow:0 6px 18px rgba(90,80,120,.09);}
+  .cb:checked{animation:cbpop .28s ease-out;}
+  @keyframes cbpop{0%{transform:scale(.75);}60%{transform:scale(1.15);}100%{transform:scale(1);}}
+  /* ---------- masquer points / onglets ---------- */
+  .tab-cfg{flex:0 0 auto;border:none;background:transparent;color:var(--ink-soft);border-radius:10px;padding:8px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;}
+  .tab-cfg:hover,.tab-cfg[aria-expanded="true"]{background:var(--panel);color:var(--violet-deep);}
+  .tab-cfg svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .tab-panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin:-8px 0 18px;}
+  .tp-head{display:flex;flex-direction:column;gap:2px;margin-bottom:10px;font-size:13.5px;}
+  .tp-head span{font-size:12px;color:var(--ink-soft);}
+  .tp-list{display:flex;flex-wrap:wrap;gap:6px;}
+  .tp-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:99px;padding:5px 11px 5px 7px;font-size:13px;cursor:pointer;background:var(--bg);}
+  .tp-chip.off{opacity:.55;text-decoration:line-through;}
+  .tp-chip .cb{width:16px;height:16px;margin:0;}
+  .restore{background:none;border:none;color:var(--violet-deep);font-size:12.5px;font-weight:600;cursor:pointer;padding:8px 0 0;}
+  /* ---------- note rapide ---------- */
+  .qn-fab{position:fixed;right:18px;bottom:18px;z-index:60;display:inline-flex;align-items:center;gap:7px;border:none;border-radius:99px;padding:12px 18px 12px 15px;background:var(--rose-deep);color:#fff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(120,60,100,.28);}
+  .qn-fab:hover{transform:translateY(-1px);}
+  .qn-fab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .qn-sheet{position:fixed;right:18px;bottom:76px;z-index:61;width:min(380px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(60,50,90,.22);display:flex;flex-direction:column;gap:8px;}
+  .qn-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14.5px;}
+  .qn-sheet textarea{min-height:84px;resize:vertical;font-size:14px;line-height:1.45;font-family:var(--body);}
+  .qn-l{font-size:11.5px;color:var(--ink-soft);margin-bottom:-4px;}
+  .qn-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .qn-foot .status{margin:0;}
+  /* ---------- alertes de la journée ---------- */
+  .al-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink-soft);}
+  .al-on{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;cursor:pointer;}
+  .al-on .cb{margin:0;}
+  .al-min{flex:0 0 52px;text-align:center;padding:5px 6px;font-family:var(--mono);}
+  .al-info{flex-basis:100%;font-size:12px;color:var(--violet-deep);font-weight:600;}
+  .al-banner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;background:var(--panel);border:2px solid var(--a-peach,#E9A877);border-radius:16px;padding:12px 14px 12px 16px;box-shadow:0 14px 40px rgba(60,50,90,.25);font-weight:600;font-size:15px;max-width:calc(100vw - 24px);}
+  .al-dot{width:12px;height:12px;border-radius:50%;background:var(--a-peach,#E9A877);flex-shrink:0;animation:alpulse 1s ease-in-out infinite;}
+  @keyframes alpulse{50%{transform:scale(1.5);opacity:.5;}}
+  /* ---------- dépannage internet ---------- */
+  .net-btn{display:flex;align-items:center;gap:10px;width:100%;border:1.5px dashed var(--a-mint,#7FBF9C);background:var(--a-mint-s,#E2F3EA);color:var(--ink);border-radius:14px;padding:12px 16px;font-weight:600;font-size:14px;cursor:pointer;margin:-8px 0 18px;text-align:left;}
+  .net-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+  .net-btn small{font-weight:400;color:var(--ink-soft);margin-left:auto;}
+  .net-modal{position:fixed;inset:0;z-index:80;background:rgba(40,35,55,.35);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px 16px;overflow:auto;}
+  .net-card{width:min(480px,100%);background:var(--panel);border-radius:18px;padding:18px 20px;box-shadow:0 20px 50px rgba(40,35,55,.3);}
+  .net-steps{font-size:11.5px;color:var(--ink-soft);margin:2px 0 12px;}
+  .net-q{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.3;margin:0 0 6px;}
+  .net-a{font-size:14.5px;line-height:1.55;margin:0 0 6px;background:var(--a-mint-s,#E2F3EA);border-radius:12px;padding:12px 14px;}
+  .net-h{font-size:12.5px;color:var(--ink-soft);margin:0 0 10px;line-height:1.5;}
+  .net-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+  .net-acts .btn{padding:10px 18px;font-size:14px;}
+  .net-back{background:none;border:none;color:var(--ink-soft);font-size:12.5px;cursor:pointer;padding:10px 4px;margin-right:auto;}
+  .net-tel{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;}
+  .net-tel a{font-weight:700;color:var(--violet-deep);font-family:var(--mono);}
+  /* ---------- nachmeldungen (dossards libres) ---------- */
+  [data-tab="nachmeldungen"]{--acc:var(--a-mint);--acc-s:var(--a-mint-s);}
+  [data-tab="podium"]{--acc:var(--a-butter);--acc-s:var(--a-butter-s);}
+  .nm-drop{display:block;border:1.5px dashed var(--acc,var(--rose));border-radius:16px;padding:22px 16px;text-align:center;background:var(--panel);cursor:pointer;font-size:14px;line-height:1.45;}
+  .nm-drop.over{background:var(--acc-s);}
+  .nm-drop small{display:block;margin-top:6px;font-size:12px;color:var(--ink-soft);}
+  .nm-src{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-soft);margin:0 0 14px;}
+  .nm-src b{color:var(--ink);font-weight:600;}
+  .nm-src .btn{margin-left:auto;}
+  .nm-check{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;}
+  .nm-row{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:8px;align-items:end;}
+  .nm-row .f{display:flex;flex-direction:column;min-width:0;}
+  .nm-row label{font-size:11.5px;color:var(--ink-soft);margin-bottom:3px;}
+  #nmBib{font-family:var(--mono);font-size:20px;font-weight:700;padding:8px 10px;}
+  .nm-status{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;display:none;}
+  .nm-status.show{display:block;}
+  .nm-status.ok{background:var(--done-bg);color:var(--done-ink);}
+  .nm-status.warn{background:var(--a-peach-s);color:var(--ink);}
+  .nm-status.bad{background:var(--rose-soft);color:var(--rose-deep);}
+  .nm-status small{display:block;font-weight:400;font-size:12.5px;margin-top:2px;color:var(--ink-soft);}
+  .nm-kpis{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;}
+  .nm-kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--ink-soft);}
+  .nm-kpi b{display:block;font-family:var(--mono);font-size:19px;color:var(--ink);}
+  .nm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+  .nm-cat{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--acc,var(--a-mint));border-radius:14px;padding:12px 14px;min-width:0;}
+  .nm-cat.low{border-left-color:var(--a-peach);}
+  .nm-cat.empty{border-left-color:var(--rose-deep);}
+  .nm-cat-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+  .nm-cat-h b{font-size:14.5px;}
+  .nm-cat-h span{font-size:11.5px;color:var(--ink-soft);font-family:var(--mono);}
+  .nm-left{font-size:12.5px;color:var(--ink-soft);margin:2px 0 8px;}
+  .nm-left b{color:var(--ink);}
+  .nm-warn{font-size:12px;color:var(--rose-deep);margin:0 0 8px;}
+  .nm-chips{display:flex;flex-wrap:wrap;gap:5px;max-height:132px;overflow:auto;}
+  .nm-chip{font-family:var(--mono);font-size:12.5px;font-weight:600;border:1px solid var(--border);background:var(--bg);color:var(--ink);border-radius:8px;padding:3px 7px;cursor:pointer;}
+  .nm-chip:hover{border-color:var(--acc,var(--a-mint));background:var(--acc-s);}
+  .nm-chip.next{border-color:var(--done);background:var(--done-bg);color:var(--done-ink);}
+  .nm-chip.given{text-decoration:line-through;color:var(--ink-soft);background:transparent;border-style:dotted;}
+  .nm-chip.res{border:1.5px dashed var(--a-peach);background:var(--a-peach-s);}
+  .nm-sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px;}
+  .nm-chip.blk{text-decoration:line-through;color:var(--rose-deep);background:var(--rose-soft);border-color:var(--rose);}
+  .nm-diff{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--ink-soft);margin:-6px 0 12px;line-height:1.5;}
+  .nm-diff b{color:var(--ink);}
+  .nm-status .lnk{background:none;border:none;color:var(--rose-deep);font-weight:600;font-size:12.5px;cursor:pointer;padding:4px 0 0;text-decoration:underline;}
+  .nm-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px 16px;min-width:0;}
+  .nm-box h2{font-family:var(--display);font-weight:600;font-size:17px;margin:0 0 4px;}
+  .nm-box p{font-size:12.5px;color:var(--ink-soft);margin:0 0 10px;line-height:1.45;}
+  .nm-list{display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto;}
+  .nm-li{display:grid;grid-template-columns:60px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:13px;padding:5px 4px;border-top:1px solid var(--border);}
+  .nm-li:first-child{border-top:none;}
+  .nm-li .n{font-family:var(--mono);font-weight:700;}
+  .nm-li .c{font-size:11.5px;color:var(--ink-soft);white-space:nowrap;}
+  .nm-add{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:6px;margin-bottom:10px;}
+  @media (max-width:640px){ .nm-row{grid-template-columns:1fr 1fr;} .nm-row .btn{grid-column:1 / -1;} .nm-sec{grid-template-columns:1fr;} }
+  /* ---------- contrôle podium ---------- */
+  .po-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .po-sum{font-size:13px;color:var(--ink-soft);}
+  .po-sum b{font-family:var(--mono);font-size:18px;color:var(--ink);margin-right:4px;}
+  .po-when{font-size:12.5px;font-weight:600;color:var(--violet-deep);background:var(--violet-soft);border-radius:99px;padding:5px 12px;}
+  .po-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;margin-bottom:14px;}
+  .po-add textarea{min-height:44px;resize:vertical;font-family:var(--body);}
+  .po-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+  .po-card{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--acc,var(--a-butter));border-radius:14px;padding:12px 14px;min-width:0;}
+  .po-card.ok{background:var(--done-bg);border-color:var(--done);}
+  .po-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .po-h input{flex:1;font-weight:600;font-size:14.5px;border:none;background:transparent;color:var(--ink);padding:2px 0;outline:none;border-bottom:1px dashed transparent;min-width:0;}
+  .po-h input:focus{border-bottom-color:var(--acc);}
+  .po-badge{font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--acc-s);color:var(--ink);white-space:nowrap;}
+  .po-card.ok .po-badge{background:var(--done);color:#fff;}
+  .po-rank{display:grid;grid-template-columns:22px 70px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:5px;}
+  .po-rank span{font-family:var(--mono);font-weight:700;color:var(--ink-soft);text-align:center;}
+  .po-rank .field{padding:6px 8px;font-size:13px;}
+  .po-rank .bib{font-family:var(--mono);}
+  .po-rank .field.dup{border-color:var(--rose-deep);background:var(--rose-soft);}
+  .po-checks{margin-top:8px;border-top:1px dashed var(--border);padding-top:6px;}
+  .po-checks .item{padding:5px 0;border-top:none;}
+  .po-checks .item label{font-size:13px;}
+  @media (max-width:520px){ .po-add{grid-template-columns:1fr;} }
+  .sec-hide{background:none;border:1px solid transparent;color:var(--ink-soft);font-size:11.5px;font-weight:600;border-radius:99px;padding:3px 9px;cursor:pointer;opacity:.6;}
+  .section-head:hover .sec-hide,.sec-hide:focus-visible{opacity:1;border-color:var(--border);}
+  .sec-hide:hover{color:var(--rose-deep);border-color:var(--rose);}
+  .sec-hidden{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-soft);margin:4px 0 14px;}
+  .sec-chip{border:1px dashed var(--border);background:var(--panel);color:var(--ink-soft);border-radius:99px;padding:4px 10px;font-size:12.5px;cursor:pointer;}
+  .sec-chip b{color:var(--violet-deep);}
+  .sec-chip:hover{border-color:var(--acc,var(--violet));color:var(--ink);}
+  @media (hover:none){ .sec-hide{opacity:1;} }
+  /* ---------- étiquettes nachmeldungen (plages race result) ---------- */
+  [data-tab="etiquettes"]{--acc:var(--a-peach);--acc-s:var(--a-peach-s);}
+  .lb-files{display:flex;flex-direction:column;gap:8px;margin:12px 0;}
+  .lb-file{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;}
+  .lb-file b{font-size:13.5px;overflow-wrap:anywhere;}
+  .lb-file .meta{font-size:12px;color:var(--ink-soft);grid-column:1 / -1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .lb-file select{font-size:12.5px;padding:4px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--ink);}
+  .lb-file label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+  .lb-file .cb{width:16px;height:16px;margin:0;}
+  .lb-opts{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;margin:6px 0 12px;}
+  .lb-opts label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;}
+  .lb-opts .cb{width:16px;height:16px;margin:0;}
+  .lb-out{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--acc,var(--a-peach));border-radius:14px;padding:14px 16px;margin-bottom:12px;}
+  .lb-out h2{font-family:var(--display);font-weight:600;font-size:17px;margin:0 0 2px;}
+  .lb-out p{font-size:12.5px;color:var(--ink-soft);margin:0 0 10px;}
+  .lb-code{display:block;font-family:var(--mono);font-size:13.5px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;word-break:break-all;line-height:1.55;user-select:all;}
+  .lb-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;font-size:12px;font-weight:600;color:var(--ink-soft);letter-spacing:.04em;text-transform:uppercase;}
+  /* ---------- sauvegarde ---------- */
+  .bk{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px;}
+  .bk-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;}
+  .bk-msg{font-size:12.5px;color:var(--ink-soft);text-align:center;min-height:1em;max-width:520px;}
+  .bk-msg.ok{color:var(--done);} .bk-msg.err{color:var(--rose-deep);}
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important;} }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow"><a href="../" style="color:inherit">← centrale</a> · datasport · ssm</p>
+      <h1>werkzeuge vor ort</h1>
+      <p class="hero-sub" id="heroSub"></p>
+    </div>
+    <svg class="hero-bib" viewBox="0 0 120 86" aria-hidden="true"><rect x="3" y="3" width="114" height="80" rx="12" fill="var(--panel)" stroke="var(--rose)" stroke-width="4"/><circle cx="17" cy="17" r="4.5" fill="var(--rose)"/><circle cx="103" cy="17" r="4.5" fill="var(--rose)"/><circle cx="17" cy="69" r="4.5" fill="var(--rose)"/><circle cx="103" cy="69" r="4.5" fill="var(--rose)"/><rect x="30" y="64" width="60" height="6" rx="3" fill="var(--violet-soft)"/><text id="heroBib" x="60" y="52" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="28" fill="var(--ink)">SSM</text></svg>
+  </header>
+
+  <div class="title-row"><input id="eventTitle" type="text" placeholder="nom de la course…" autocomplete="off"></div>
+  <p class="hint"><span>tout reste enregistré jusqu'à « nouvelle course ».</span><span class="sync" id="sync"><i></i><span id="syncTxt">enregistré sur cet appareil</span></span></p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="avant" role="tab">avant l'événement</button>
+    <button class="tab-btn" data-tab="mail" role="tab">mail</button>
+    <button class="tab-btn" data-tab="surplace" role="tab">sur place</button>
+    <button class="tab-btn" data-tab="dossards" role="tab">dossards à suivre<span class="badge" id="wlBadge" hidden>0</span></button>
+    <button class="tab-btn" data-tab="zieleinlauf" role="tab">contrôle zieleinlauf</button>
+    <button class="tab-btn" data-tab="noshow" role="tab">stats no show</button>
+    <button class="tab-btn" data-tab="chrono" role="tab">chronoprinter</button>
+    <button class="tab-btn" data-tab="calcul" role="tab">calcul d'heures</button>
+    <button class="tab-btn" data-tab="notes" role="tab">notes</button>
+    <button class="tab-btn" data-tab="protokoll" role="tab">protokoll</button>
+    <button class="tab-btn" data-tab="nachmeldungen" role="tab">nachmeldungen</button>
+    <button class="tab-btn" data-tab="podium" role="tab">contrôle podium</button>
+    <button class="tab-btn" data-tab="etiquettes" role="tab">étiquettes</button>
+    <button class="tab-cfg" id="tabCfg" type="button" aria-expanded="false" aria-controls="tabPanel" title="choisir les onglets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>onglets</button>
+  </div>
+  <div class="tab-panel" id="tabPanel" hidden>
+    <div class="tp-head"><b>onglets pour cette course</b><span>décoche ceux qui ne servent pas : ils restent cachés jusqu'à « nouvelle course ».</span></div>
+    <div class="tp-list" id="tpList"></div>
+  </div>
+
+  <div class="progress-block" id="progressBlock">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0 / 0</div>
+    <div class="progress-msg" id="progressMsg"></div>
+  </div>
+
+  <div id="calloutAvant" class="callout"><b>ne pas oublier :</b> vérifier les montants ouverts et les communiquer au veranstalter, idéalement un post-it avec le montant sur le dossard concerné.</div>
+  <div id="calloutSurplace" class="callout" hidden><b>ne pas oublier :</b> les startlistes, les étiquettes pour la nachmeldung, et un backup de RR14.</div>
+  <button class="net-btn" id="netBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/><path d="M3 3l18 18"/></svg>internet ne marche pas ?<small>dépannage pas à pas</small></button>
+
+  <div id="sections"></div>
+
+  <div id="dossardsView" hidden>
+    <section class="day" aria-label="ligne de temps de la journée">
+      <div class="day-head"><h2>la journée</h2><span class="day-left" id="dayLeft"></span></div>
+      <div id="tlWrap"></div>
+      <div class="legend">
+        <span><i style="background:var(--rose)"></i>départ</span>
+        <span><i style="background:var(--violet)"></i>rangverkündigung</span>
+        <span><i style="background:var(--other)"></i>autre</span>
+      </div>
+      <div class="al-row"><label class="al-on"><input type="checkbox" class="cb" id="alOn">m'alerter</label><input class="field al-min" id="alMin" inputmode="numeric" value="10" aria-label="minutes avant"><span>min avant chaque heure (avec un bip)</span><span class="al-info" id="alInfo"></span></div>
+
+      <div class="doc-zone">
+        <label class="drop" id="drop" for="docInput">
+          <span><strong>déposer l'einsatzdoku</strong> · pdf, docx, txt ou photo</span>
+          <span id="docName"></span>
+        </label>
+        <input type="file" id="docInput" accept=".pdf,.docx,.txt,.md,.csv,image/png,image/jpeg,image/webp" hidden>
+        <div class="status" id="docStatus"></div>
+        <button class="ev-toggle" id="evToggle" type="button">modifier les heures</button>
+        <div id="evEditor" hidden>
+          <div class="ev-list" id="evList"></div>
+          <div class="add-row"><button class="btn ghost" id="evAdd" type="button">+ ajouter une heure</button></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wl-head"><h2>liste d'attente</h2><span class="wl-count" id="wlCount"></span></div>
+    <button class="add-bib" id="addBib" type="button"><span class="plus">+</span> ajouter un dossard</button>
+    <div class="new-form" id="newForm" hidden>
+      <div class="f"><label for="nfBib">dossard *</label><input class="field" id="nfBib" inputmode="numeric" autocomplete="off"></div>
+      <div class="f"><label for="nfName">nom</label><input class="field" id="nfName" autocomplete="off"></div>
+      <div class="f" style="grid-column:1 / -1"><label for="nfNote">note</label><textarea class="field" id="nfNote" placeholder="décrire la demande ou le problème…"></textarea></div>
+      <div class="actions"><button class="btn ghost" type="button" id="nfCancel">annuler</button><button class="btn" type="button" id="nfAdd">ajouter</button></div>
+      <div class="status err" id="nfErr" style="grid-column:1 / -1;margin:0"></div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </div>
+
+  <div id="mailView" hidden></div>
+
+  <div id="zkView" hidden></div>
+
+  <div id="nsView" hidden></div>
+
+  <div id="cpView" hidden>
+    <section class="cp-card" aria-label="chronoprinter virtuel">
+      <div class="cp-clock" id="cpClock">--:--:--<span class="cs">,--</span></div>
+      <div class="cp-date" id="cpDate"></div>
+      <div class="cp-ctrl">
+        <div class="f"><label for="cpBib">dossard (optionnel)</label><input class="field" id="cpBib" inputmode="numeric" autocomplete="off" placeholder="ex. 345"></div>
+        <div class="f"><label for="cpOff">décalage horloge (s)</label><input class="field" id="cpOff" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+        <button class="cp-imp" id="cpImp" type="button">impulsion</button>
+      </div>
+      <p class="cp-help"><kbd>espace</kbd> = impulsion (hors champ texte) · <kbd>entrée</kbd> dans le champ dossard = impulsion avec ce dossard. le décalage sert à caler l'horloge sur le PTB uhr (ex. -0,40 si l'ordi avance de 0,40 s). les temps sont tronqués au centième, comme un vrai chronoprinter.</p>
+    </section>
+    <section class="tape" aria-label="ruban">
+      <div class="tape-head"><h2>ruban</h2><div class="tape-actions" id="cpActs"></div></div>
+      <div class="tape-scroll"><div id="cpTape"></div></div>
+    </section>
+    <p class="zk-note">clique sur « départ » sur une ligne : les lignes suivantes affichent le temps de course depuis cette impulsion. le ruban se vide avec « nouvelle course ».</p>
+  </div>
+
+  <div id="chView" hidden>
+    <section class="cp-card">
+      <div class="ch-seg" id="chModes">
+        <button type="button" data-m="arrivee" class="active">trouver l'arrivée</button>
+        <button type="button" data-m="temps">trouver le temps</button>
+        <button type="button" data-m="depart">trouver le départ</button>
+      </div>
+      <div class="ch-calc" id="chCalc"></div>
+      <p class="cp-help">heure du jour : 17, 17:00, 17h05 ou 17:05:12,40 · temps : 1:22:33,57 (h:mm:ss) ou 22:33,57 (mm:ss). virgule ou point pour les centièmes. « lu : » montre ce qui a été compris.</p>
+    </section>
+    <section class="cp-card">
+      <div class="day-head"><h2>plusieurs coureurs, même départ</h2></div>
+      <div class="ch-multi">
+        <div class="ch-f"><label for="chDep">heure de départ</label><input class="field" id="chDep" value="17:00:00" autocomplete="off"><div class="ch-read" id="chDepR"></div></div>
+        <div class="ch-f"><label for="chList">temps (un par ligne, collé depuis excel ou race result)</label><textarea class="field" id="chList" spellcheck="false">1:22:33,57
+0:58:12,04
+2:05:47,90
+45:18,33</textarea></div>
+      </div>
+      <div class="tape-scroll"><table class="ch-table" id="chTab"></table></div>
+      <div class="add-row" style="border-top:none"><button class="btn ghost" type="button" id="chCopy">copier les heures d'arrivée</button><span class="status" id="chMsg" style="margin:0;align-self:center"></span></div>
+    </section>
+  </div>
+
+  <div id="ntView" hidden>
+    <textarea class="nt-area" id="ntArea" placeholder="notes libres pour cette course…" spellcheck="true"></textarea>
+    <div class="nt-foot"><span id="ntInfo"></span><button class="cpy" type="button" id="ntCopy">copier tout</button></div>
+  </div>
+
+  <div id="prView" hidden></div>
+
+  <div id="nmView" hidden></div>
+
+  <div id="poView" hidden></div>
+
+  <div id="lbView" hidden></div>
+
+  <button class="qn-fab" id="qnFab" type="button" aria-expanded="false" aria-controls="qnSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>note</button>
+  <div class="qn-sheet" id="qnSheet" hidden role="dialog" aria-label="note rapide">
+    <div class="qn-head"><b>note rapide</b><button class="remove" id="qnClose" type="button" aria-label="fermer">✕</button></div>
+    <textarea class="field" id="qnText" placeholder="ex. le bus était trop grand"></textarea>
+    <label class="qn-l" for="qnDest">ranger dans</label>
+    <select class="field" id="qnDest"></select>
+    <div class="qn-foot"><span class="status" id="qnMsg"></span><button class="btn" id="qnAdd" type="button">ajouter</button></div>
+  </div>
+  <div class="al-banner" id="alBanner" hidden role="alert"><span class="al-dot"></span><span id="alTxt"></span><button class="btn" id="alOk" type="button">ok</button></div>
+  <div class="net-modal" id="netModal" hidden><div class="net-card" role="dialog" aria-label="dépannage internet"><div class="qn-head"><b>dépannage internet</b><button class="remove" id="netClose" type="button" aria-label="fermer">✕</button></div><div id="netStep"></div></div></div>
+
+  <div class="footer-actions" id="footer"></div>
+  <div class="bk" id="backup">
+    <div class="bk-row" id="bkRow"></div>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <div class="bk-msg" id="bkMsg" role="status"></div>
+  </div>
+</div>
+
+<script>
+const DATA = { avant: [], surplace: [] }; // checklists : dans centrale (privé)
+
+const LS_KEY = "centrale-werkzeuge:v1";
+const LS_UI = "abschluss-arbeiten:ui";
+const empty = () => ({ hiddenTabs:{ avant:1, mail:1, surplace:1, notes:1, protokoll:1 }, updatedAt:0, title:"", checked:{}, custom:{}, waitlist:[], events:[], docName:"", chrono:[], chronoOff:"", notes:"", proto:{}, mails:[{ id:"welcome", name:"welcome mail", date:"", checked:{}, custom:[] }] });
+let state = empty();
+let ui = { tab:"dossards", collapsed:{} };
+let remote = null; // {ref}
+let pendingRemote = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2,10);
+const itemText = it => typeof it === "string" ? it : it.t;
+
+/* points devenus fixes : on retire le doublon ajouté à la main et on garde sa case cochée */
+function promoteCustom(st){
+  DATA.avant.concat(DATA.surplace).forEach(sec => {
+    const list = st.custom && st.custom[sec.key]; if (!Array.isArray(list)) return;
+    sec.items.forEach((it, di) => {
+      const txt = itemText(it).trim().toLowerCase();
+      let idx;
+      while ((idx = list.findIndex(t => String(t).trim().toLowerCase() === txt)) !== -1) {
+        if (st.checked[sec.key + "::custom::" + idx]) st.checked[sec.key + "::" + di] = true;
+        list.splice(idx, 1);
+        const n = {};
+        Object.keys(st.checked).forEach(k => {
+          const m = k.match(new RegExp("^" + sec.key + "::custom::(\\d+)$"));
+          if (!m) { n[k] = st.checked[k]; return; }
+          const j = +m[1]; if (j < idx) n[k] = st.checked[k]; else if (j > idx) n[sec.key + "::custom::" + (j - 1)] = st.checked[k];
+        });
+        st.checked = n;
+      }
+    });
+  });
+  return st;
+}
+
+/* ---------- persistance ---------- */
+try { const r = localStorage.getItem(LS_KEY); if (r) state = promoteCustom(Object.assign(empty(), JSON.parse(r))); } catch(e){}
+try { const r = localStorage.getItem(LS_UI); if (r) ui = Object.assign(ui, JSON.parse(r)); } catch(e){}
+function saveUi(){ try { localStorage.setItem(LS_UI, JSON.stringify(ui)); } catch(e){} }
+
+let saveTimer, writing = Promise.resolve();
+function save(){
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushRemote, 700);
+}
+function pushRemote(){
+  if (!remote) return;
+  const body = JSON.parse(JSON.stringify(state));
+  writing = writing.then(() => remote.ref.set(body)).then(() => setSync(true)).catch(e => { console.warn("db", e); setSync(false); });
+}
+function setSync(on){
+  $("sync").classList.toggle("on", on);
+  $("syncTxt").textContent = on ? "synchronisé sur tes appareils" : "enregistré sur cet appareil";
+}
+function applyRemote(data){
+  if (!data || (data.updatedAt || 0) <= (state.updatedAt || 0)) return;
+  const ae = document.activeElement;
+  if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) { pendingRemote = data; return; }
+  state = promoteCustom(Object.assign(empty(), data));
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){}
+  $("eventTitle").value = state.title || "";
+  renderAll();
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (pendingRemote) { const d = pendingRemote; pendingRemote = null; applyRemote(d); } }, 50));
+
+(async function connect(){
+  try {
+    const [user, db] = await Promise.all([claude.use("user"), claude.use("db")]);
+    if (!user || !db) return;
+    const id = await user.id();
+    if (!id) return;
+    const ref = db.doc("data/users/" + id + "/current");
+    remote = { ref };
+    ref.onSnapshot(snap => {
+      setSync(true);
+      if (snap.exists && !snap.metadata.hasPendingWrites) {
+        const d = snap.data();
+        if ((d.updatedAt||0) > (state.updatedAt||0)) applyRemote(d);
+        else if ((state.updatedAt||0) > (d.updatedAt||0)) pushRemote();
+      } else if (!snap.exists && state.updatedAt) pushRemote();
+    }, () => { remote = null; setSync(false); });
+  } catch(e){ remote = null; }
+})();
+
+/* ---------- points et onglets masqués (pour la course en cours) ---------- */
+const hidItems = () => { if (!state.hiddenItems || typeof state.hiddenItems !== "object") state.hiddenItems = {}; return state.hiddenItems; };
+const hidSecs = () => { if (!state.hiddenSecs || typeof state.hiddenSecs !== "object") state.hiddenSecs = {}; return state.hiddenSecs; };
+const hidTabs = () => { if (!state.hiddenTabs || typeof state.hiddenTabs !== "object") state.hiddenTabs = {}; return state.hiddenTabs; };
+const isHid = id => !!(state.hiddenItems && state.hiddenItems[id]);
+
+/* ---------- checklist ---------- */
+function idsFor(tab){
+  const list = [];
+  DATA[tab].forEach(sec => {
+    if (state.hiddenSecs && state.hiddenSecs[sec.key]) return;
+    sec.items.forEach((_, i) => { if (!isHid(sec.key + "::" + i)) list.push(sec.key + "::" + i); });
+    (state.custom[sec.key] || []).forEach((_, i) => list.push(sec.key + "::custom::" + i));
+  });
+  return list;
+}
+function updateProgress(){
+  let total = 0, done = 0;
+  if (ui.tab === "mail") state.mails.forEach(m => { const st = mailStats(m); total += st.total; done += st.done; });
+  else if (DATA[ui.tab]) { const ids = idsFor(ui.tab); total = ids.length; done = ids.filter(id => state.checked[id]).length; }
+  else { document.body.classList.remove("all-done"); return; }
+  document.body.classList.toggle("all-done", total > 0 && done === total);
+  $("progressFill").style.width = (total ? Math.round(done/total*100) : 0) + "%";
+  $("progressLabel").textContent = done + " / " + total;
+  progressMsg(done, total);
+}
+function renderChecklist(){
+  const c = $("sections"); c.innerHTML = "";
+  if (!DATA[ui.tab]) return;
+  DATA[ui.tab].forEach(sec => {
+    if (state.hiddenSecs && state.hiddenSecs[sec.key]) return;
+    const custom = state.custom[sec.key] || [];
+    const vis = sec.items.map((_, i) => i).filter(i => !isHid(sec.key + "::" + i));
+    const total = vis.length + custom.length;
+    const done = vis.filter(i => state.checked[sec.key+"::"+i]).length + custom.filter((_,i)=>state.checked[sec.key+"::custom::"+i]).length;
+    const el = document.createElement("div");
+    el.className = "section" + (ui.collapsed[sec.key] ? " collapsed" : "");
+    el.innerHTML = `<div class="section-head" tabindex="0"><div class="section-title"><span class="dot"></span><span class="name">${esc(sec.name)}</span></div><div style="display:flex;align-items:center;gap:6px"><button class="sec-hide" type="button" title="masquer toute cette section pour cette course" aria-label="masquer la section ${esc(sec.name)}">masquer</button><span class="section-count">${done}/${total}</span><span class="chevron"></span></div></div><div class="section-body"></div>`;
+    const head = el.querySelector(".section-head");
+    el.querySelector(".sec-hide").addEventListener("click", e => { e.stopPropagation(); hidSecs()[sec.key] = true; save(); renderChecklist(); });
+    const toggle = () => { ui.collapsed[sec.key] = !ui.collapsed[sec.key]; saveUi(); renderChecklist(); };
+    head.addEventListener("click", toggle);
+    head.addEventListener("keydown", e => { if (e.key==="Enter"||e.key===" ") { e.preventDefault(); toggle(); } });
+    const body = el.querySelector(".section-body");
+    sec.items.forEach((it, i) => { if (!isHid(sec.key+"::"+i)) body.appendChild(makeItem(sec.key+"::"+i, it, false, sec.key, i)); });
+    const nHid = sec.items.length - vis.length;
+    if (nHid) { const r = document.createElement("button"); r.type = "button"; r.className = "restore"; r.textContent = "afficher " + nHid + " point" + (nHid > 1 ? "s" : "") + " retiré" + (nHid > 1 ? "s" : "");
+      r.addEventListener("click", () => { sec.items.forEach((_, i) => delete hidItems()[sec.key + "::" + i]); save(); renderChecklist(); }); body.appendChild(r); }
+    custom.forEach((t, i) => body.appendChild(makeItem(sec.key+"::custom::"+i, t, true, sec.key, i)));
+    const add = document.createElement("div");
+    add.className = "add-row";
+    add.innerHTML = `<input class="field" type="text" id="add-${sec.key}" placeholder="ajouter un point pour cette course…"><button class="btn" type="button">ajouter</button>`;
+    const inp = add.querySelector("input");
+    const doAdd = () => { const v = inp.value.trim(); if (!v) return; (state.custom[sec.key] ||= []).push(v); save(); renderChecklist(); $("add-"+sec.key)?.focus(); };
+    add.querySelector("button").addEventListener("click", doAdd);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") doAdd(); });
+    body.appendChild(add);
+    c.appendChild(el);
+  });
+  const hs = DATA[ui.tab].filter(sec => state.hiddenSecs && state.hiddenSecs[sec.key]);
+  if (hs.length) {
+    const bar = document.createElement("div"); bar.className = "sec-hidden";
+    bar.innerHTML = `<span>section${hs.length > 1 ? "s" : ""} masquée${hs.length > 1 ? "s" : ""} :</span>` + hs.map(sec => `<button type="button" class="sec-chip" data-sk="${esc(sec.key)}" title="réafficher">${esc(sec.name)} <b>+</b></button>`).join("");
+    bar.querySelectorAll("[data-sk]").forEach(b => b.addEventListener("click", () => { delete hidSecs()[b.dataset.sk]; save(); renderChecklist(); }));
+    c.appendChild(bar);
+  }
+  updateProgress();
+}
+function makeItem(id, it, isCustom, secKey, idx){
+  const row = document.createElement("div");
+  row.className = "item" + (state.checked[id] ? " checked" : "");
+  const cbId = "cb-" + id.replace(/[^a-z0-9]/gi, "-");
+  const code = typeof it === "object" && it.code ? `<br><span class="code"><span>${esc(it.code)}</span><button type="button" data-copy="${esc(it.code)}">copier</button></span>` : "";
+  row.innerHTML = `<input type="checkbox" class="cb" id="${cbId}" ${state.checked[id] ? "checked" : ""}><label for="${cbId}">${esc(itemText(it))}${code}</label>`;
+  row.querySelector("input").addEventListener("change", e => { state.checked[id] = e.target.checked; save(); renderChecklist(); });
+  const cp = row.querySelector("[data-copy]");
+  if (cp) cp.addEventListener("click", async e => {
+    e.preventDefault(); e.stopPropagation();
+    try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = "copié"; }
+    catch(_) { const r = document.createRange(); r.selectNodeContents(cp.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r); cp.textContent = "sélectionné"; }
+    setTimeout(() => cp.textContent = "copier", 1500);
+  });
+  if (!isCustom) {
+    const hb = document.createElement("button");
+    hb.className = "remove"; hb.type = "button"; hb.textContent = "✕"; hb.title = "retirer ce point pour cette course"; hb.setAttribute("aria-label", "retirer ce point pour cette course");
+    hb.addEventListener("click", () => { hidItems()[id] = true; delete state.checked[id]; save(); renderChecklist(); });
+    row.appendChild(hb);
+  }
+  if (isCustom) {
+    const rm = document.createElement("button");
+    rm.className = "remove"; rm.type = "button"; rm.textContent = "✕"; rm.setAttribute("aria-label", "supprimer ce point");
+    rm.addEventListener("click", () => {
+      state.custom[secKey].splice(idx, 1);
+      // décale les cases cochées des points ajoutés suivants
+      const n = {}; Object.keys(state.checked).forEach(k => {
+        const m = k.match(new RegExp("^" + secKey + "::custom::(\\d+)$"));
+        if (!m) { n[k] = state.checked[k]; return; }
+        const j = +m[1]; if (j < idx) n[k] = state.checked[k]; else if (j > idx) n[secKey+"::custom::"+(j-1)] = state.checked[k];
+      });
+      state.checked = n; save(); renderChecklist();
+    });
+    row.appendChild(rm);
+  }
+  return row;
+}
+
+/* ---------- ligne de temps ---------- */
+const toMin = t => { const m = /^(\d{1,2})[:.hH](\d{2})/.exec(t || ""); return m ? (+m[1])*60 + (+m[2]) : null; };
+const fmt = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+const TYPE_LBL = { depart:"départ", rang:"rangverkündigung", autre:"autre" };
+const typeClass = t => t === "depart" ? "depart" : t === "rang" ? "rang" : "autre";
+
+function renderTimeline(){
+  const wrap = $("tlWrap");
+  const evs = state.events.map(e => ({...e, m: toMin(e.time)})).filter(e => e.m !== null).sort((a,b)=>a.m-b.m);
+  const deps = evs.filter(e => e.type === "depart"), rangs = evs.filter(e => e.type === "rang");
+  if (evs.length < 2 && !(deps.length && rangs.length)) {
+    wrap.innerHTML = `<div class="tl-empty">dépose l'einsatzdoku ci-dessous : les heures de départ et de rangverkündigung apparaîtront ici, de la première à la dernière.</div>`;
+    $("dayLeft").textContent = "";
+    return;
+  }
+  const start = deps.length ? deps[0].m : evs[0].m;
+  const end = rangs.length ? rangs[rangs.length-1].m : evs[evs.length-1].m;
+  const span = Math.max(1, end - start);
+  const now = new Date(), nm = now.getHours()*60 + now.getMinutes();
+  const pct = m => Math.min(100, Math.max(0, (m - start) / span * 100));
+  const inRange = evs.filter(e => e.m >= start && e.m <= end);
+  let html = `<div class="tl" id="tl"><div class="tl-track"></div><div class="tl-fill" style="width:${pct(nm)}%;${nm<=start?'border-right:none':''}"></div>`;
+  if (nm >= start && nm <= end) html += `<div class="tl-now" style="left:${pct(nm)}%" title="maintenant ${fmt(nm)}"></div>`;
+  inRange.forEach(e => {
+    html += `<button type="button" class="tl-mark ${typeClass(e.type)}" style="left:${pct(e.m)}%" data-tip="${esc(fmt(e.m))}|${esc(e.label || TYPE_LBL[e.type] || "")}" aria-label="${esc(fmt(e.m) + " " + (e.label || TYPE_LBL[e.type]))}"></button>`;
+  });
+  html += `</div><div class="tl-ends"><span>${fmt(start)}</span><span>${fmt(end)}</span></div>`;
+  wrap.innerHTML = html;
+  const tl = $("tl");
+  let tip;
+  const show = btn => {
+    hide(); const [t, l] = btn.dataset.tip.split("|");
+    tip = document.createElement("div"); tip.className = "tip";
+    tip.innerHTML = `<b>${esc(t)}</b>${esc(l)}`;
+    tip.style.left = btn.style.left; tl.appendChild(tip);
+    const r = tip.getBoundingClientRect(), tr = tl.getBoundingClientRect();
+    if (r.left < tr.left - 8) tip.style.transform = "translateX(-12px)";
+    else if (r.right > tr.right + 8) tip.style.transform = "translateX(calc(-100% + 12px))";
+  };
+  const hide = () => { tip?.remove(); tip = null; };
+  tl.querySelectorAll(".tl-mark").forEach(b => {
+    b.addEventListener("mouseenter", () => show(b)); b.addEventListener("focus", () => show(b));
+    b.addEventListener("mouseleave", hide); b.addEventListener("blur", hide);
+    b.addEventListener("click", () => tip ? hide() : show(b));
+  });
+  let left = "";
+  if (nm < start) left = "premier départ dans " + dur(start - nm);
+  else if (nm <= end) { const nx = evs.find(e => e.m > nm); left = (nx ? "prochain : " + (nx.label || TYPE_LBL[nx.type]) + " dans " + dur(nx.m - nm) + " · " : "") + "fin dans " + dur(end - nm); }
+  else left = "journée terminée";
+  $("dayLeft").textContent = left;
+}
+const dur = m => m >= 60 ? Math.floor(m/60) + " h " + String(m%60).padStart(2,"0") : m + " min";
+setInterval(() => { if (ui.tab === "dossards") renderTimeline(); }, 30000);
+
+function renderEvents(){
+  const list = $("evList"); list.innerHTML = "";
+  const sorted = [...state.events].sort((a,b) => (toMin(a.time) ?? 9999) - (toMin(b.time) ?? 9999));
+  sorted.forEach(ev => {
+    const row = document.createElement("div"); row.className = "ev-row";
+    row.innerHTML = `<input class="field" type="time" id="evt-${ev.id}" value="${esc(ev.time)}" aria-label="heure">
+      <select class="field" id="evy-${ev.id}" aria-label="type"><option value="depart">départ</option><option value="rang">rangverkündigung</option><option value="autre">autre</option></select>
+      <input class="field lbl" id="evl-${ev.id}" value="${esc(ev.label)}" placeholder="description" aria-label="description">
+      <button class="remove" type="button" aria-label="supprimer">✕</button>`;
+    row.querySelector("select").value = ev.type;
+    const [t, y, l] = row.querySelectorAll(".field");
+    t.addEventListener("change", () => { ev.time = t.value; save(); renderTimeline(); });
+    y.addEventListener("change", () => { ev.type = y.value; save(); renderTimeline(); });
+    l.addEventListener("input", () => { ev.label = l.value; save(); });
+    l.addEventListener("change", renderTimeline);
+    row.querySelector(".remove").addEventListener("click", () => { state.events = state.events.filter(e => e !== ev); save(); renderEvents(); renderTimeline(); });
+    list.appendChild(row);
+  });
+  if (!sorted.length) list.innerHTML = `<div class="tl-empty">aucune heure pour l'instant.</div>`;
+  $("docName").textContent = state.docName ? "· " + state.docName : "";
+}
+$("evToggle").addEventListener("click", () => { const ed = $("evEditor"); ed.hidden = !ed.hidden; $("evToggle").textContent = ed.hidden ? "modifier les heures" : "masquer les heures"; });
+$("evAdd").addEventListener("click", () => { state.events.push({ id:uid(), time:"", type:"depart", label:"" }); save(); renderEvents(); });
+
+/* ---------- lecture de l'einsatzdoku ---------- */
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("load")); document.head.appendChild(s); }); }
+async function pdfText(file){
+  if (!window.pdfjsLib) {
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js");
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+  }
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  let out = "";
+  for (let p = 1; p <= Math.min(pdf.numPages, 30); p++) {
+    const c = await (await pdf.getPage(p)).getTextContent();
+    let lastY = null;
+    c.items.forEach(it => { const y = it.transform[5]; out += (lastY !== null && Math.abs(y - lastY) > 2 ? "\n" : " ") + it.str; lastY = y; });
+    out += "\n";
+  }
+  return out;
+}
+async function docxText(file){
+  if (!window.mammoth) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+  return (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;
+}
+function regexEvents(text){
+  const out = [];
+  const lines = text.split(/\n+/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const T = /(^|[^\d≈~])([01]?\d|2[0-3])\s?[:.hH]\s?([0-5]\d)(?![.\d])/g;
+  const ONLY = /^(?:ca\.?\s*)?([01]?\d|2[0-3])\s?[:.hH]\s?([0-5]\d)(?:\s*(?:uhr|h))?$/i;
+  const RANG = /rangverk|siegerehrung|proclamation|remise des (prix|classements?)|cérémonie|podium|premiazione/i;
+  const SKIP = /d[ée]part d['’]|abfahrt|trajet|fahrt|prendre |arriv[ée]e sur place|ankunft|installation|aufbau|montage|d[ée]montage|abbau|rangement|fin de mission|retour|r[üu]ckfahrt|repas|pause|essen/i;
+  const OTHER = /nachmeld|inscriptions? tardives?|startnummernausgabe|remise des dossards|livraison des dossards|dossards|briefing|zielschluss|cut.?off|ouverture|öffnung|lancement|fermeture/i;
+  const DEP = /start|d[ée]part|partenza|lauf|course|tours?\b|relais|staffel|walking|km\b/i;
+  let sec = "", prep = false;
+  const deps = new Map(), prog = [];
+  const add = (time, type, label) => out.push({ time, type, label: label.toLowerCase().slice(0, 60) });
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^(pr[ée]paration|vorbereitung|vorarbeiten)$/i.test(l)) { prep = true; continue; }
+    if (/jour de course|renntag|wettkampftag|race day|samedi|dimanche|samstag|sonntag/i.test(l) && l.length < 60) prep = false;
+    if (l.length < 60 && l === l.toUpperCase() && /[A-ZÉÈ]{4}/.test(l)) {
+      sec = /d[ée]part|start/i.test(l) ? "dep" : /programme|programm|ablauf|horaire|zeitplan/i.test(l) ? "prog" : "";
+      prep = false; continue;
+    }
+    if (prep) continue;
+    const m = l.match(ONLY);
+    if (m) {
+      if (/[.]/.test(l) && !/\d[hH:]/.test(l) && sec !== "dep") continue; // 12.11 = date
+      const time = m[1].padStart(2, "0") + ":" + m[2];
+      let j = i + 1; while (j < lines.length && /^[≈~]/.test(lines[j])) j++;
+      const lab = lines[j] && !ONLY.test(lines[j]) ? lines[j] : "";
+      if (sec === "dep") {
+        if (!deps.has(time)) deps.set(time, []);
+        if (lab && !deps.get(time).includes(lab)) deps.get(time).push(lab);
+        continue;
+      }
+      if (!lab || SKIP.test(lab)) continue;
+      if (RANG.test(lab)) add(time, "rang", lab);
+      else if (OTHER.test(lab)) add(time, "autre", lab);
+      else if (sec === "prog") prog.push({ time, lab });
+      continue;
+    }
+    const times = [...l.matchAll(T)];
+    if (!times.length || SKIP.test(l)) continue;
+    let type = RANG.test(l) ? "rang" : /start|d[ée]part|partenza/i.test(l) ? "depart" : OTHER.test(l) ? "autre" : null;
+    if (!type) continue;
+    times.forEach(t => add(t[2].padStart(2, "0") + ":" + t[3], type, l));
+  }
+  const pd = new Map();
+  prog.forEach(p => { if (deps.has(p.time) || DEP.test(p.lab)) { if (!pd.has(p.time)) pd.set(p.time, []); pd.get(p.time).push(p.lab.replace(/^\d+\s*tours?\s*:\s*/i, "")); } });
+  deps.forEach((labs, t) => { if (!pd.has(t)) pd.set(t, labs); });
+  if (pd.size) {
+    const keep = out.filter(e => e.type !== "depart" || !pd.has(e.time));
+    pd.forEach((labs, t) => keep.push({ time: t, type: "depart", label: ("départ " + labs.join(" · ")).toLowerCase().slice(0, 60) }));
+    out.length = 0; out.push(...keep);
+  }
+  return out.sort((a, b) => a.time.localeCompare(b.time));
+}
+const PROMPT = `tu lis l'einsatzdoku (document d'engagement) d'une course à pied / vélo chronométrée par datasport. extrais les heures importantes de la journée de course.
+réponds uniquement avec un objet JSON : {"events":[{"time":"HH:MM","type":"depart"|"rang"|"autre","label":"texte court en minuscules"}]}
+- "depart" : chaque départ de course ou de catégorie (start, départ).
+- "rang" : chaque rangverkündigung / siegerehrung / remise des prix.
+- "autre" : 3 à 6 autres moments clés au maximum (ouverture remise des dossards, fin de la nachmeldung, zielschluss, briefing…).
+- label : max 40 caractères, en minuscules, ex. "départ 10 km", "rangverkündigung kids".
+- ignore les heures de montage/démontage et de trajet. si une heure apparaît plusieurs fois pour la même chose, ne la mets qu'une fois.
+voici le texte du document :
+"""
+`;
+async function handleDoc(file){
+  if (!file) return;
+  const st = $("docStatus"); st.className = "status"; st.textContent = "lecture du document…";
+  try {
+    const sample = window.claude && window.claude.use ? await window.claude.use("sample").catch(() => null) : null;
+    const isImg = /^image\//.test(file.type);
+    let text = "";
+    if (!isImg) {
+      if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") text = await pdfText(file);
+      else if (/\.docx$/i.test(file.name)) text = await docxText(file);
+      else text = await file.text();
+    }
+    let events = null;
+    if (sample) {
+      st.textContent = "claude cherche les heures importantes… (quelques secondes)";
+      try {
+        const opts = { modelTier: "default" };
+        if (isImg) {
+          const lim = await sample.limits().catch(() => null);
+          if (!lim?.images) throw { code: "images_unavailable" };
+          opts.images = file;
+        }
+        const res = await sample.json(PROMPT + (isImg ? "(le document est l'image jointe)" : text.slice(0, 60000)) + '\n"""', opts);
+        if (res && Array.isArray(res.events)) events = res.events;
+      } catch(e){
+        if (isImg) throw new Error(e?.code === "not_granted" ? "autorisation refusée : la lecture d'une photo a besoin de claude." : "impossible de lire la photo ici. essaie avec le pdf.");
+        console.warn("sample", e);
+      }
+    }
+    if (!events || !events.length) {
+      if (isImg) throw new Error("la lecture d'une photo a besoin de claude, indisponible ici. essaie avec le pdf.");
+      events = regexEvents(text);
+    }
+    const seen = new Set();
+    const clean = events.map(e => ({ id: uid(), time: (toMin(e.time) !== null ? fmt(toMin(e.time)) : ""), type: ["depart","rang","autre"].includes(e.type) ? e.type : "autre", label: String(e.label || "").toLowerCase().slice(0, 60) }))
+      .filter(e => e.time && !seen.has(e.time + e.type) && seen.add(e.time + e.type));
+    if (!clean.length) throw new Error("aucune heure trouvée. ajoute-les à la main avec « modifier les heures ».");
+    state.events = clean; state.docName = file.name; save();
+    renderEvents(); renderTimeline();
+    const nd = clean.filter(e=>e.type==="depart").length, nr = clean.filter(e=>e.type==="rang").length;
+    st.textContent = `${clean.length} heures trouvées (${nd} départ${nd>1?"s":""}, ${nr} rangverkündigung${nr>1?"s":""}). vérifie-les dans « modifier les heures ».`;
+  } catch(e){
+    st.className = "status err"; st.textContent = e?.message || "le document n'a pas pu être lu. ajoute les heures à la main.";
+  }
+}
+$("docInput").addEventListener("change", e => { handleDoc(e.target.files[0]); e.target.value = ""; });
+const drop = $("drop");
+["dragenter","dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => handleDoc(e.dataTransfer.files[0]));
+
+/* ---------- liste d'attente ---------- */
+function renderWaitlist(){
+  const open = state.waitlist.filter(w => !w.done).length;
+  const b = $("wlBadge"); b.hidden = !open; b.textContent = open;
+  $("wlCount").textContent = state.waitlist.length ? `${open} ouvert${open>1?"s":""} · ${state.waitlist.length - open} vu${state.waitlist.length-open>1?"s":""}` : "";
+  if (ui.tab !== "dossards") return;
+  const c = $("cards"); c.innerHTML = "";
+  if (!state.waitlist.length) { c.innerHTML = `<div class="wl-empty">aucun dossard en attente. clique sur « ajouter un dossard » quand quelqu'un passe au bus.</div>`; return; }
+  const list = [...state.waitlist.filter(w => !w.done), ...state.waitlist.filter(w => w.done)];
+  list.forEach(w => {
+    const card = document.createElement("div"); card.className = "card" + (w.done ? " done" : "");
+    const time = w.createdAt ? new Date(w.createdAt).toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }) : "";
+    card.innerHTML = `<div class="bib-col"><div class="bib"><span class="pin-b l"></span><span class="pin-b r"></span>${esc(w.bib)}</div><div class="bib-name ${w.name ? "" : "empty"}">${esc(w.name || "—")}</div></div>
+      <div class="card-body"><textarea id="note-${w.id}" placeholder="note…" aria-label="note pour le dossard ${esc(w.bib)}">${esc(w.note)}</textarea>
+      <div class="card-foot"><span class="card-time">${time ? "ajouté à " + time : ""}</span><span style="display:flex;gap:6px;align-items:center"><button class="remove" type="button" aria-label="supprimer">✕</button><button class="vu" type="button">${w.done ? "✓ vu" : "vu"}</button></span></div></div>`;
+    card.querySelector("textarea").addEventListener("input", e => { w.note = e.target.value; save(); });
+    card.querySelector(".vu").addEventListener("click", e => {
+      e.preventDefault();
+      const item = state.waitlist.find(x => x.id === w.id); if (!item) return;
+      item.done = !item.done; save(); renderWaitlist();
+    });
+    card.querySelector(".remove").addEventListener("click", () => { state.waitlist = state.waitlist.filter(x => x !== w); save(); renderWaitlist(); });
+    c.appendChild(card);
+  });
+}
+$("addBib").addEventListener("click", () => { $("newForm").hidden = false; $("addBib").hidden = true; $("nfBib").focus(); });
+$("nfCancel").addEventListener("click", closeForm);
+function closeForm(){ ["nfBib","nfName","nfNote"].forEach(id => $(id).value = ""); $("nfErr").textContent = ""; $("newForm").hidden = true; $("addBib").hidden = false; }
+/* pas de <form> : la page tourne dans un cadre qui bloque l'envoi de formulaires, donc clic + entrée gérés à la main */
+function addBibEntry(){
+  const bib = $("nfBib").value.trim();
+  if (!bib) { $("nfErr").textContent = "entre au moins le numéro de dossard."; $("nfBib").focus(); return; }
+  state.waitlist.push({ id:uid(), bib, name:$("nfName").value.trim(), note:$("nfNote").value.trim(), done:false, createdAt:Date.now() });
+  save(); closeForm(); renderWaitlist();
+}
+$("nfAdd").addEventListener("click", addBibEntry);
+["nfBib","nfName"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addBibEntry(); } }));
+$("nfBib").addEventListener("input", () => { $("nfErr").textContent = ""; });
+
+/* ---------- contrôle zieleinlauf (port de l'outil « ziel einlauf kontrolle ») ---------- */
+const ZK = { fileName:null, raw:null, sheet:null, sections:[], cfg:{}, topN:"10", checked:false,
+  results:null, corrections:null, allRanks:null, outliers:null, done:{}, copied:null, error:null };
+const ZK_WAVE = 300*10, ZK_OUTLIER = 10*60*10;
+
+function zkParseTime(str){
+  if (str === null || str === undefined || str === "") return null;
+  const s = String(str).trim(); const [main, dec = "0"] = s.split(",");
+  const segs = main.split(":").map(x => parseInt(x, 10)); let t = 0;
+  if (segs.length === 3) t = segs[0]*3600 + segs[1]*60 + segs[2];
+  else if (segs.length === 2) t = segs[0]*60 + segs[1];
+  else t = segs[0] || 0;
+  return t*10 + (parseInt((dec + "0")[0], 10) || 0);
+}
+const zp = n => String(n).padStart(2, "0");
+function zkClock(ds){ const d = ((ds%10)+10)%10, s = Math.floor(ds/10); return `${zp(Math.floor(s/3600))}:${zp(Math.floor(s/60)%60)}:${zp(s%60)},${d}`; }
+function zkDur(ds){ const d = ((ds%10)+10)%10, s = Math.floor(ds/10), h = Math.floor(s/3600), m = Math.floor(s/60)%60;
+  return h > 0 ? `${h}:${zp(m)}:${zp(s%60)},${d}` : `${m}:${zp(s%60)},${d}`; }
+function zkSpreadFmt(ds){ const s = Math.round(ds/10), m = Math.floor(s/60); return m === 0 ? `${s%60}s` : `${m}m ${zp(s%60)}s`; }
+
+function zkParseSections(rows){
+  const sections = []; let cur = null;
+  for (let idx = 1; idx < rows.length; idx++){
+    const row = rows[idx] || [], excelRow = idx + 1;
+    const [pos, , mw, ak, startnr, name, startzeit, zielzeit] = row;
+    const empty = v => v === null || v === undefined || v === "";
+    if (empty(mw) && typeof pos === "string" && pos.trim() !== ""){ cur = { name: pos.trim(), participants: [], headerExcelRow: excelRow }; sections.push(cur); continue; }
+    if (!cur || empty(mw) || pos === null || pos === undefined) continue;
+    const sD = zkParseTime(startzeit), zD = zkParseTime(zielzeit);
+    if (sD === null || zD === null) continue;
+    cur.participants.push({ excelRow, position:Number(pos), mw:Number(mw), ak: ak == null ? null : Number(ak), startnr, name,
+      startzeitStr:String(startzeit), zielzeitStr:String(zielzeit), startDsec:sD, zielDsec:zD, nettoDsec:zD - sD });
+  }
+  return sections;
+}
+function zkSpread(parts, topN){
+  const rel = parts.filter(p => p.position <= topN), pool = rel.length >= 2 ? rel : parts;
+  const st = pool.map(p => p.startDsec);
+  return st.length ? Math.max(...st) - Math.min(...st) : 0;
+}
+function zkOutliers(){
+  const out = [];
+  ZK.sections.forEach(sec => {
+    if (!ZK.cfg[sec.name]) return;
+    sec.participants.forEach(p => {
+      let near = Infinity;
+      sec.participants.forEach(q => { if (q.excelRow !== p.excelRow) near = Math.min(near, Math.abs(q.startDsec - p.startDsec)); });
+      if (near > ZK_OUTLIER) out.push({ section:sec.name, excelRow:p.excelRow, name:p.name, startnr:p.startnr, startzeitStr:p.startzeitStr, nearestDiffMin:Math.round(near/600) });
+    });
+  });
+  return out.sort((a,b) => a.excelRow - b.excelRow);
+}
+function zkCompute(topN){
+  const adj = [], corr = [], ranks = [];
+  ZK.sections.forEach(sec => {
+    if (!ZK.cfg[sec.name]) return;
+    const parts = sec.participants, exp = {};
+    parts.filter(p => p.position <= topN).forEach(p => exp[p.excelRow] = p.position);
+    parts.filter(p => p.position > topN).sort((a,b) => a.nettoDsec !== b.nettoDsec ? a.nettoDsec - b.nettoDsec : a.zielDsec - b.zielDsec)
+      .forEach((p,i) => exp[p.excelRow] = topN + 1 + i);
+    const order = [...parts].sort((a,b) => exp[a.excelRow] - exp[b.excelRow]);
+    let prevNet = null, prev = null, chain = true;
+    order.forEach(p => {
+      const e = exp[p.excelRow], within = e <= topN;
+      let eff, needs = false;
+      if (prevNet === null || p.nettoDsec > prevNet) eff = p.nettoDsec; else { eff = prevNet + 1; needs = true; }
+      const relevant = within || (needs && chain);
+      if (relevant){
+        ranks.push({ excelRow:p.excelRow, correctMW:e });
+        if (needs) adj.push({ section:sec.name, excelRow:p.excelRow, name:p.name, startnr:p.startnr, currentMW:p.mw, correctMW:e,
+          originalStart:p.startzeitStr, adjustedStart:zkClock(p.zielDsec - eff), adjustedNetto:zkDur(eff) });
+        else if (e !== p.mw) corr.push({ section:sec.name, excelRow:p.excelRow, name:p.name, startnr:p.startnr, currentMW:p.mw, correctMW:e });
+      }
+      chain = relevant; prevNet = eff; prev = p;
+    });
+  });
+  return { adj: adj.sort((a,b)=>a.excelRow-b.excelRow), corr: corr.sort((a,b)=>a.excelRow-b.excelRow), ranks };
+}
+
+async function zkEnsureXLSX(){ if (!window.XLSX) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"); }
+async function zkHandleFile(file){
+  if (!file) return;
+  Object.assign(ZK, { error:null, results:null, corrections:null, allRanks:null, outliers:null, checked:false, done:{} });
+  try {
+    await zkEnsureXLSX();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const wb = XLSX.read(data, { type:"array" }), sheet = wb.SheetNames[0];
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header:1, raw:true, defval:null });
+    const parsed = zkParseSections(rows);
+    if (!parsed.length){ ZK.error = "aucune section reconnue. attendu : titre de catégorie en colonne A et lignes de données avec la platzierung MW en colonne C."; renderZK(); return; }
+    ZK.cfg = {}; parsed.forEach(s => ZK.cfg[s.name] = true);
+    Object.assign(ZK, { raw:data, sheet, fileName:file.name, sections:parsed });
+  } catch(e){ ZK.error = "le fichier n'a pas pu être lu : " + (e.message || "erreur"); }
+  renderZK();
+}
+function zkReset(){ Object.assign(ZK, { fileName:null, raw:null, sheet:null, sections:[], cfg:{}, checked:false, results:null, corrections:null, allRanks:null, outliers:null, done:{}, error:null }); renderZK(); }
+
+function zkFilteredWb(){
+  const wb = XLSX.read(ZK.raw, { type:"array" });
+  const full = XLSX.utils.sheet_to_json(wb.Sheets[ZK.sheet], { header:1, raw:true, defval:null });
+  const keep = new Set([1]);
+  ZK.sections.forEach(s => { if (!ZK.cfg[s.name]) return; keep.add(s.headerExcelRow); s.participants.forEach(p => keep.add(p.excelRow)); });
+  const rows = [], map = {};
+  full.forEach((r,i) => { if (keep.has(i+1)){ rows.push(r); map[i+1] = rows.length; } });
+  const ws = XLSX.utils.aoa_to_sheet(rows); wb.Sheets[ZK.sheet] = ws;
+  return { wb, ws, map };
+}
+const zkBase = () => (ZK.fileName || "Kontrolle_Liste").replace(/\.xlsx$/i, "");
+function zkDownloadCols(){
+  const { wb, ws, map } = zkFilteredWb(), put = (v, a) => XLSX.utils.sheet_add_aoa(ws, [[v]], { origin:a });
+  if (ZK.results?.length){ put("Anpassung Startzeit", "J1"); ZK.results.forEach(r => map[r.excelRow] && put(r.adjustedStart, "J" + map[r.excelRow])); }
+  if (ZK.corrections?.length){ put("Platzierung MW (nach Neuberechnung)", "K1"); ZK.corrections.forEach(r => map[r.excelRow] && put(r.correctMW, "K" + map[r.excelRow])); }
+  const rg = XLSX.utils.decode_range(ws["!ref"]); if (rg.e.c < 10){ rg.e.c = 10; ws["!ref"] = XLSX.utils.encode_range(rg); }
+  XLSX.writeFile(wb, zkBase() + "_Anpassung.xlsx");
+}
+function zkDownloadCorrected(){
+  if (!ZK.allRanks) return;
+  const { wb, ws, map } = zkFilteredWb(), put = (v, a) => XLSX.utils.sheet_add_aoa(ws, [[v]], { origin:a });
+  ZK.allRanks.forEach(r => map[r.excelRow] && r.correctMW !== undefined && put(r.correctMW, "C" + map[r.excelRow]));
+  (ZK.results || []).forEach(r => { const n = map[r.excelRow]; if (n){ put(r.adjustedStart, "G" + n); put(r.adjustedNetto, "I" + n); } });
+  XLSX.writeFile(wb, zkBase() + "_Rangliste_korrigiert.xlsx");
+}
+async function zkCopy(row, value){
+  const ok = () => { ZK.copied = row; renderZK(); setTimeout(() => { if (ZK.copied === row){ ZK.copied = null; renderZK(); } }, 1500); };
+  try { await navigator.clipboard.writeText(value); ok(); }
+  catch(_){
+    try { const ta = document.createElement("textarea"); ta.value = value; ta.style.position = "fixed"; ta.style.top = "-1000px"; document.body.appendChild(ta); ta.select();
+      const r = document.execCommand("copy"); ta.remove(); if (r) ok(); else { ZK.copied = row + "-failed"; renderZK(); } }
+    catch(e){ ZK.copied = row + "-failed"; renderZK(); }
+  }
+}
+
+function renderZK(){
+  const v = $("zkView"); if (!v || v.hidden) return;
+  const n = parseInt(ZK.topN, 10), valid = Number.isInteger(n) && n >= 1, eff = valid ? n : 15;
+  let h = `<p class="zk-intro">charger la kontrollliste excel, contrôler la platzierung MW et calculer automatiquement l'anpassung startzeit.</p>
+    <div class="zk-top"><span class="zk-pill ${valid ? "" : "bad"}"><b>TOP</b><input id="zkTopN" inputmode="numeric" value="${esc(ZK.topN)}" aria-label="anzahl platzierung"></span>
+    <span class="zk-hint ${valid ? "" : "bad"}">${valid ? `le top ${n} est contrôlé selon l'ordre d'arrivée.` : "entrer un nombre entier ≥ 1."}</span></div>`;
+  if (!ZK.fileName){
+    h += `<label class="zk-drop" id="zkDrop" for="zkInput">glisser le fichier excel ici ou cliquer
+      <small>.xlsx · colonnes comme la kontroll-liste (position, status, platzierung MW, platzierung AK, startnr, name, startzeit, zielzeit, laufzeit)</small></label>
+      <input type="file" id="zkInput" accept=".xlsx" hidden>`;
+  }
+  if (ZK.error) h += `<div class="zk-err">${esc(ZK.error)}</div>`;
+  if (ZK.fileName){
+    const all = ZK.sections.every(s => ZK.cfg[s.name]);
+    h += `<div class="zk-file"><span>${esc(ZK.fileName)}</span><button class="btn ghost" type="button" id="zkOther">autre fichier</button></div>
+      <div class="zk-h">compétitions reconnues</div>
+      <label class="zk-all"><input type="checkbox" class="cb" id="zkAll" ${all ? "checked" : ""}>${all ? "tout désélectionner" : "tout sélectionner"}</label>`;
+    ZK.sections.forEach((s, i) => {
+      const on = !!ZK.cfg[s.name];
+      h += `<div class="zk-sec ${on ? "" : "off"}"><label><input type="checkbox" class="cb" data-zksec="${i}" ${on ? "checked" : ""}>
+        <span><span style="font-size:13.5px">${esc(s.name)}</span><br><span class="meta">${s.participants.length} participant·es · startfenster (top${eff}) ${zkSpreadFmt(zkSpread(s.participants, eff))}</span></span></label>
+        <span class="meta">top${eff} selon l'arrivée</span></div>`;
+    });
+    h += `<button class="btn zk-run" type="button" id="zkRun" ${valid ? "" : "disabled"}>contrôler</button>`;
+
+    if (ZK.checked){
+      h += `<div style="margin-top:22px">`;
+      const o = ZK.outliers || [];
+      if (o.length){
+        h += `<div class="zk-h">${o.length} startzeit suspecte${o.length > 1 ? "s" : ""}</div>
+          <p class="zk-desc">ces heures de départ sont à plus de 10 minutes de toutes les autres de la même section — peut-être une faute de frappe.</p><div class="zk-list warn">`;
+        o.forEach(r => h += `<div class="zk-row"><div><span class="bibn">${esc(r.startnr)}</span><b>${esc(r.name)}</b><span class="where">· ${esc(r.section)} · ligne ${r.excelRow}</span></div>
+          <div class="val"><span style="color:var(--rose-deep);font-weight:700">${esc(r.startzeitStr)}</span><br><span style="font-size:10.5px;color:var(--ink-soft)">≥ ${r.nearestDiffMin} min isolée</span></div></div>`);
+        h += `</div>`;
+      }
+      const R = ZK.results || [], C = ZK.corrections || [];
+      if (!R.length && !C.length){
+        h += `<div class="zk-ok">aucun écart trouvé — la platzierung MW est correcte dans toutes les sections contrôlées.</div>`;
+      } else {
+        if (R.length){
+          h += `<div class="zk-h">${R.length} anpassung${R.length > 1 ? "en" : ""} startzeit nécessaire${R.length > 1 ? "s" : ""}</div>
+            <p class="zk-desc">le temps net de ces personnes contredit l'ordre d'arrivée — ici seulement, une vraie correction de la startzeit est nécessaire. calcul en chaîne : une fois appliquées, aucune nouvelle collision.</p>`;
+          R.forEach(r => {
+            const d = !!ZK.done[r.excelRow], cp = ZK.copied === r.excelRow, fail = ZK.copied === r.excelRow + "-failed";
+            h += `<div class="zk-card ${d ? "done" : ""}">${d ? `<div class="zk-stamp" aria-hidden="true">COMPLETED</div>` : ""}<div class="zk-inner">
+              <div class="zk-card-top"><span>${esc(r.section)}</span><button class="zk-done" type="button" data-zkdone="${r.excelRow}" aria-pressed="${d}">
+                <input type="checkbox" class="cb" tabindex="-1" ${d ? "checked" : ""} style="pointer-events:none">${d ? "fait" : "fait ?"}</button></div>
+              <div class="zk-name"><span><span class="bibn">${esc(r.startnr)}</span> ${esc(r.name)}</span><span class="ln">ligne ${r.excelRow}</span></div>
+              <div class="zk-mw">platz MW <b>${r.currentMW}</b> → correct <b>${r.correctMW}</b></div>
+              <div class="zk-times"><div><small>départ original</small>${esc(r.originalStart)}</div><div style="color:var(--ink-soft)">→</div>
+                <div><small>anpassung startzeit</small><button class="zk-copy" type="button" data-zkcopy="${r.excelRow}" data-v="${esc(r.adjustedStart)}" ${d ? "disabled" : ""}>${esc(r.adjustedStart)}
+                <span style="${cp ? "color:var(--ok)" : fail ? "color:var(--rose-deep)" : ""}">${d ? "verrouillé" : cp ? "✓ copié" : fail ? "sélectionner à la main" : "copier"}</span></button></div></div>
+            </div></div>`;
+          });
+        }
+        if (C.length){
+          h += `<div class="zk-h">${C.length} se corrige${C.length > 1 ? "nt" : ""} automatiquement</div>
+            <p class="zk-desc">le temps net de ces personnes est déjà dans le bon ordre — pas de changement de startzeit. une fois les anpassungen ci-dessus saisies et la rangliste recalculée, leur platzierung MW se met d'elle-même à la bonne place. aucune action, seulement pour contrôle après le recalcul.</p><div class="zk-list">`;
+          C.forEach(r => h += `<div class="zk-row"><div><span class="bibn">${esc(r.startnr)}</span><b>${esc(r.name)}</b><span class="where">· ${esc(r.section)} · ligne ${r.excelRow}</span></div>
+            <div class="val"><span style="color:var(--rose-deep)">${r.currentMW}</span> <span style="color:var(--ink-soft)">→</span> <b style="color:var(--violet-deep)">${r.correctMW}</b></div></div>`);
+          h += `</div>`;
+        }
+        h += `<div class="zk-dl"><button class="btn ghost" type="button" id="zkDl1">excel avec colonnes « anpassung startzeit » + « platzierung MW (nach neuberechnung) »</button>
+          <button class="btn" type="button" id="zkDl2" ${ZK.allRanks ? "" : "disabled"}>rangliste corrigée</button></div>
+          <p class="zk-note">l'export reprend le fichier original + les nouvelles colonnes. la colonne « platzierung MW (nach neuberechnung) » sert seulement au contrôle après recalcul, pas à la saisie manuelle. la « rangliste corrigée » écrit la platzierung MW directement en colonne C (sections contrôlées) et adapte startzeit et laufzeit en colonnes G et I pour les cas nécessaires. la mise en forme couleur de l'original n'est pas garantie.</p>`;
+      }
+      h += `</div>`;
+    }
+  }
+  const focusTop = document.activeElement && document.activeElement.id === "zkTopN";
+  const caret = focusTop ? document.activeElement.selectionStart : null;
+  v.innerHTML = h;
+
+  const top = $("zkTopN");
+  top.addEventListener("input", e => { ZK.topN = e.target.value.replace(/[^0-9]/g, "").slice(0, 3); ZK.checked = false; renderZK(); });
+  if (focusTop){ top.focus(); try { top.setSelectionRange(caret, caret); } catch(_){} }
+  const inp = $("zkInput"); if (inp) inp.addEventListener("change", e => { zkHandleFile(e.target.files[0]); e.target.value = ""; });
+  const dz = $("zkDrop");
+  if (dz){
+    ["dragenter","dragover"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add("over"); }));
+    ["dragleave","drop"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove("over"); }));
+    dz.addEventListener("drop", e => zkHandleFile(e.dataTransfer.files[0]));
+  }
+  $("zkOther")?.addEventListener("click", zkReset);
+  $("zkAll")?.addEventListener("change", e => { ZK.sections.forEach(s => ZK.cfg[s.name] = e.target.checked); ZK.checked = false; renderZK(); });
+  v.querySelectorAll("[data-zksec]").forEach(c => c.addEventListener("change", () => { const s = ZK.sections[+c.dataset.zksec]; ZK.cfg[s.name] = c.checked; ZK.checked = false; renderZK(); }));
+  $("zkRun")?.addEventListener("click", () => {
+    const N = parseInt(ZK.topN, 10); if (!(N >= 1)) return;
+    const r = zkCompute(N); Object.assign(ZK, { results:r.adj, corrections:r.corr, allRanks:r.ranks, outliers:zkOutliers(), checked:true }); renderZK();
+  });
+  v.querySelectorAll("[data-zkdone]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.zkdone; ZK.done[k] = !ZK.done[k]; renderZK(); }));
+  v.querySelectorAll("[data-zkcopy]").forEach(b => b.addEventListener("click", () => zkCopy(+b.dataset.zkcopy, b.dataset.v)));
+  $("zkDl1")?.addEventListener("click", zkDownloadCols);
+  $("zkDl2")?.addEventListener("click", zkDownloadCorrected);
+}
+
+/* ---------- onglet mail ---------- */
+const MAIL_ITEMS = [
+  "benutzerdefinierte felder correctement configurés",
+  "datum",
+  "ort",
+  "betreff",
+  "verlinkung (liens vérifiés et fonctionnels)",
+  "teilnehmerliste à jour (année actuelle ?)"
+];
+function ensureMails(){
+  if (!Array.isArray(state.mails)) state.mails = [];
+  if (!state.mails.some(m => m.id === "welcome")) state.mails.unshift(empty().mails[0]);
+}
+function mailStats(m){
+  const total = MAIL_ITEMS.length + m.custom.length;
+  const done = MAIL_ITEMS.filter((_, i) => m.checked[i]).length + m.custom.filter(c => c.done).length;
+  return { total, done };
+}
+function daysLeft(date){
+  if (!date) return null;
+  const [y, mo, d] = date.split("-").map(Number);
+  const t = new Date(); t.setHours(0,0,0,0);
+  const diff = Math.round((new Date(y, mo-1, d) - t) / 86400000);
+  if (diff === 0) return { txt:"aujourd'hui" };
+  if (diff === 1) return { txt:"demain" };
+  if (diff > 1) return { txt:"dans " + diff + " jours" };
+  return { txt:"il y a " + (-diff) + " jour" + (diff < -1 ? "s" : ""), late:true };
+}
+function mailRow(m, label, checked, onToggle, onRemove, cbId){
+  const row = document.createElement("div");
+  row.className = "item" + (checked ? " checked" : "");
+  row.innerHTML = `<input type="checkbox" class="cb" id="${cbId}" ${checked ? "checked" : ""}><label for="${cbId}">${esc(label)}</label>`;
+  row.querySelector("input").addEventListener("change", e => { onToggle(e.target.checked); save(); renderMails(); });
+  if (onRemove) {
+    const rm = document.createElement("button");
+    rm.className = "remove"; rm.type = "button"; rm.textContent = "✕"; rm.setAttribute("aria-label", "supprimer ce point");
+    rm.addEventListener("click", () => { onRemove(); save(); renderMails(); });
+    row.appendChild(rm);
+  }
+  return row;
+}
+let mailDeleting = null;
+function renderMails(){
+  ensureMails();
+  const v = $("mailView");
+  if (v.hidden) return;
+  v.innerHTML = "";
+  state.mails.forEach(m => {
+    const st = mailStats(m), collapsed = !!ui.collapsed["mail:" + m.id], isWelcome = m.id === "welcome";
+    const card = document.createElement("div");
+    card.className = "mail-card" + (st.total && st.done === st.total ? " done" : "") + (collapsed ? " collapsed" : "") + (m.sent ? " sent" : "");
+    card.innerHTML = `<div class="mail-head"><span class="dot"></span>
+        <input class="mail-name" value="${esc(m.name)}" aria-label="nom du mail" ${isWelcome ? "readonly" : ""} placeholder="nom du mail…">
+        <button class="mail-send" type="button" aria-pressed="${m.sent ? "true" : "false"}" title="${m.sent ? "envoyé · cliquer pour annuler" : "marquer comme envoyé"}" aria-label="${m.sent ? "envoyé, cliquer pour annuler" : "marquer comme envoyé"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M21.5 2.5 2.5 10l7 3 3 7z"/><path d="M21.5 2.5 9.5 13"/></svg></button>
+        <button class="mail-toggle" type="button" aria-label="replier / déplier">${st.done}/${st.total}<span class="chevron"></span></button></div>
+      <div class="mail-meta"><label for="md-${m.id}">envoi prévu le</label><input type="date" class="field mail-date" id="md-${m.id}" value="${esc(m.date)}"><span class="mail-left"></span></div>
+      <div class="mail-body"></div>`;
+    const name = card.querySelector(".mail-name");
+    if (!isWelcome) name.addEventListener("input", e => { m.name = e.target.value; save(); });
+    card.querySelector(".mail-send").addEventListener("click", () => { m.sent = m.sent ? null : Date.now(); save(); renderMails(); });
+    if (m.sent) {
+      const at = new Date(m.sent), tag = document.createElement("span");
+      tag.className = "mail-sent-at";
+      tag.textContent = "envoyé le " + at.toLocaleDateString("fr-CH", { day:"2-digit", month:"2-digit" }) + " à " + at.toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" });
+      card.querySelector(".mail-meta").appendChild(tag);
+    }
+    card.querySelector(".mail-toggle").addEventListener("click", () => { ui.collapsed["mail:" + m.id] = !collapsed; saveUi(); renderMails(); });
+    const left = card.querySelector(".mail-left"), dl = daysLeft(m.date);
+    if (dl) { left.textContent = dl.txt; if (dl.late) left.classList.add("late"); }
+    card.querySelector(".mail-date").addEventListener("change", e => { m.date = e.target.value; save(); renderMails(); });
+    /* bouton supprimer dans l'en-tête : visible même quand l'encadré est replié */
+    const head = card.querySelector(".mail-head"), tog = card.querySelector(".mail-toggle");
+    const sure = mailDeleting === m.id;
+    const del = document.createElement("button");
+    del.className = "mail-x" + (sure ? " sure" : ""); del.type = "button";
+    del.textContent = sure ? (isWelcome ? "oui, vider" : "oui, supprimer") : (isWelcome ? "vider" : "supprimer");
+    del.title = isWelcome ? "remettre le welcome mail à zéro (cases, points ajoutés, date, envoi)" : "supprimer ce mail";
+    del.addEventListener("click", () => {
+      if (mailDeleting !== m.id) { mailDeleting = m.id; renderMails(); return; }
+      mailDeleting = null;
+      if (isWelcome) Object.assign(m, { date:"", checked:{}, custom:[], sent:null });
+      else state.mails = state.mails.filter(x => x.id !== m.id);
+      save(); renderMails();
+    });
+    head.insertBefore(del, tog);
+    if (sure) {
+      const no = document.createElement("button");
+      no.className = "mail-x-no"; no.type = "button"; no.textContent = "annuler";
+      no.addEventListener("click", () => { mailDeleting = null; renderMails(); });
+      head.insertBefore(no, tog);
+    }
+    const body = card.querySelector(".mail-body");
+    MAIL_ITEMS.forEach((t, i) => body.appendChild(mailRow(m, t, !!m.checked[i], val => { m.checked[i] = val; }, null, `mc-${m.id}-${i}`)));
+    m.custom.forEach((c, i) => body.appendChild(mailRow(m, c.t, !!c.done, val => { c.done = val; }, () => { m.custom.splice(i, 1); }, `mc-${m.id}-c${i}`)));
+    const add = document.createElement("div");
+    add.className = "add-row";
+    add.innerHTML = `<input class="field" type="text" id="ma-${m.id}" placeholder="ajouter un point pour ce mail…"><button class="btn" type="button">ajouter</button>`;
+    const inp = add.querySelector("input");
+    const doAdd = () => { const val = inp.value.trim(); if (!val) return; m.custom.push({ t:val, done:false }); save(); renderMails(); $("ma-" + m.id)?.focus(); };
+    add.querySelector("button").addEventListener("click", doAdd);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") doAdd(); });
+    body.appendChild(add);
+    v.appendChild(card);
+  });
+  const nb = document.createElement("button");
+  nb.className = "add-bib"; nb.type = "button";
+  nb.innerHTML = `<span class="plus">+</span> nouveau mail`;
+  nb.addEventListener("click", () => {
+    const m = { id:uid(), name:"mail " + (state.mails.length + 1), date:"", checked:{}, custom:[] };
+    state.mails.push(m); save(); renderMails();
+    const el = document.querySelector(`#mailView .mail-card:last-of-type .mail-name`);
+    if (el) { el.scrollIntoView({ behavior:"smooth", block:"center" }); el.focus(); el.select(); }
+  });
+  v.appendChild(nb);
+  updateProgress();
+}
+
+/* ---------- onglet stats no show (historique gardé entre les courses) ---------- */
+const NS_KEY = "abschluss-arbeiten:noshow";
+let ns = { updatedAt:0, entries:[] }, nsRemote = null, nsClearing = false;
+try { const r = localStorage.getItem(NS_KEY); if (r) ns = Object.assign(ns, JSON.parse(r)); } catch(e){}
+function nsSave(){
+  ns.updatedAt = Date.now();
+  try { localStorage.setItem(NS_KEY, JSON.stringify(ns)); } catch(e){}
+  if (nsRemote) nsRemote.set(JSON.parse(JSON.stringify(ns))).catch(e => console.warn("db noshow", e));
+}
+(async function nsConnect(){
+  try {
+    const [user, db] = await Promise.all([claude.use("user"), claude.use("db")]);
+    if (!user || !db) return;
+    const id = await user.id(); if (!id) return;
+    nsRemote = db.doc("data/users/" + id + "/noshow");
+    nsRemote.onSnapshot(snap => {
+      if (snap.exists && !snap.metadata.hasPendingWrites) {
+        const d = snap.data();
+        if ((d.updatedAt||0) > (ns.updatedAt||0)) { ns = Object.assign({ updatedAt:0, entries:[] }, d); try { localStorage.setItem(NS_KEY, JSON.stringify(ns)); } catch(e){} renderNS(); }
+        else if ((ns.updatedAt||0) > (d.updatedAt||0)) nsSave();
+      } else if (!snap.exists && ns.entries.length) nsSave();
+    }, () => { nsRemote = null; });
+  } catch(e){ nsRemote = null; }
+})();
+const nsPct = (i, p) => i > 0 ? (i - p) / i * 100 : null;
+const nsFmt = x => x.toLocaleString("fr-CH", { minimumFractionDigits:1, maximumFractionDigits:1 }) + " %";
+function nsLive(){
+  const i = parseFloat($("nsIns").value), p = parseFloat($("nsPart").value), out = $("nsLive");
+  if (isNaN(i) || isNaN(p) || i <= 0) { out.hidden = true; return; }
+  out.hidden = false;
+  $("nsLivePct").textContent = nsFmt(nsPct(i, p));
+  $("nsLiveTxt").textContent = (i - p) + " no-show sur " + i + " inscrits";
+}
+function renderNS(){
+  const v = $("nsView"); if (!v || v.hidden) return;
+  const E = ns.entries;
+  let totI = 0, totN = 0; E.forEach(e => { totI += e.inscrits; totN += e.inscrits - e.partants; });
+  let h = `<section class="ns-card"><h2>nouvelle course</h2>
+      <div class="ns-form">
+        <div class="ns-f ns-wide"><label for="nsNom">nom de la course</label><input class="field" id="nsNom" placeholder="ex. wylandlauf 2026" value="${esc(state.title || "")}" autocomplete="off"></div>
+        <div class="ns-f"><label for="nsIns">inscrits</label><input class="field" id="nsIns" type="number" min="0" inputmode="numeric" placeholder="ex. 850"></div>
+        <div class="ns-f"><label for="nsPart">partants</label><input class="field" id="nsPart" type="number" min="0" inputmode="numeric" placeholder="ex. 780"></div>
+      </div>
+      <div class="ns-live" id="nsLive" hidden><span class="ns-big" id="nsLivePct"></span><span class="ns-sub" id="nsLiveTxt"></span></div>
+      <div class="status err" id="nsErr"></div>
+      <button class="btn" type="button" id="nsAdd">ajouter à l'historique</button>
+    </section>
+    <section class="ns-card"><div class="ns-head"><h2>historique</h2>${E.length ? `<span class="ns-sub">${E.length} course${E.length > 1 ? "s" : ""}</span>` : ""}</div>`;
+  if (!E.length) h += `<div class="wl-empty">aucune course enregistrée pour l'instant.</div>`;
+  else {
+    h += `<div class="ns-global"><span class="ns-big">${nsFmt(totN / totI * 100)}</span><span class="ns-sub">moyenne globale · ${totN.toLocaleString("fr-CH")} no-show sur ${totI.toLocaleString("fr-CH")} inscrits</span></div>
+      <div class="ns-table-wrap"><table class="ns-table"><thead><tr><th>course</th><th class="num">inscrits</th><th class="num">partants</th><th class="num">no-show</th><th class="num">%</th><th></th></tr></thead><tbody>`;
+    E.forEach(e => {
+      const n = e.inscrits - e.partants, pct = nsPct(e.inscrits, e.partants);
+      h += `<tr><td>${esc(e.nom)}</td><td class="num">${e.inscrits}</td><td class="num">${e.partants}</td><td class="num">${n}</td>
+        <td class="num"><span class="ns-pill">${nsFmt(pct)}</span></td><td><button class="remove" type="button" data-nsdel="${esc(e.id)}" aria-label="supprimer ${esc(e.nom)}">✕</button></td></tr>`;
+    });
+    h += `</tbody></table></div>
+      <div class="footer-actions" style="margin-top:14px">${nsClearing
+        ? `<span class="confirm-txt">effacer tout l'historique ?</span><button class="reset-btn" type="button" id="nsNo">annuler</button><button class="reset-btn danger" type="button" id="nsYes">oui, effacer</button>`
+        : `<button class="reset-btn" type="button" id="nsClear">effacer l'historique</button>`}</div>`;
+  }
+  h += `</section><p class="zk-note">l'historique reste enregistré même avec « nouvelle course ».</p>`;
+  v.innerHTML = h;
+  $("nsIns").addEventListener("input", nsLive); $("nsPart").addEventListener("input", nsLive);
+  $("nsAdd").addEventListener("click", () => {
+    const i = parseFloat($("nsIns").value), p = parseFloat($("nsPart").value);
+    if (isNaN(i) || isNaN(p) || i <= 0) { $("nsErr").textContent = "entre un nombre d'inscrits et de partants valide."; return; }
+    if (p > i) { $("nsErr").textContent = "il y a plus de partants que d'inscrits : vérifie les chiffres."; return; }
+    ns.entries.push({ id:uid(), nom:$("nsNom").value.trim() || "course sans nom", inscrits:i, partants:p });
+    nsSave(); renderNS();
+  });
+  v.querySelectorAll("[data-nsdel]").forEach(b => b.addEventListener("click", () => { ns.entries = ns.entries.filter(e => e.id !== b.dataset.nsdel); nsSave(); renderNS(); }));
+  $("nsClear")?.addEventListener("click", () => { nsClearing = true; renderNS(); });
+  $("nsNo")?.addEventListener("click", () => { nsClearing = false; renderNS(); });
+  $("nsYes")?.addEventListener("click", () => { nsClearing = false; ns.entries = []; nsSave(); renderNS(); });
+}
+
+
+/* ---------- chronoprinter virtuel ---------- */
+const cp2 = n => String(n).padStart(2, "0");
+function cpOffsetMs(){ const v = parseFloat(String(state.chronoOff || "").replace(",", ".")); return isNaN(v) ? 0 : Math.round(v * 1000); }
+function cpNow(){ return Date.now() + cpOffsetMs(); }
+function cpTod(ms){ // ms epoch -> ms depuis minuit (heure locale)
+  const d = new Date(ms); return ((d.getHours()*60 + d.getMinutes())*60 + d.getSeconds())*1000 + d.getMilliseconds();
+}
+function cpFmt(tod){ tod = Math.floor(tod / 10) * 10; // tronqué au centième
+  const h = Math.floor(tod/3600000), m = Math.floor(tod%3600000/60000), s = Math.floor(tod%60000/1000), c = Math.floor(tod%1000/10);
+  return cp2(h) + ":" + cp2(m) + ":" + cp2(s) + "," + cp2(c); }
+function cpDur(ms){ const neg = ms < 0; ms = Math.abs(ms); return (neg ? "−" : "") + cpFmt(ms); }
+let cpRaf = null, cpFresh = null, cpClearing = false;
+function cpTick(){
+  const v = $("cpView"); if (!v || v.hidden) { cpRaf = null; return; }
+  const now = cpNow(), t = cpFmt(cpTod(now));
+  $("cpClock").innerHTML = esc(t.slice(0, 8)) + `<span class="cs">${esc(t.slice(8))}</span>`;
+  cpRaf = requestAnimationFrame(cpTick);
+}
+function cpStart(){
+  if (!cpRaf) cpRaf = requestAnimationFrame(cpTick);
+  const d = new Date(); $("cpDate").textContent = d.toLocaleDateString("fr-CH", { weekday:"long", day:"numeric", month:"long", year:"numeric" }).toLowerCase();
+}
+function cpImpulse(bib){
+  const at = cpNow();
+  if (!Array.isArray(state.chrono)) state.chrono = [];
+  const n = state.chrono.reduce((m, r) => Math.max(m, r.n || 0), 0) + 1;
+  const row = { id:uid(), n, tod:cpTod(at), bib:String(bib || "").trim(), start:false };
+  state.chrono.push(row); cpFresh = row.id; save(); renderCP();
+}
+function renderCP(){
+  const v = $("cpView"); if (!v || v.hidden) return;
+  const rows = Array.isArray(state.chrono) ? state.chrono : [];
+  const offIn = $("cpOff"); if (document.activeElement !== offIn) offIn.value = state.chronoOff || "";
+  const acts = $("cpActs");
+  acts.innerHTML = rows.length ? (cpClearing
+      ? `<span class="confirm-txt">vider le ruban ?</span><button class="reset-btn" type="button" id="cpNo">annuler</button><button class="reset-btn danger" type="button" id="cpYes">oui, vider</button>`
+      : `<span class="wl-count">${rows.length} impulsion${rows.length > 1 ? "s" : ""}</span><button class="btn ghost" type="button" id="cpCopy">copier pour excel</button><button class="reset-btn" type="button" id="cpClr">vider</button>`) : "";
+  const tape = $("cpTape");
+  if (!rows.length) { tape.innerHTML = `<div class="tape-empty">aucune impulsion. appuie sur « impulsion » ou sur la barre d'espace.</div>`; }
+  else {
+    // ordre du ruban : la plus récente en haut ; le départ de référence = dernier marqué « départ » avant la ligne
+    const sorted = [...rows].sort((a, b) => a.n - b.n);
+    const relMap = {}; let ref = null;
+    sorted.forEach(r => { if (r.start) { ref = r; relMap[r.id] = "start"; } else if (ref) { let d = r.tod - ref.tod; if (d < 0) d += 86400000; relMap[r.id] = d; } });
+    tape.innerHTML = sorted.reverse().map(r => {
+      const rel = relMap[r.id];
+      const relHtml = rel === "start" ? `<span class="rel lbl">départ</span>` : rel !== undefined ? `<span class="rel">+ ${esc(cpDur(rel))}</span>` : `<span class="rel"></span>`;
+      return `<div class="tape-row${r.start ? " start" : ""}${r.id === cpFresh ? " fresh" : ""}" data-id="${esc(r.id)}">
+        <span class="n">${String(r.n).padStart(4, "0")}</span><span>${esc(cpFmt(r.tod))}</span>
+        <input class="bibin" id="cpb-${esc(r.id)}" value="${esc(r.bib)}" placeholder="dossard" inputmode="numeric" aria-label="dossard de l'impulsion ${r.n}">
+        ${relHtml}
+        <span class="acts"><button class="flag" type="button" data-cpstart="${esc(r.id)}" title="utiliser comme départ de référence">${r.start ? "✓ départ" : "départ"}</button><button class="remove" type="button" data-cpdel="${esc(r.id)}" aria-label="supprimer l'impulsion ${r.n}">✕</button></span></div>`;
+    }).join("");
+  }
+  cpFresh = null;
+  tape.querySelectorAll(".bibin").forEach(inp => inp.addEventListener("input", () => { const r = rows.find(x => "cpb-" + x.id === inp.id); if (r) { r.bib = inp.value.trim(); save(); } }));
+  tape.querySelectorAll("[data-cpstart]").forEach(b => b.addEventListener("click", () => { const r = rows.find(x => x.id === b.dataset.cpstart); if (r) { r.start = !r.start; save(); renderCP(); } }));
+  tape.querySelectorAll("[data-cpdel]").forEach(b => b.addEventListener("click", () => { state.chrono = rows.filter(x => x.id !== b.dataset.cpdel); save(); renderCP(); }));
+  $("cpClr")?.addEventListener("click", () => { cpClearing = true; renderCP(); });
+  $("cpNo")?.addEventListener("click", () => { cpClearing = false; renderCP(); });
+  $("cpYes")?.addEventListener("click", () => { cpClearing = false; state.chrono = []; save(); renderCP(); });
+  $("cpCopy")?.addEventListener("click", async e => {
+    const btn = e.currentTarget;
+    const sorted = [...rows].sort((a, b) => a.n - b.n);
+    let ref = null;
+    const txt = ["nr\theure\tdossard\ttemps"].concat(sorted.map(r => { let rel = ""; if (r.start) ref = r; else if (ref) { let d = r.tod - ref.tod; if (d < 0) d += 86400000; rel = cpDur(d); } return [r.n, cpFmt(r.tod), r.bib, rel].join("\t"); })).join("\n");
+    try { await navigator.clipboard.writeText(txt); btn.textContent = "copié"; } catch(_) { btn.textContent = "copie refusée"; }
+    setTimeout(() => { btn.textContent = "copier pour excel"; }, 1600);
+  });
+}
+$("cpImp").addEventListener("click", () => { cpImpulse($("cpBib").value); $("cpBib").value = ""; });
+$("cpBib").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); cpImpulse($("cpBib").value); $("cpBib").value = ""; } });
+$("cpOff").addEventListener("input", e => { state.chronoOff = e.target.value; save(); });
+document.addEventListener("keydown", e => {
+  if (ui.tab !== "chrono" || e.code !== "Space" || e.repeat) return;
+  const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+  e.preventDefault(); cpImpulse("");
+});
+
+/* ---------- calcul d'heures ---------- */
+const CH_DAY = 86400000;
+function chParse(raw, kind){ // texte -> ms ; kind "heure" (2 parties = hh:mm) ou "temps" (2 parties = mm:ss)
+  let v = String(raw || "").trim().toLowerCase().replace(/\s+/g, "");
+  if (!v) return null;
+  v = v.replace(/h$/, "").replace(/[h']/g, ":").replace(/"/g, "");
+  let frac = 0; const fm = v.match(/^(.*?)[.,](\d+)$/);
+  if (fm) { v = fm[1]; frac = Math.round(parseFloat("0." + fm[2]) * 1000); }
+  const p = v.split(":");
+  if (p.length > 3 || p.some(x => !/^\d+$/.test(x))) return null;
+  let h = 0, m = 0, s = 0;
+  if (p.length === 3) [h, m, s] = p.map(Number);
+  else if (p.length === 2) { if (kind === "heure") [h, m] = p.map(Number); else [m, s] = p.map(Number); }
+  else { if (kind === "heure") h = +p[0]; else s = +p[0]; }
+  if (p.length > 1 && (m > 59 || s > 59)) return null;
+  if (kind === "heure" && h > 23) return null;
+  return ((h*60 + m)*60 + s)*1000 + frac;
+}
+function chFmt(ms, cs){ ms = Math.round(ms);
+  const h = Math.floor(ms/3600000), m = Math.floor(ms%3600000/60000), s = Math.floor(ms%60000/1000), r = ms % 1000;
+  let o = cp2(h) + ":" + cp2(m) + ":" + cp2(s);
+  if (cs || r) o += "," + (r % 10 ? String(r).padStart(3, "0") : cp2(r/10));
+  return o; }
+const chFrac = v => /[.,]\d/.test(String(v || ""));
+const CH_MODES = {
+  arrivee:{ a:["dep","heure de départ","heure"], b:["tps","temps de course","temps"], op:"+", res:"heure d'arrivée" },
+  temps:  { a:["arr","heure d'arrivée","heure"], b:["dep","heure de départ","heure"], op:"−", res:"temps de course" },
+  depart: { a:["arr","heure d'arrivée","heure"], b:["tps","temps de course","temps"], op:"−", res:"heure de départ" }
+};
+const CH_KEY = "event-durchfuehrung:calcul";
+let ch = { mode:"arrivee", vals:{ dep:"17:00", tps:"01:22:33,57", arr:"18:22:33,57" }, dep:"17:00:00", list:null };
+try { const r = localStorage.getItem(CH_KEY); if (r) { const o = JSON.parse(r); ch = Object.assign(ch, o, { vals:Object.assign(ch.vals, o.vals || {}) }); } } catch(e){}
+const chSave = () => { try { localStorage.setItem(CH_KEY, JSON.stringify(ch)); } catch(e){} };
+let chArrivals = [];
+function renderCH(){
+  const v = $("chView"); if (!v || v.hidden) return;
+  const M = CH_MODES[ch.mode] || CH_MODES.arrivee;
+  const fld = (k, l) => `<div class="ch-f"><label for="chf-${k}">${l}</label><input class="field" id="chf-${k}" data-k="${k}" value="${esc(ch.vals[k] || "")}" autocomplete="off"><div class="ch-read" id="chr-${k}"></div></div>`;
+  $("chCalc").innerHTML = fld(M.a[0], M.a[1]) + `<div class="ch-op">${M.op}</div>` + fld(M.b[0], M.b[1]) +
+    `<div class="ch-op">=</div><div class="ch-f"><label>${M.res}</label><div class="ch-out" id="chOut">—</div></div>`;
+  $("chModes").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.m === ch.mode));
+  $("chCalc").querySelectorAll("input").forEach(i => i.addEventListener("input", () => { ch.vals[i.dataset.k] = i.value; chCompute(); }));
+  if (document.activeElement !== $("chDep")) $("chDep").value = ch.dep;
+  if (ch.list != null && document.activeElement !== $("chList")) $("chList").value = ch.list;
+  chCompute(); chComputeList();
+}
+function chRead(k, kind){
+  const raw = ch.vals[k], el = $("chr-" + k), ms = chParse(raw, kind);
+  if (!String(raw || "").trim()) { el.textContent = ""; el.className = "ch-read"; return null; }
+  if (ms == null) { el.textContent = "pas compris"; el.className = "ch-read bad"; return null; }
+  el.textContent = "lu : " + chFmt(ms, chFrac(raw)); el.className = "ch-read"; return ms;
+}
+function chCompute(){
+  const M = CH_MODES[ch.mode] || CH_MODES.arrivee;
+  const a = chRead(M.a[0], M.a[2]), b = chRead(M.b[0], M.b[2]), out = $("chOut");
+  chSave();
+  if (a == null || b == null) { out.textContent = "—"; return; }
+  const cs = chFrac(ch.vals[M.a[0]]) || chFrac(ch.vals[M.b[0]]);
+  let r, tag = "";
+  if (ch.mode === "arrivee") { r = a + b; const d = Math.floor(r / CH_DAY); r %= CH_DAY; if (d) tag = "+" + d + " j"; }
+  else if (ch.mode === "temps") { r = a - b; if (r < 0) { r += CH_DAY; tag = "passe minuit"; } }
+  else { r = a - b; if (r < 0) { while (r < 0) r += CH_DAY; tag = "veille"; } }
+  out.innerHTML = esc(chFmt(r, cs)) + (tag ? ` <span class="ch-tag">${tag}</span>` : "");
+}
+function chComputeList(){
+  const depRaw = $("chDep").value, dep = chParse(depRaw, "heure"), r = $("chDepR");
+  ch.dep = depRaw; ch.list = $("chList").value; chSave();
+  if (!depRaw.trim()) { r.textContent = ""; r.className = "ch-read"; }
+  else if (dep == null) { r.textContent = "pas compris"; r.className = "ch-read bad"; }
+  else { r.textContent = "lu : " + chFmt(dep, chFrac(depRaw)); r.className = "ch-read"; }
+  chArrivals = [];
+  let h = "<tr><th>#</th><th>temps</th><th>arrivée</th></tr>", n = 0;
+  ch.list.split(/\r?\n/).forEach(l => {
+    const t = l.trim(); if (!t) return; n++;
+    const cell = t.split(/\t/).pop(), ms = chParse(cell, "temps");
+    if (ms == null || dep == null) { h += `<tr><td>${n}</td><td>${esc(t)}</td><td class="bad">${dep == null ? "départ ?" : "pas compris"}</td></tr>`; chArrivals.push(""); return; }
+    let a = dep + ms; const d = Math.floor(a / CH_DAY); a %= CH_DAY;
+    const s = chFmt(a, chFrac(cell) || chFrac(depRaw)); chArrivals.push(s);
+    h += `<tr><td>${n}</td><td>${esc(chFmt(ms, chFrac(cell)))}</td><td>${esc(s)}${d ? ` <span class="ch-tag">+${d} j</span>` : ""}</td></tr>`;
+  });
+  $("chTab").innerHTML = n ? h : "";
+}
+$("chModes").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ch.mode = b.dataset.m; chSave(); renderCH(); });
+$("chDep").addEventListener("input", chComputeList);
+$("chList").addEventListener("input", chComputeList);
+$("chCopy").addEventListener("click", async () => {
+  const m = $("chMsg");
+  try { await navigator.clipboard.writeText(chArrivals.join("\n")); m.textContent = "copié, colle dans excel"; }
+  catch(_) { m.textContent = "copie refusée, sélectionne la colonne à la main"; }
+  setTimeout(() => { m.textContent = ""; }, 3000);
+});
+
+/* ---------- onglet notes ---------- */
+function renderNT(){
+  const a = $("ntArea"); if (!a || $("ntView").hidden) return;
+  if (document.activeElement !== a) a.value = state.notes || "";
+  ntInfo();
+}
+function ntInfo(){ const t = state.notes || ""; $("ntInfo").textContent = t.trim() ? t.trim().split(/\s+/).length + " mots · enregistré" : "rien d'écrit pour l'instant"; }
+$("ntArea").addEventListener("input", e => { state.notes = e.target.value; save(); ntInfo(); });
+$("ntCopy").addEventListener("click", e => copyText(state.notes || "", e.currentTarget));
+
+/* copie avec repli quand le presse-papiers est bloqué dans le cadre */
+async function copyText(txt, btn){
+  const label = btn.dataset.lbl || btn.textContent; btn.dataset.lbl = label;
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; }
+  catch(_) {
+    try { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.top = "-1000px"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch(e) {}
+  }
+  btn.textContent = ok ? "✓ copié" : "copie refusée"; btn.classList.toggle("ok", ok);
+  clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = label; btn.classList.remove("ok"); }, 1400);
+}
+
+/* ---------- onglet protokoll (mêmes champs que l'event-protokoll, sans gold/DGT) ---------- */
+const PR_RATINGS = ["--------", "perfekt", "gut", "problemlos", "mit Problemen"];
+const PR_HEAD = [
+  { k:"raceNr", l:"RaceNr" }, { k:"datum", l:"Datum" }, { k:"ssm", l:"SSM" }, { k:"team", l:"Einsatz-Team", wide:true },
+  { k:"vorm", l:"Vorm", num:true }, { k:"nachm", l:"Nachm", num:true }, { k:"gesamt", l:"Gesamt", calc:true }, { k:"klass", l:"Klassiert", num:true }
+];
+const PR_FIELDS = [
+  { k:"gesamteindruck", l:"Gesamteindruck", r:true }, { k:"orga", l:"Zusammenarbeit Orga", r:true },
+  { k:"vorbereitung", l:"Vorbereitung Datasport", r:true }, { k:"meldewesen", l:"Meldewesen", r:true },
+  { k:"onlineNach", l:"Online-Nachmeldungen", r:true }, { k:"nachmeldungen", l:"Nachmeldungen", r:true },
+  { k:"start", l:"Start", r:true }, { k:"splits", l:"Splits/Aussenstellen", r:true },
+  { k:"zeitmessung", l:"Zeitmessung/Auswertung", r:true }, { k:"teamDs", l:"Team Datasport", r:true },
+  { k:"exporte", l:"Daten-Exporte", r:true }, { k:"produkte", l:"Produkte", r:true },
+  { k:"helfer", l:"Helfer Veranstalter", r:true }, { k:"defekte", l:"Defekte/Probleme Material", r:true },
+  { k:"dispo", l:"Material Dispo zuviel/zuwenig Material" }, { k:"fahrzeuge", l:"Fahrzeuge Probleme/Sauberkeit" },
+  { k:"zusatz", l:"Zusatzleistungen" }, { k:"bewaehrt", l:"Was hat sich bewährt" },
+  { k:"aendern", l:"Was müsste geändert werden?" }, { k:"bemerkungen", l:"Allgemeine Bemerkungen" }
+];
+const prData = () => { if (!state.proto || typeof state.proto !== "object") state.proto = {}; return state.proto; };
+const prSelClass = v => !v || v === "--------" ? "" : v === "mit Problemen" ? "v-mit" : "v-" + v;
+function prGesamt(){ const p = prData(), a = parseInt(p.vorm, 10), b = parseInt(p.nachm, 10); return isNaN(a) && isNaN(b) ? "" : String((a || 0) + (b || 0)); }
+function prFilled(){ const p = prData(); return PR_FIELDS.filter(f => (p[f.k + ".t"] || "").trim()).length; }
+function renderPR(){
+  const v = $("prView"); if (!v || v.hidden) return;
+  const p = prData();
+  let h = `<p class="pr-intro">remplis le protocole ici pendant ou après l'événement, puis copie chaque réponse dans l'event-protokoll avec le bouton « copier » de chaque case. la note (perfekt, gut…) se choisit ici pour mémoire, à reprendre dans le menu déroulant. <b id="prCount"></b></p>
+    <div class="pr-box"><div class="pr-head">`;
+  PR_HEAD.forEach(f => {
+    h += `<div class="pr-kv${f.wide ? " wide" : ""}"><label for="pr-${f.k}"><span>${f.l}</span><button class="cpy" type="button" data-cp="${f.k}">copier</button></label>` +
+      (f.calc ? `<div class="calc" id="pr-gesamt">${esc(prGesamt()) || "—"}</div>`
+              : `<input class="field" id="pr-${f.k}" data-hk="${f.k}" value="${esc(p[f.k] || "")}" ${f.num ? 'inputmode="numeric"' : ""} autocomplete="off">`) + `</div>`;
+  });
+  h += `</div></div><div class="pr-sub">protocole</div><div class="pr-grid">`;
+  PR_FIELDS.forEach(f => {
+    const t = p[f.k + ".t"] || "", r = p[f.k + ".r"] || "--------";
+    h += `<div class="pr-box${t.trim() ? " filled" : ""}" id="box-${f.k}"><div class="pr-top"><h3>${esc(f.l)}</h3>` +
+      (f.r ? `<select class="pr-sel ${prSelClass(r)}" data-rk="${f.k}" aria-label="note ${esc(f.l)}">${PR_RATINGS.map(o => `<option${o === r ? " selected" : ""}>${o}</option>`).join("")}</select>` : "") +
+      `<button class="cpy" type="button" data-cp="${f.k}.t">copier</button></div>
+      <textarea data-tk="${f.k}" aria-label="${esc(f.l)}" placeholder="-">${esc(t)}</textarea></div>`;
+  });
+  h += `</div><div class="footer-actions" style="margin-top:16px"><button class="cpy" type="button" id="prAll">copier tout le protocole (texte)</button></div>`;
+  v.innerHTML = h;
+  prCount();
+  v.querySelectorAll("[data-hk]").forEach(i => i.addEventListener("input", () => { p[i.dataset.hk] = i.value; save(); if (i.dataset.hk === "vorm" || i.dataset.hk === "nachm") $("pr-gesamt").textContent = prGesamt() || "—"; }));
+  v.querySelectorAll("[data-rk]").forEach(s => s.addEventListener("change", () => { p[s.dataset.rk + ".r"] = s.value; s.className = "pr-sel " + prSelClass(s.value); save(); }));
+  v.querySelectorAll("[data-tk]").forEach(t => t.addEventListener("input", () => { p[t.dataset.tk + ".t"] = t.value; $("box-" + t.dataset.tk).classList.toggle("filled", !!t.value.trim()); prCount(); save(); }));
+  v.querySelectorAll("[data-cp]").forEach(b => b.addEventListener("click", () => copyText(b.dataset.cp === "gesamt" ? prGesamt() : (p[b.dataset.cp] || ""), b)));
+  $("prAll").addEventListener("click", e => {
+    const lines = PR_HEAD.map(f => f.l + ": " + (f.calc ? prGesamt() : (p[f.k] || ""))).join("\n") + "\n\n" +
+      PR_FIELDS.map(f => f.l + (f.r ? " (" + (p[f.k + ".r"] || "--------") + ")" : "") + "\n" + ((p[f.k + ".t"] || "").trim() || "-")).join("\n\n");
+    copyText(lines, e.currentTarget);
+  });
+}
+function prCount(){ const c = $("prCount"); if (c) c.textContent = prFilled() + " / " + PR_FIELDS.length + " cases remplies."; }
+
+/* ---------- onglets, titre, nouvelle course ---------- */
+/* ---------- nachmeldungen : dossards libres (export EMM « dossards disponibles »), donnés, annulés ---------- */
+const nmData = () => {
+  if (!state.nm || typeof state.nm !== "object") state.nm = {};
+  const d = state.nm; d.cats ||= []; d.given ||= {}; d.cancelled ||= {}; d.blocked ||= {}; return d;
+};
+function nmParse(text){
+  const out = { title:"", date:"", cats:[] }; let cur = null;
+  String(text).split(/\r?\n/).forEach(raw => {
+    const line = raw.replace(/\s+/g, " ").trim(); if (!line) return;
+    let m;
+    if (!out.title && (m = line.match(/^(.*?)\s*-\s*Dossards disponibles/i))) { out.title = m[1].trim(); return; }
+    if ((m = line.match(/(\d{2}\.\d{2}\.\d{4}\s+\d{1,2}:\d{2})/)) && /page|datasport/i.test(line)) { out.date = m[1]; cur = null; return; }
+    if ((m = line.match(/^(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*(.*)$/)) && +m[2] <= +m[3]) {
+      cur = { name:m[1].trim(), from:+m[2], to:+m[3], total:+m[4], assigned:+m[5], emmFree:+m[6], free:[] };
+      (m[7].match(/\d+/g) || []).forEach(n => cur.free.push(+n));
+      out.cats.push(cur); return;
+    }
+    if (cur && /^[\d,\s]+$/.test(line)) { (line.match(/\d+/g) || []).forEach(n => cur.free.push(+n)); return; }
+    cur = null;
+  });
+  out.cats.forEach(c => { c.free = [...new Set(c.free)].filter(n => n >= c.from && n <= c.to).sort((a, b) => a - b); });
+  return out;
+}
+const nmCatOf = n => nmData().cats.find(c => n >= c.from && n <= c.to);
+const nmOff = n => { const d = nmData(); return !!(d.given[n] || d.blocked[n]); };
+function nmStatus(n){
+  const d = nmData();
+  if (!n) return null;
+  if (d.blocked[n]) { const b = d.blocked[n]; return { cls:"bad", t:"bloqué" + (b.why ? " · " + b.why : ""), s:"ce dossard ne doit pas être donné. tu peux le débloquer dans « bloqués » plus bas.", can:false }; }
+  if (d.given[n]) { const g = d.given[n]; return { cls:"bad", t:"déjà donné" + (g.name ? " à " + g.name : "") + " à " + new Date(g.at).toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }), s:"ne le redonne pas : choisis un autre numéro.", can:false }; }
+  const c = nmCatOf(n);
+  if (d.cancelled[n]) return { cls:"warn", t:"dossard annulé" + (c ? " · " + c.name : "") + " : réutilisable en dernier recours", s:"pense à remplacer l'ancien coureur par le nouveau dans EMM / Race Result.", can:true, res:true };
+  if (!c) return { cls:"bad", t:"hors des plages de l'export EMM", s:d.cats.length ? "ce numéro n'appartient à aucune catégorie importée." : "importe d'abord l'export EMM.", can:false };
+  if (c.free.includes(n) && nmUnsure(c)) return { cls:"warn", t:"à vérifier · " + c.name + " (EMM compte " + c.emmFree + " libre" + (c.emmFree > 1 ? "s" : "") + ")", s:"un dossard par équipe : contrôle dans EMM que ce numéro n'est pas déjà pris par une équipe avant de le donner.", can:true, confirm:true };
+  if (c.free.includes(n)) return { cls:"ok", t:"libre · " + c.name, s:"tu peux le donner.", can:true };
+  return { cls:"bad", t:"déjà attribué dans EMM · " + c.name, s:"ce dossard appartient à un préinscrit. si la personne s'est désistée, ajoute-le dans « annulés ».", can:false };
+}
+const nmUnsure = c => c.free.length !== c.emmFree;
+const nmNextFree = c => nmUnsure(c) ? undefined : c.free.find(n => !nmOff(n));
+const nmLeft = c => { const g = c.free.filter(nmOff).length; return nmUnsure(c) ? Math.max(0, Math.min(c.emmFree, c.free.length) - g) : c.free.length - g; };
+async function nmImport(file){
+  const msg = $("nmMsg"); if (msg) { msg.className = "status"; msg.textContent = "lecture de l'export…"; }
+  try {
+    const text = /\.pdf$/i.test(file.name) || file.type === "application/pdf" ? await pdfText(file) : await file.text();
+    nmApply(text, file.name);
+  } catch(e){ if (msg) { msg.className = "status err"; msg.textContent = "le fichier n'a pas pu être lu. tu peux aussi coller le texte de l'export."; } }
+}
+function nmApply(text, fname){
+  const r = nmParse(text), msg = $("nmMsg");
+  if (!r.cats.length) { if (msg) { msg.className = "status err"; msg.textContent = "aucune catégorie reconnue. il faut l'export EMM « dossards disponibles » (remarques, de, à, total, attribué, libre, liste)."; } return; }
+  const d = nmData(), had = d.cats.length;
+  const prev = new Set(d.cats.flatMap(c => c.free)), now = new Set(r.cats.flatMap(c => c.free));
+  const gone = [...prev].filter(n => !now.has(n) && !d.given[n] && !d.blocked[n]).sort((a, b) => a - b);
+  const added = [...now].filter(n => !prev.has(n)).sort((a, b) => a - b);
+  const stillBlk = Object.keys(d.blocked).length;
+  d.cats = r.cats; d.src = { title:r.title, date:r.date, file:fname || "texte collé", at:Date.now() };
+  d.diff = had ? { gone:gone.slice(0, 60), goneN:gone.length, added:added.slice(0, 60), addedN:added.length, blk:stillBlk, at:Date.now() } : null;
+  save(); renderNM();
+}
+let nmPasteOpen = false, nmResSure = null;
+function renderNM(){
+  const v = $("nmView"); if (!v || v.hidden) return;
+  const d = nmData();
+  const keepBib = $("nmBib") ? $("nmBib").value : "", keepName = $("nmName") ? $("nmName").value : "";
+  let h = "";
+  if (!d.cats.length) {
+    h += `<label class="nm-drop" id="nmDrop" for="nmFile"><b>déposer l'export EMM « dossards disponibles »</b><small>pdf ou texte · l'outil lit les plages, les dossards libres de chaque catégorie</small></label>
+      <input type="file" id="nmFile" accept=".pdf,.txt,.csv" hidden>
+      <div class="status" id="nmMsg"></div>`;
+  } else {
+    const s = d.src || {};
+    h += `<div class="nm-src"><span><b>${esc(s.title || "export EMM")}</b>${s.date ? " · export du " + esc(s.date) : ""} · ${d.cats.length} catégories</span><label class="btn ghost" for="nmFile">nouvel export</label><input type="file" id="nmFile" accept=".pdf,.txt,.csv" hidden></div><div class="status" id="nmMsg" style="margin:-8px 0 8px"></div>`;
+    const df = d.diff;
+    if (df) h += `<div class="nm-diff">export mis à jour à ${new Date(df.at).toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" })} · ` +
+      (df.goneN ? `<b>${df.goneN} pris entre-temps</b> (${df.gone.join(", ")}${df.goneN > df.gone.length ? "…" : ""})` : "aucun dossard pris entre-temps") +
+      (df.addedN ? ` · <b>${df.addedN} nouveaux libres</b> (${df.added.join(", ")}${df.addedN > df.added.length ? "…" : ""})` : "") +
+      (df.blk ? ` · tes ${df.blk} dossard${df.blk > 1 ? "s" : ""} bloqué${df.blk > 1 ? "s" : ""} le reste${df.blk > 1 ? "nt" : ""}` : "") + `</div>`;
+  }
+  h += `<div class="add-row" style="border-top:none;margin-top:0;padding-top:0"><button class="btn ghost" type="button" id="nmPasteT">${nmPasteOpen ? "fermer" : "coller le texte de l'export à la place"}</button></div>`;
+  if (nmPasteOpen) h += `<div class="nm-box" style="margin-bottom:14px"><textarea class="field" id="nmPaste" style="width:100%;min-height:120px;font-family:var(--mono);font-size:12.5px" placeholder="copie tout le texte du pdf EMM ici"></textarea><div class="add-row" style="border-top:none"><button class="btn" type="button" id="nmPasteGo">lire le texte</button></div></div>`;
+  if (d.cats.length) {
+    const freeAll = d.cats.reduce((a, c) => a + (nmUnsure(c) ? Math.min(c.emmFree, c.free.length) : c.free.length), 0), givenN = Object.keys(d.given).length;
+    const leftAll = d.cats.reduce((a, c) => a + nmLeft(c), 0), canc = Object.keys(d.cancelled).filter(n => !d.given[n]).length;
+    h += `<div class="nm-check"><div class="nm-row">
+        <div class="f"><label for="nmBib">dossard</label><input class="field" id="nmBib" inputmode="numeric" autocomplete="off" placeholder="n°"></div>
+        <div class="f"><label for="nmName">nom (optionnel)</label><input class="field" id="nmName" autocomplete="off" placeholder="nom du coureur"></div>
+        <button class="btn" type="button" id="nmGive" disabled>donner ce dossard</button></div>
+        <div class="nm-status" id="nmStat"></div></div>
+      <div class="nm-kpis"><div class="nm-kpi"><b>${leftAll}</b>libres restants</div><div class="nm-kpi"><b>${givenN}</b>donnés aujourd'hui</div><div class="nm-kpi"><b>${canc}</b>annulés en réserve</div><div class="nm-kpi"><b>${Object.keys(d.blocked).length}</b>bloqués</div><div class="nm-kpi"><b>${freeAll}</b>libres dans l'export</div></div>
+      <div class="nm-grid">`;
+    d.cats.forEach((c, ci) => {
+      const left = c.free.filter(n => !d.given[n]), res = Object.keys(d.cancelled).map(Number).filter(n => n >= c.from && n <= c.to && !d.given[n]).sort((a, b) => a - b);
+      const uns = nmUnsure(c), nL = nmLeft(c), nx = nmNextFree(c), cls = nL === 0 ? " empty" : nL <= 3 ? " low" : "";
+      h += `<div class="nm-cat${cls}"><div class="nm-cat-h"><b>${esc(c.name)}</b><span>${c.from}–${c.to}</span></div>
+        <div class="nm-left"><b>${nL}</b> libre${nL > 1 ? "s" : ""} ${uns ? "selon EMM" : "sur " + c.free.length}${res.length ? " · " + res.length + " annulé" + (res.length > 1 ? "s" : "") + " en réserve" : ""}${nx ? " · prochain : <b>" + nx + "</b>" : ""}</div>` +
+        (uns ? `<p class="nm-warn">un dossard par équipe : EMM compte ${c.emmFree} libre${c.emmFree > 1 ? "s" : ""} mais liste ${c.free.length} numéros. vérifie chaque numéro dans EMM avant de le donner.</p>` : "") +
+        (nL === 0 ? `<p class="nm-warn">plus de dossard libre${res.length ? " : utilise un annulé en dernier recours." : "."}</p>` : "") +
+        `<div class="nm-chips">` + c.free.map(n => `<button type="button" class="nm-chip${d.blocked[n] ? " blk" : d.given[n] ? " given" : n === nx ? " next" : ""}" data-n="${n}"${d.blocked[n] ? ' title="bloqué"' : ""}>${n}</button>`).join("") +
+        res.map(n => `<button type="button" class="nm-chip res" data-n="${n}" title="annulé · réserve">${n}</button>`).join("") + `</div></div>`;
+    });
+    h += `</div>`;
+  }
+  const givenList = Object.entries(d.given).sort((a, b) => b[1].at - a[1].at);
+  const cancList = Object.entries(d.cancelled).sort((a, b) => +a[0] - +b[0]);
+  const blkList = Object.entries(d.blocked).sort((a, b) => +a[0] - +b[0]);
+  h += `<div class="nm-sec">
+    <div class="nm-box"><h2>bloqués</h2><p>dossards à ne jamais donner (pas imprimés, abîmés, réservés…). ils restent bloqués même quand tu réimportes un export EMM.</p>
+      <div class="nm-add"><input class="field" id="nmBlkBib" inputmode="numeric" placeholder="n°" autocomplete="off"><input class="field" id="nmBlkWhy" placeholder="raison (ex. pas imprimé)" autocomplete="off"><button class="btn" type="button" id="nmBlkAdd">bloquer</button></div>
+      <div class="status err" id="nmBlkMsg" style="margin:-4px 0 6px"></div>
+      <div class="nm-list">${blkList.length ? blkList.map(([n, x]) => { const c = nmCatOf(+n); return `<div class="nm-li"><span class="n">${n}</span><span>${esc(x.why || "—")}</span><span class="c">${c ? esc(c.name) : "hors plage"}</span><button class="remove" type="button" data-unblk="${n}" aria-label="débloquer ${n}" title="débloquer">✕</button></div>`; }).join("") : `<div class="nm-left">aucun pour l'instant.</div>`}</div></div>
+    <div class="nm-box"><h2>annulés</h2><p>les dossards des coureurs qui se sont désistés. ils servent de réserve, à donner seulement quand il n'y a plus de libres.</p>
+      <div class="nm-add"><input class="field" id="nmCancBib" inputmode="numeric" placeholder="n°" autocomplete="off"><input class="field" id="nmCancName" placeholder="nom (optionnel)" autocomplete="off"><button class="btn" type="button" id="nmCancAdd">ajouter</button></div>
+      <div class="status err" id="nmCancMsg" style="margin:-4px 0 6px"></div>
+      <div class="nm-list">${cancList.length ? cancList.map(([n, x]) => { const c = nmCatOf(+n); return `<div class="nm-li"><span class="n">${n}</span><span>${esc(x.name || "—")}${d.given[n] ? " <span class=\"c\">→ redonné</span>" : ""}</span><span class="c">${c ? esc(c.name) : "hors plage"}</span><button class="remove" type="button" data-unc="${n}" aria-label="retirer ${n} des annulés">✕</button></div>`; }).join("") : `<div class="nm-left">aucun pour l'instant.</div>`}</div></div>
+    <div class="nm-box"><h2>donnés aujourd'hui</h2><p>à reporter dans EMM. le bouton copie la liste (dossard, nom, catégorie, heure) pour excel.</p>
+      <div class="nm-list">${givenList.length ? givenList.map(([n, g]) => { const c = nmCatOf(+n); return `<div class="nm-li"><span class="n">${n}</span><span>${esc(g.name || "—")}${g.res ? " <span class=\"c\">(annulé réutilisé)</span>" : ""}</span><span class="c">${c ? esc(c.name) + " · " : ""}${new Date(g.at).toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" })}</span><button class="remove" type="button" data-ungive="${n}" aria-label="annuler l'attribution de ${n}">✕</button></div>`; }).join("") : `<div class="nm-left">aucun pour l'instant.</div>`}</div>
+      ${givenList.length ? `<div class="add-row" style="border-top:none"><button class="cpy" type="button" id="nmCopy">copier la liste</button></div>` : ""}</div>
+  </div>`;
+  v.innerHTML = h;
+  /* liaisons */
+  const fi = $("nmFile"); if (fi) fi.addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) nmImport(f); });
+  const dz = $("nmDrop"); if (dz) { ["dragenter","dragover"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add("over"); })); ["dragleave","drop"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove("over"); })); dz.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) nmImport(f); }); }
+  $("nmPasteT").addEventListener("click", () => { nmPasteOpen = !nmPasteOpen; renderNM(); });
+  $("nmPasteGo")?.addEventListener("click", () => { const t = $("nmPaste").value; nmPasteOpen = false; nmApply(t, "texte collé"); });
+  if (d.cats.length) {
+    const bib = $("nmBib"), nm = $("nmName"); bib.value = keepBib; nm.value = keepName;
+    const upd = () => {
+      const n = parseInt(bib.value, 10), st = nmStatus(isNaN(n) ? 0 : n), box = $("nmStat"), g = $("nmGive");
+      if (!st) { box.className = "nm-status"; g.disabled = true; nmResSure = null; return; }
+      box.className = "nm-status show " + st.cls; box.innerHTML = esc(st.t) + `<small>${esc(st.s)}</small>` + (st.can && !st.res ? `<button type="button" class="lnk" id="nmBlkHere">bloquer ce dossard à la place</button>` : "");
+      $("nmBlkHere")?.addEventListener("click", () => { d.blocked[n] = { why:"", at:Date.now() }; save(); bib.value = ""; renderNM(); const b2 = $("nmBlkWhy"); if (b2) { $("nmBlkBib").value = ""; } const s3 = $("nmStat"); if (s3) { s3.className = "nm-status show warn"; s3.innerHTML = "dossard " + n + " bloqué<small>tu peux ajouter la raison dans « bloqués » plus bas.</small>"; } });
+      g.disabled = !st.can; g.textContent = st.res ? (nmResSure === n ? "oui, donner l'annulé" : "donner (annulé)") : st.confirm ? (nmResSure === n ? "oui, vérifié dans EMM" : "donner (à vérifier)") : "donner ce dossard";
+    };
+    bib.addEventListener("input", () => { bib.value = bib.value.replace(/[^0-9]/g, ""); nmResSure = null; upd(); });
+    const give = () => {
+      const n = parseInt(bib.value, 10), st = nmStatus(n); if (!st || !st.can) return;
+      if ((st.res || st.confirm) && nmResSure !== n) { nmResSure = n; upd(); return; }
+      d.given[n] = { name:nm.value.trim(), at:Date.now(), res:!!st.res }; nmResSure = null; save();
+      bib.value = ""; nm.value = ""; renderNM(); const b2 = $("nmBib"); b2 && b2.focus();
+      const s2 = $("nmStat"); if (s2) { s2.className = "nm-status show ok"; s2.innerHTML = "✓ dossard " + n + " donné" + (d.given[n].name ? " à " + esc(d.given[n].name) : "") + (st.res ? "<small>annulé réutilisé : remplace l'ancien coureur dans EMM / Race Result.</small>" : ""); }
+    };
+    $("nmGive").addEventListener("click", give);
+    [bib, nm].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); give(); } }));
+    v.querySelectorAll(".nm-chip").forEach(ch => ch.addEventListener("click", () => { bib.value = ch.dataset.n; nmResSure = null; upd(); nm.focus(); bib.scrollIntoView({ behavior:"smooth", block:"center" }); }));
+    upd();
+  }
+  $("nmCancAdd").addEventListener("click", () => {
+    const n = parseInt($("nmCancBib").value, 10), m = $("nmCancMsg"); m.textContent = "";
+    if (isNaN(n)) { m.textContent = "entre un numéro de dossard."; return; }
+    if (d.given[n]) { m.textContent = n + " a été donné aujourd'hui : retire-le d'abord de « donnés »."; return; }
+    if (d.blocked[n]) { m.textContent = n + " est bloqué : débloque-le d'abord si tu veux le garder en réserve."; return; }
+    const c = nmCatOf(n); if (c && c.free.includes(n)) { m.textContent = n + " est déjà libre dans l'export, pas besoin de l'ajouter."; return; }
+    d.cancelled[n] = { name:$("nmCancName").value.trim(), at:Date.now() }; save(); renderNM(); $("nmCancBib")?.focus();
+  });
+  [$("nmCancBib"), $("nmCancName")].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("nmCancAdd").click(); } }));
+  $("nmBlkAdd").addEventListener("click", () => {
+    const m = $("nmBlkMsg"); m.textContent = "";
+    const nums = ($("nmBlkBib").value.match(/\d+/g) || []).map(Number);
+    if (!nums.length) { m.textContent = "entre un numéro de dossard."; return; }
+    const why = $("nmBlkWhy").value.trim(), skip = [];
+    nums.forEach(n => { if (d.given[n]) skip.push(n); else d.blocked[n] = { why, at:Date.now() }; });
+    save(); renderNM();
+    if (skip.length) { const m2 = $("nmBlkMsg"); if (m2) m2.textContent = skip.join(", ") + " déjà donné" + (skip.length > 1 ? "s" : "") + " aujourd'hui : pas bloqué" + (skip.length > 1 ? "s" : "") + "."; }
+    $("nmBlkBib")?.focus();
+  });
+  [$("nmBlkBib"), $("nmBlkWhy")].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("nmBlkAdd").click(); } }));
+  v.querySelectorAll("[data-unblk]").forEach(b => b.addEventListener("click", () => { delete d.blocked[b.dataset.unblk]; save(); renderNM(); }));
+  v.querySelectorAll("[data-unc]").forEach(b => b.addEventListener("click", () => { delete d.cancelled[b.dataset.unc]; save(); renderNM(); }));
+  v.querySelectorAll("[data-ungive]").forEach(b => b.addEventListener("click", () => { delete d.given[b.dataset.ungive]; save(); renderNM(); }));
+  $("nmCopy")?.addEventListener("click", e => {
+    const rows = givenList.map(([n, g]) => { const c = nmCatOf(+n); return [n, g.name || "", c ? c.name : "", new Date(g.at).toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }), g.res ? "annulé réutilisé" : ""].join("\t"); });
+    copyText(["dossard\tnom\tcatégorie\theure\tremarque"].concat(rows).join("\n"), e.currentTarget);
+  });
+}
+
+/* ---------- contrôle podium ---------- */
+const PO_CHECKS = ["pas de ghost (passages aux contrôles / splits ok)", "bonne catégorie (âge, sexe)", "temps plausibles", "présents / appelés pour la cérémonie"];
+const poData = () => { if (!state.podium || typeof state.podium !== "object") state.podium = {}; state.podium.cats ||= []; return state.podium; };
+const poOk = c => PO_CHECKS.every((_, i) => c.checks && c.checks[i]);
+function poNextRang(){
+  const now = new Date(), nm = now.getHours()*60 + now.getMinutes();
+  const r = (state.events || []).filter(e => e.type === "rang").map(e => ({ ...e, m: toMin(e.time) })).filter(e => e.m !== null && e.m >= nm).sort((a, b) => a.m - b.m)[0];
+  return r ? (r.label || "rangverkündigung") + " à " + fmt(r.m) + " · dans " + dur(r.m - nm) : "";
+}
+function poDupes(){
+  const seen = {}, dup = new Set();
+  poData().cats.forEach(c => (c.rows || []).forEach(r => { const b = String(r.bib || "").trim(); if (!b) return; if (seen[b]) dup.add(b); seen[b] = 1; }));
+  return dup;
+}
+function renderPO(){
+  const v = $("poView"); if (!v || v.hidden) return;
+  const d = poData(), okN = d.cats.filter(poOk).length, when = poNextRang(), dup = poDupes();
+  let h = `<div class="po-top"><span class="po-sum"><b>${okN} / ${d.cats.length}</b>catégories vérifiées</span>${when ? `<span class="po-when">${esc(when)}</span>` : ""}</div>
+    <p class="pr-intro">liste de contrôle « Podium_check » dans race result 14. une carte par catégorie : note le top 3, coche les contrôles, la carte passe au vert. un même dossard sur deux podiums s'affiche en rose.</p>
+    <div class="po-add"><textarea class="field" id="poNew" placeholder="ajouter des catégories, une par ligne (ex. femmes 20–34)"></textarea><button class="btn" type="button" id="poAdd">ajouter</button></div><div class="po-grid">`;
+  d.cats.forEach((c, ci) => {
+    const ok = poOk(c), nCk = PO_CHECKS.filter((_, i) => c.checks && c.checks[i]).length;
+    h += `<div class="po-card${ok ? " ok" : ""}"><div class="po-h"><input value="${esc(c.name)}" data-pn="${ci}" aria-label="nom de la catégorie"><span class="po-badge">${ok ? "✓ vérifié" : nCk + " / " + PO_CHECKS.length}</span><button class="remove" type="button" data-pdel="${ci}" aria-label="supprimer la catégorie">✕</button></div>`;
+    [0, 1, 2].forEach(r => { const row = (c.rows || [])[r] || {}; const isDup = row.bib && dup.has(String(row.bib).trim());
+      h += `<div class="po-rank"><span>${r + 1}</span><input class="field bib${isDup ? " dup" : ""}" data-pb="${ci}.${r}" value="${esc(row.bib || "")}" inputmode="numeric" placeholder="n°" aria-label="dossard rang ${r + 1}"><input class="field" data-pnm="${ci}.${r}" value="${esc(row.name || "")}" placeholder="nom" aria-label="nom rang ${r + 1}"></div>`; });
+    h += `<div class="po-checks">` + PO_CHECKS.map((t, i) => `<div class="item${c.checks && c.checks[i] ? " checked" : ""}"><input type="checkbox" class="cb" id="pc-${ci}-${i}" data-pc="${ci}.${i}" ${c.checks && c.checks[i] ? "checked" : ""}><label for="pc-${ci}-${i}">${esc(t)}</label></div>`).join("") + `</div></div>`;
+  });
+  if (!d.cats.length) h += `<div class="wl-empty" style="grid-column:1 / -1">aucune catégorie. ajoute-les ci-dessus (tu peux coller la liste depuis race result).</div>`;
+  h += `</div>`;
+  v.innerHTML = h;
+  $("poAdd").addEventListener("click", () => {
+    const names = $("poNew").value.split(/\r?\n/).map(s => s.replace(/\t/g, " ").trim()).filter(Boolean); if (!names.length) return;
+    names.forEach(n => d.cats.push({ id:uid(), name:n, rows:[{}, {}, {}], checks:{} })); save(); renderPO();
+  });
+  v.querySelectorAll("[data-pn]").forEach(i => i.addEventListener("input", () => { d.cats[+i.dataset.pn].name = i.value; save(); }));
+  const row = k => { const [ci, r] = k.split(".").map(Number); const c = d.cats[ci]; c.rows ||= [{}, {}, {}]; c.rows[r] ||= {}; return c.rows[r]; };
+  v.querySelectorAll("[data-pb]").forEach(i => { i.addEventListener("input", () => { i.value = i.value.replace(/[^0-9]/g, ""); row(i.dataset.pb).bib = i.value; save(); }); i.addEventListener("change", renderPO); });
+  v.querySelectorAll("[data-pnm]").forEach(i => i.addEventListener("input", () => { row(i.dataset.pnm).name = i.value; save(); }));
+  v.querySelectorAll("[data-pc]").forEach(cb => cb.addEventListener("change", () => { const [ci, k] = cb.dataset.pc.split(".").map(Number); const c = d.cats[ci]; c.checks ||= {}; c.checks[k] = cb.checked; save(); renderPO(); }));
+  v.querySelectorAll("[data-pdel]").forEach(b => b.addEventListener("click", () => { d.cats.splice(+b.dataset.pdel, 1); save(); renderPO(); }));
+}
+setInterval(() => { if (ui.tab === "podium") { const w = document.querySelector(".po-when"), t = poNextRang(); if (w && t) w.textContent = t; } }, 30000);
+
+/* ---------- étiquettes nachmeldungen : plages de dossards pour le filtre race result ---------- */
+const lbData = () => { if (!state.lab || typeof state.lab !== "object") state.lab = {}; const d = state.lab; d.files ||= []; d.opt ||= { noBlk:true, noGiven:true, useNm:false }; return d; };
+const LB_EMPTY = /^(|-+|leer|vide|libre|frei|nachmeldung|nachmeldungen|nm|n\/a)$/i;
+function lbRanges(nums){
+  const a = [...new Set(nums)].filter(n => Number.isInteger(n) && n > 0).sort((x, y) => x - y), out = [];
+  for (let i = 0; i < a.length; i++) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(i === j ? String(a[i]) : a[i] + "-" + a[j]); i = j; }
+  return out;
+}
+function lbSheet(rows){
+  const isBibHead = v => /^(start\s*-?\s*nr\.?|startnr\.?|startnummer|stnr\.?|st\.?\s*nr\.?|dossard|bib|bib\s*no\.?|nr\.?|no\.?|n°|nummer)$/i.test(String(v ?? "").trim());
+  const isNameHead = v => /(name|nom|prénom|prenom|vorname|nachname|teilnehmer|participant)/i.test(String(v ?? "").trim());
+  let hr = -1, bc = -1;
+  for (let r = 0; r < Math.min(rows.length, 15) && hr < 0; r++) (rows[r] || []).forEach((v, c) => { if (hr < 0 && isBibHead(v)) { hr = r; bc = c; } });
+  const head = hr >= 0 ? (rows[hr] || []).map(v => String(v ?? "").trim()) : [];
+  if (bc < 0) { // pas d'en-tête : colonne avec le plus d'entiers
+    const cnt = {}; rows.slice(0, 200).forEach(r => (r || []).forEach((v, c) => { if (/^\d{1,6}$/.test(String(v ?? "").trim())) cnt[c] = (cnt[c] || 0) + 1; }));
+    bc = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (isNaN(bc)) bc = 0;
+  }
+  const nameCols = head.map((h, c) => isNameHead(h) ? c : -1).filter(c => c >= 0 && c !== bc);
+  const cols = head.length ? head : (rows[0] || []).map((_, c) => "colonne " + String.fromCharCode(65 + c));
+  return { hr, bc, nameCols, cols };
+}
+function lbNums(f){
+  const out = [], all = [];
+  f.rows.slice(f.hr + 1).forEach(r => {
+    const v = String((r || [])[f.bc] ?? "").trim(); if (!/^\d{1,6}$/.test(v)) return;
+    const n = +v; all.push(n);
+    if (f.onlyEmpty && f.nameCols.length && !f.nameCols.every(c => LB_EMPTY.test(String((r || [])[c] ?? "").trim()))) return;
+    out.push(n);
+  });
+  return { picked:out, all };
+}
+let lbFiles = []; // fichiers lus dans cette session (les lignes ne sont pas sauvegardées)
+async function lbRead(files){
+  const msg = $("lbMsg"); msg.className = "status"; msg.textContent = "lecture…";
+  try {
+    await zkEnsureXLSX();
+    for (const file of files) {
+      const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type:"array" });
+      wb.SheetNames.forEach(sn => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:false, defval:"" });
+        if (!rows.length) return;
+        const g = lbSheet(rows); if (!rows.some(r => /^\d{1,6}$/.test(String((r || [])[g.bc] ?? "").trim()))) return;
+        lbFiles.push({ id:uid(), name:file.name + (wb.SheetNames.length > 1 ? " · " + sn : ""), rows, ...g, onlyEmpty:g.nameCols.length > 0, on:true });
+      });
+    }
+    msg.textContent = ""; lbSync(); renderLB();
+  } catch(e){ msg.className = "status err"; msg.textContent = "le fichier n'a pas pu être lu : " + (e.message || "erreur"); }
+}
+function lbSync(){ // garde seulement les numéros retenus (pas les noms) dans la sauvegarde
+  const d = lbData(); d.files = lbFiles.map(f => ({ name:f.name, nums:f.on ? lbNums(f).picked : [] })); save();
+}
+function lbAll(){
+  const d = lbData(), o = d.opt, nmd = nmData();
+  let nums = (lbFiles.length ? lbFiles.filter(f => f.on).flatMap(f => lbNums(f).picked) : d.files.flatMap(f => f.nums || []));
+  if (o.useNm) nums = nums.concat(nmd.cats.flatMap(c => nmUnsure(c) ? [] : c.free));
+  const removed = { blk:0, given:0 };
+  nums = [...new Set(nums)].filter(n => { if (o.noBlk && nmd.blocked[n]) { removed.blk++; return false; } if (o.noGiven && nmd.given[n]) { removed.given++; return false; } return true; });
+  return { nums, removed };
+}
+function renderLB(){
+  const v = $("lbView"); if (!v || v.hidden) return;
+  const d = lbData(), o = d.opt, nmd = nmData();
+  let h = `<p class="pr-intro">dépose les excels donnés au printcenter : l'outil trouve la colonne des dossards et garde ceux sans nom (les nachmeldungen). il sort la plage à coller dans le filtre de la liste d'étiquettes de race result.</p>
+    <label class="nm-drop" id="lbDrop" for="lbFile"><b>déposer les excels du printcenter</b><small>.xlsx, .xls ou .csv · plusieurs fichiers d'un coup possible</small></label>
+    <input type="file" id="lbFile" accept=".xlsx,.xls,.csv" multiple hidden><div class="status" id="lbMsg"></div>`;
+  if (lbFiles.length) {
+    h += `<div class="lb-files">` + lbFiles.map(f => { const r = lbNums(f);
+      return `<div class="lb-file"><b><label><input type="checkbox" class="cb" data-lon="${f.id}" ${f.on ? "checked" : ""}>${esc(f.name)}</label></b><span class="po-badge">${r.picked.length} / ${r.all.length}</span>
+        <div class="meta"><span>colonne dossard : <select data-lcol="${f.id}">${f.cols.map((c, i) => `<option value="${i}"${i === f.bc ? " selected" : ""}>${esc(c || "colonne " + (i + 1))}</option>`).join("")}</select></span>
+        ${f.nameCols.length ? `<label><input type="checkbox" class="cb" data-lempty="${f.id}" ${f.onlyEmpty ? "checked" : ""}>seulement les dossards sans nom (${esc(f.nameCols.map(c => f.cols[c]).join(", "))})</label>` : `<span>pas de colonne nom trouvée : tous les dossards sont pris</span>`}</div></div>`; }).join("") + `</div>`;
+  } else if (d.files.length) h += `<p class="nm-left" style="margin:10px 0">dernier calcul : ${esc(d.files.map(f => f.name).join(", "))} (redépose les fichiers pour changer les réglages)</p>`;
+  h += `<div class="lb-opts">
+      <label><input type="checkbox" class="cb" data-lopt="useNm" ${o.useNm ? "checked" : ""}>ajouter les dossards libres de l'onglet nachmeldungen${nmd.cats.length ? "" : " (aucun export importé)"}</label>
+      <label><input type="checkbox" class="cb" data-lopt="noBlk" ${o.noBlk ? "checked" : ""}>retirer les dossards bloqués</label>
+      <label><input type="checkbox" class="cb" data-lopt="noGiven" ${o.noGiven ? "checked" : ""}>retirer les dossards déjà donnés</label></div>`;
+  const { nums, removed } = lbAll(), rg = lbRanges(nums), plain = rg.join(","), filt = `[Startnr] IN "${plain}"`;
+  if (nums.length) {
+    h += `<div class="lb-out"><h2>${nums.length} étiquette${nums.length > 1 ? "s" : ""} · ${rg.length} plage${rg.length > 1 ? "s" : ""}</h2>
+      <p>${removed.blk ? removed.blk + " bloqué" + (removed.blk > 1 ? "s" : "") + " retiré" + (removed.blk > 1 ? "s" : "") + " · " : ""}${removed.given ? removed.given + " déjà donné" + (removed.given > 1 ? "s" : "") + " retiré" + (removed.given > 1 ? "s" : "") + " · " : ""}à coller dans « Allgemeiner Filter », tri par Startnr.</p>
+      <div class="lb-row"><span>filtre complet</span><button class="cpy" type="button" id="lbCpF">copier</button></div><code class="lb-code">${esc(filt)}</code>
+      <div class="lb-row"><span>plages seules</span><button class="cpy" type="button" id="lbCpP">copier</button></div><code class="lb-code">${esc(plain)}</code></div>`;
+  } else h += `<div class="wl-empty">aucun dossard pour l'instant. dépose un fichier ou coche les dossards libres de l'onglet nachmeldungen.</div>`;
+  v.innerHTML = h;
+  $("lbFile").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) lbRead(fs); });
+  const dz = $("lbDrop"); ["dragenter","dragover"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add("over"); })); ["dragleave","drop"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove("over"); })); dz.addEventListener("drop", e => { const fs = [...e.dataTransfer.files]; if (fs.length) lbRead(fs); });
+  const F = id => lbFiles.find(f => f.id === id);
+  v.querySelectorAll("[data-lon]").forEach(c => c.addEventListener("change", () => { F(c.dataset.lon).on = c.checked; lbSync(); renderLB(); }));
+  v.querySelectorAll("[data-lempty]").forEach(c => c.addEventListener("change", () => { F(c.dataset.lempty).onlyEmpty = c.checked; lbSync(); renderLB(); }));
+  v.querySelectorAll("[data-lcol]").forEach(s => s.addEventListener("change", () => { const f = F(s.dataset.lcol); f.bc = +s.value; f.nameCols = f.nameCols.filter(c => c !== f.bc); lbSync(); renderLB(); }));
+  v.querySelectorAll("[data-lopt]").forEach(c => c.addEventListener("change", () => { o[c.dataset.lopt] = c.checked; save(); renderLB(); }));
+  $("lbCpF")?.addEventListener("click", e => copyText(filt, e.currentTarget));
+  $("lbCpP")?.addEventListener("click", e => copyText(plain, e.currentTarget));
+}
+
+/* ---------- choix des onglets ---------- */
+const TAB_NAMES = {};
+document.querySelectorAll(".tab-btn").forEach(b => { const c = b.cloneNode(true); c.querySelectorAll(".badge,svg").forEach(x => x.remove()); TAB_NAMES[b.dataset.tab] = c.textContent.trim(); });
+function renderTabPanel(){
+  const ht = hidTabs(), list = $("tpList");
+  list.innerHTML = Object.keys(TAB_NAMES).map(t => `<label class="tp-chip${ht[t] ? " off" : ""}"><input type="checkbox" class="cb" data-tp="${t}" ${ht[t] ? "" : "checked"}>${esc(TAB_NAMES[t])}</label>`).join("");
+  list.querySelectorAll("[data-tp]").forEach(c => c.addEventListener("change", () => {
+    const t = c.dataset.tp;
+    if (!c.checked && Object.keys(TAB_NAMES).filter(x => !ht[x]).length <= 1) { c.checked = true; return; }
+    if (c.checked) delete ht[t]; else ht[t] = true;
+    save(); renderTabPanel(); renderAll();
+  }));
+}
+$("tabCfg").addEventListener("click", () => { const p = $("tabPanel"), open = p.hidden; p.hidden = !open; $("tabCfg").setAttribute("aria-expanded", String(open)); if (open) renderTabPanel(); });
+
+/* ---------- note rapide vers le protocole ---------- */
+const QN_KEY = "abschluss-arbeiten:qn-dest";
+function qnFill(){
+  const sel = $("qnDest"); let last = "bemerkungen"; try { last = localStorage.getItem(QN_KEY) || last; } catch(e){}
+  sel.innerHTML = `<option value="__notes">onglet notes</option><optgroup label="protokoll">` + PR_FIELDS.map(f => `<option value="${f.k}">${esc(f.l)}</option>`).join("") + `</optgroup>`;
+  sel.value = [...sel.options].some(o => o.value === last) ? last : "bemerkungen";
+}
+function qnOpen(open){ $("qnSheet").hidden = !open; $("qnFab").setAttribute("aria-expanded", String(open)); if (open) { qnFill(); $("qnMsg").textContent = ""; $("qnText").focus(); } }
+function qnAdd(){
+  const t = $("qnText").value.trim(), dest = $("qnDest").value;
+  if (!t) { $("qnMsg").className = "status err"; $("qnMsg").textContent = "écris d'abord la note."; return; }
+  let where;
+  if (dest === "__notes") { state.notes = (state.notes ? state.notes.replace(/\s+$/, "") + "\n" : "") + "• " + t; where = "notes"; }
+  else { const p = prData(), k = dest + ".t"; p[k] = (p[k] && p[k].trim() ? p[k].replace(/\s+$/, "") + "\n" : "") + t; where = (PR_FIELDS.find(f => f.k === dest) || {}).l || dest; }
+  try { localStorage.setItem(QN_KEY, dest); } catch(e){}
+  save(); $("qnText").value = ""; $("qnMsg").className = "status"; $("qnMsg").textContent = "✓ ajouté à « " + where + " »";
+  if (ui.tab === "protokoll") renderPR(); if (ui.tab === "notes") renderNT();
+  $("qnText").focus();
+}
+$("qnFab").addEventListener("click", () => qnOpen($("qnSheet").hidden));
+$("qnClose").addEventListener("click", () => qnOpen(false));
+$("qnAdd").addEventListener("click", qnAdd);
+$("qnText").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); qnAdd(); } if (e.key === "Escape") qnOpen(false); });
+
+/* ---------- alertes avant les heures de la journée ---------- */
+const AL_KEY = "abschluss-arbeiten:alerts";
+let al = { on:false, min:"10", fired:{} };
+try { const r = localStorage.getItem(AL_KEY); if (r) al = Object.assign(al, JSON.parse(r)); } catch(e){}
+(() => { const today = new Date().toDateString(); Object.keys(al.fired || {}).forEach(k => { if (!k.startsWith(today)) delete al.fired[k]; }); })();
+const alSave = () => { try { localStorage.setItem(AL_KEY, JSON.stringify(al)); } catch(e){} };
+let alCtx = null;
+function alAudio(){ try { alCtx = alCtx || new (window.AudioContext || window.webkitAudioContext)(); alCtx.resume(); } catch(e){} }
+function alBeep(){
+  try { alAudio(); const t0 = alCtx.currentTime;
+    [0, .3, .6].forEach(d => { const o = alCtx.createOscillator(), g = alCtx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, t0 + d); g.gain.exponentialRampToValueAtTime(.3, t0 + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d + .2); o.connect(g); g.connect(alCtx.destination); o.start(t0 + d); o.stop(t0 + d + .22); });
+  } catch(e){}
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){}
+}
+function alCheck(){
+  const info = $("alInfo");
+  if (!al.on) { info.textContent = ""; return; }
+  const now = new Date(), nm = now.getHours()*60 + now.getMinutes(), day = now.toDateString(), min = Math.max(1, parseInt(al.min, 10) || 10);
+  const evs = (state.events || []).map(e => ({ ...e, m: toMin(e.time) })).filter(e => e.m !== null && e.m >= nm).sort((a, b) => a.m - b.m);
+  info.textContent = evs.length ? "alertes actives · prochaine : " + (evs[0].label || TYPE_LBL[evs[0].type]) + " à " + fmt(evs[0].m) : "alertes actives · plus aucune heure aujourd'hui";
+  for (const e of evs) {
+    if (e.m - nm > min) break;
+    const key = day + "|" + e.time + "|" + (e.label || e.type);
+    if (al.fired[key]) continue;
+    al.fired[key] = 1; alSave();
+    $("alTxt").textContent = (e.m === nm ? "maintenant" : "dans " + (e.m - nm) + " min") + " · " + (e.label || TYPE_LBL[e.type] || "") + " (" + fmt(e.m) + ")";
+    $("alBanner").hidden = false; alBeep(); break;
+  }
+}
+$("alOn").checked = !!al.on; $("alMin").value = al.min;
+$("alOn").addEventListener("change", e => { al.on = e.target.checked; alSave(); if (al.on) alAudio(); alCheck(); });
+$("alMin").addEventListener("input", e => { e.target.value = e.target.value.replace(/[^0-9]/g, "").slice(0, 3); al.min = e.target.value; alSave(); alCheck(); });
+$("alOk").addEventListener("click", () => { $("alBanner").hidden = true; });
+setInterval(alCheck, 20000); setTimeout(alCheck, 500);
+
+/* ---------- dépannage internet pas à pas ---------- */
+const NET = {
+  s1:{ q:"l'onduleur (USV) est-il allumé ?", h:"le LTE interne s'allume automatiquement avec l'onduleur.", yes:"s2", no:"f_usv" },
+  f_usv:{ a:"allume l'onduleur : appuie au moins 5 secondes jusqu'au clic, puis attends 2 à 3 minutes que le routeur LTE démarre.", next:"s2", nl:"c'est fait, on continue" },
+  s2:{ q:"les voyants du routeur LTE sont-ils allumés ?", yes:"s3", no:"f_power" },
+  f_power:{ a:"vérifie que le routeur est bien branché sur l'onduleur. si oui : débranche-le 10 secondes, rebranche-le, attends 2 à 3 minutes.", next:"s2", nl:"réessayer" },
+  s3:{ q:"ton ordi est-il connecté au réseau du bus (wi-fi du bus ou câble) ?", h:"pas ton partage de connexion ni un autre wi-fi.", yes:"s4", no:"f_conn" },
+  f_conn:{ a:"connecte-toi au wi-fi du bus, ou branche un câble LAN entre l'ordi et le routeur.", next:"s3", nl:"c'est fait" },
+  s4:{ q:"la page 10.1.1.1 s'ouvre-t-elle dans le navigateur ?", h:"c'est la page du routeur LTE.", yes:"s5", no:"f_local" },
+  f_local:{ a:"l'ordi ne parle pas au routeur : essaie un autre câble ou un autre port, coupe un éventuel VPN, puis éteins et rallume le wi-fi de l'ordi.", next:"s4", nl:"réessayer" },
+  s5:{ q:"sur la page du routeur, y a-t-il du réseau mobile (barres, 4G / LTE) ?", yes:"s6", no:"f_signal" },
+  f_signal:{ a:"pas de réseau mobile à cet endroit. options : connexion externe par câble LAN dans le port WAN, ou WLAN bridge sur le port PoE. en dépannage court : partage de connexion de ton téléphone.", next:"end", nl:"toujours rien" },
+  s6:{ q:"internet marche-t-il sur un autre appareil connecté au bus ?", yes:"f_pc", no:"f_router" },
+  f_pc:{ a:"le souci vient de cet ordi : redémarre-le, ou passe-le sur câble.", next:"end", nl:"toujours rien" },
+  f_router:{ a:"le routeur a du réseau mais ne le partage pas : redémarre-le (débrancher 10 secondes, rebrancher, attendre 3 minutes).", next:"end", nl:"toujours rien" },
+  end:{ a:"appelle ton contact technique et dis-lui à quelle étape tu t'es arrêtée.", tel:true }
+};
+const NET_TEL = "abschluss-arbeiten:net-tel";
+let netStack = [];
+function netShow(id){
+  const s = NET[id], box = $("netStep");
+  const qs = Object.keys(NET).filter(k => NET[k].q), qi = qs.indexOf(id);
+  let h = `<p class="net-steps">${qi >= 0 ? "question " + (qi + 1) + " sur " + qs.length : "à faire"}</p>`;
+  if (s.q) h += `<p class="net-q">${esc(s.q)}</p>` + (s.h ? `<p class="net-h">${esc(s.h)}</p>` : "") + (s.code ? `<span class="code"><span>${esc(s.code)}</span></span>` : "");
+  else h += `<p class="net-a">${esc(s.a)}</p>`;
+  if (s.tel) { let tel = ""; try { tel = localStorage.getItem(NET_TEL) || ""; } catch(e){}
+    h += `<div class="net-tel"><input class="field" id="netTel" placeholder="numéro du contact technique" value="${esc(tel)}" inputmode="tel" style="max-width:220px">${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g, ""))}">appeler</a>` : ""}</div>`; }
+  h += `<div class="net-acts">${netStack.length ? `<button class="net-back" type="button" id="netBack">← retour</button>` : ""}`;
+  if (s.q) h += `<button class="btn ghost" type="button" data-go="${s.no}">non</button><button class="btn" type="button" data-go="${s.yes}">oui</button>`;
+  else { h += `<button class="btn ghost" type="button" id="netOk">ça remarche ✓</button>`; if (s.next) h += `<button class="btn" type="button" data-go="${s.next}">${esc(s.nl)}</button>`; }
+  h += `</div>`;
+  box.innerHTML = h;
+  box.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { netStack.push(id); netShow(b.dataset.go); }));
+  $("netBack")?.addEventListener("click", () => netShow(netStack.pop()));
+  $("netOk")?.addEventListener("click", netClose);
+  $("netTel")?.addEventListener("change", e => { try { localStorage.setItem(NET_TEL, e.target.value.trim()); } catch(_){} netShow(id); });
+}
+function netClose(){ $("netModal").hidden = true; }
+$("netBtn").addEventListener("click", () => { netStack = []; $("netModal").hidden = false; netShow("s1"); });
+$("netClose").addEventListener("click", netClose);
+$("netModal").addEventListener("click", e => { if (e.target.id === "netModal") netClose(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("netModal").hidden) netClose(); });
+
+/* ---------- plus de vie : icônes d'onglets, en-tête, message de progression ---------- */
+const TAB_ICONS = {
+  avant:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 3h6v3H9zM9 13l2 2 4-4"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  surplace:'<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
+  dossards:'<rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="7.5" cy="9.5" r=".6"/><circle cx="16.5" cy="9.5" r=".6"/><path d="M9.5 14h5"/>',
+  zieleinlauf:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  noshow:'<path d="M5 20V11M12 20V5M19 20v-7"/>',
+  chrono:'<circle cx="12" cy="13" r="7"/><path d="M12 13V9.5M10 3h4M18 6l1.5-1.5"/>',
+  calcul:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+  notes:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>',
+  nachmeldungen:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M12 9v6M9 12h6"/>',
+  etiquettes:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+  podium:'<path d="M3 20h18M5 20v-6h4v6M10 20V9h4v11M15 20v-8h4v8"/>',
+  protokoll:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'
+};
+document.querySelectorAll(".tab-btn").forEach(b => { const ic = TAB_ICONS[b.dataset.tab]; if (ic && !b.querySelector("svg")) b.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>`); });
+function renderHero(){
+  const now = new Date(), h = now.getHours();
+  const hi = h < 12 ? "bonjour" : h < 18 ? "bon après-midi" : "bonsoir";
+  const day = now.toLocaleDateString("fr-CH", { weekday:"long", day:"numeric", month:"long" });
+  $("heroSub").innerHTML = esc(hi + " · " + day) + (state.title ? " · <b>" + esc(state.title) + "</b>" : "");
+  $("heroBib").textContent = String(now.getDate()).padStart(2, "0") + "." + String(now.getMonth() + 1).padStart(2, "0");
+}
+$("eventTitle").addEventListener("input", renderHero);
+function progressMsg(done, total){
+  const m = $("progressMsg"); if (!m) return;
+  if (!total) { m.textContent = ""; return; }
+  const p = done / total;
+  m.textContent = p === 0 ? "rien de coché pour l'instant" : p < 0.34 ? "c'est parti" : p < 0.67 ? "ça avance bien" : p < 1 ? "presque fini, encore " + (total - done) : "tout est fait ✓";
+}
+
+function renderTabs(){
+  const ht = state.hiddenTabs || {};
+  document.querySelectorAll(".tab-btn").forEach(b => { b.hidden = !!ht[b.dataset.tab]; });
+  if (ht[ui.tab]) { const first = [...document.querySelectorAll(".tab-btn")].find(b => !ht[b.dataset.tab]); if (first) ui.tab = first.dataset.tab; }
+  document.body.dataset.tab = ui.tab; renderHero();
+  $("netBtn").hidden = ui.tab !== "surplace";
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === ui.tab));
+  const d = ui.tab === "dossards", z = ui.tab === "zieleinlauf", n = ui.tab === "noshow", c = ui.tab === "chrono", k = ui.tab === "calcul", nt = ui.tab === "notes", pr = ui.tab === "protokoll", nmT = ui.tab === "nachmeldungen", po = ui.tab === "podium", lb = ui.tab === "etiquettes", nc = d || z || n || c || k || nt || pr || nmT || po || lb;
+  $("progressBlock").hidden = nc; $("sections").hidden = nc; $("dossardsView").hidden = !d; $("zkView").hidden = !z; $("nsView").hidden = !n; $("mailView").hidden = ui.tab !== "mail";
+  $("cpView").hidden = !c; $("chView").hidden = !k; $("ntView").hidden = !nt; $("prView").hidden = !pr; $("nmView").hidden = !nmT; $("poView").hidden = !po; $("lbView").hidden = !lb;
+  if (!DATA[ui.tab] && ui.tab !== "mail") document.body.classList.remove("all-done");
+  $("calloutAvant").hidden = ui.tab !== "avant"; $("calloutSurplace").hidden = ui.tab !== "surplace";
+}
+function renderAll(){ renderTabs(); renderChecklist(); renderWaitlist(); renderMails(); if (ui.tab === "dossards") { renderTimeline(); renderEvents(); } if (ui.tab === "zieleinlauf") renderZK(); if (ui.tab === "noshow") renderNS(); if (ui.tab === "chrono") { renderCP(); cpStart(); } if (ui.tab === "calcul") renderCH(); if (ui.tab === "notes") renderNT(); if (ui.tab === "protokoll") renderPR(); if (ui.tab === "nachmeldungen") renderNM(); if (ui.tab === "podium") renderPO(); if (ui.tab === "etiquettes") renderLB(); }
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => { ui.tab = b.dataset.tab; saveUi(); renderAll(); }));
+
+$("eventTitle").value = state.title || "";
+$("eventTitle").addEventListener("input", e => { state.title = e.target.value; save(); });
+
+function renderFooter(confirming){
+  const f = $("footer");
+  if (!confirming) {
+    f.innerHTML = `<button class="reset-btn" type="button" id="newRace">nouvelle course</button>`;
+    $("newRace").addEventListener("click", () => renderFooter(true));
+  } else {
+    f.innerHTML = `<span class="confirm-txt">tout effacer (cases, points ajoutés, mail, heures, dossards, ruban du chronoprinter) ?</span><button class="reset-btn" type="button" id="nrNo">annuler</button><button class="reset-btn danger" type="button" id="nrYes">oui, nouvelle course</button>`;
+    $("nrNo").addEventListener("click", () => renderFooter(false));
+    $("nrYes").addEventListener("click", () => {
+      state = empty(); save(); $("eventTitle").value = ""; $("docStatus").textContent = "";
+      renderFooter(false); renderAll(); window.scrollTo({ top:0, behavior:"smooth" });
+    });
+  }
+}
+renderFooter(false);
+renderAll();
+
+/* ---------- sauvegarde : exporter / importer ---------- */
+let bkPending = null;
+function bkMsg(t, cls){ const m = $("bkMsg"); m.textContent = t; m.className = "bk-msg" + (cls ? " " + cls : ""); }
+function renderBackup(){
+  const r = $("bkRow");
+  if (bkPending) {
+    const d = bkPending.data, when = d.exportedAt ? new Date(d.exportedAt).toLocaleString("fr-CH", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" }) : "date inconnue";
+    r.innerHTML = `<span class="confirm-txt">remplacer tout par la sauvegarde « ${esc(d.state && d.state.title || "sans nom")} » du ${esc(when)} ?</span><button class="reset-btn" type="button" id="bkNo">annuler</button><button class="reset-btn danger" type="button" id="bkYes">oui, importer</button>`;
+    $("bkNo").addEventListener("click", () => { bkPending = null; bkMsg(""); renderBackup(); });
+    $("bkYes").addEventListener("click", bkApply);
+  } else {
+    r.innerHTML = `<button class="reset-btn" type="button" id="bkExp">exporter une sauvegarde</button><button class="reset-btn" type="button" id="bkImp">importer une sauvegarde</button>`;
+    $("bkExp").addEventListener("click", bkExport);
+    $("bkImp").addEventListener("click", () => $("bkFile").click());
+  }
+}
+async function bkExport(){
+  const data = { app:"checklist-evenement", version:1, exportedAt:Date.now(), state:JSON.parse(JSON.stringify(state)), noshow:JSON.parse(JSON.stringify(ns)), calcul:JSON.parse(JSON.stringify(ch)) };
+  const d = new Date(), stamp = d.getFullYear() + "-" + cp2(d.getMonth()+1) + "-" + cp2(d.getDate());
+  const slug = String(state.title || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  const filename = "sauvegarde-checklist" + (slug ? "-" + slug : "") + "-" + stamp + ".json";
+  const text = JSON.stringify(data, null, 2);
+  const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+  if (!dl) { /* page ouverte hors de claude.ai (fichier local) : téléchargement classique */
+    try { const url = URL.createObjectURL(new Blob([text], { type:"application/json" })); const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000); bkMsg("sauvegarde exportée : " + filename, "ok"); }
+    catch(_) { bkMsg("l'export n'a pas pu se faire ici.", "err"); }
+    return; }
+  try { await dl.save({ filename, data:text }); bkMsg("sauvegarde exportée : " + filename, "ok"); }
+  catch(e){
+    if (e && e.code === "declined") bkMsg("export annulé.");
+    else if (e && e.code === "rate_limited") bkMsg("une fenêtre de téléchargement est déjà ouverte, réessaie dans un instant.", "err");
+    else bkMsg("l'export n'a pas pu se faire ici.", "err");
+  }
+}
+$("bkFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.app !== "checklist-evenement" || !d.state || typeof d.state !== "object") throw new Error("format");
+    bkPending = { data:d }; bkMsg(""); renderBackup();
+  } catch(_){ bkPending = null; bkMsg("ce fichier n'est pas une sauvegarde de la checklist.", "err"); renderBackup(); }
+});
+function bkApply(){
+  const d = bkPending.data; bkPending = null;
+  state = promoteCustom(Object.assign(empty(), d.state)); save();
+  if (d.noshow && Array.isArray(d.noshow.entries)) { ns = Object.assign({ updatedAt:0, entries:[] }, d.noshow); nsSave(); }
+  if (d.calcul && typeof d.calcul === "object") { ch = Object.assign(ch, d.calcul, { vals:Object.assign({}, ch.vals, d.calcul.vals || {}) }); chSave(); }
+  $("eventTitle").value = state.title || ""; $("docStatus").textContent = "";
+  renderAll(); renderBackup(); bkMsg("sauvegarde importée.", "ok");
+}
+renderBackup();
+</script>
+
+</body></html>
