@@ -299,3 +299,33 @@ details summary { cursor: pointer; color: var(--acc-fonce); margin: 6px 0; }
 .proj-row span { color: var(--gris); font-size: .92rem; flex: 0 0 auto; }
 .proj-row select { flex: 1; min-width: 0; }
 .hint { margin: 0; font-size: .85rem; color: #8A6D1F; background: var(--jaune-pale); border-radius: 10px; padding: 6px 10px; }
+
+/* ---------- finanzen ---------- */
+.fin-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; height: 220px; align-items: stretch; }
+.fin-col { border: none; background: none; padding: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; border-radius: 8px; }
+.fin-col.on .fin-m { color: var(--acc-fonce); font-weight: 600; }
+.fin-col.on .fin-stack { outline: 2px solid var(--acc); outline-offset: 2px; }
+.fin-pct { font-size: .72rem; color: var(--gris); text-align: center; min-height: 1em; }
+.fin-stack { flex: 1; position: relative; background: var(--ligne-douce); border-radius: 6px; }
+.fin-stack i { position: absolute; left: 0; right: 0; }
+.fin-fix { bottom: 0; background: var(--acc-pale); border-radius: 0 0 6px 6px; }
+.fin-p { background: var(--acc); border-radius: 6px 6px 0 0; }
+.fin-full { border-top: 2px dashed var(--rose); height: 0; }
+.fin-m { font-size: .75rem; color: var(--gris); text-align: center; }
+.fin-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .82rem; color: var(--gris); margin-top: 10px; }
+.fin-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; position: static; }
+.fin-legend .fin-full-l { border-top: 2px dashed var(--rose); height: 0; border-radius: 0; }
+.fin-tbl { width: 100%; border-collapse: collapse; }
+.fin-tbl td { padding: 7px 4px; border-bottom: 1px solid var(--ligne-douce); }
+.fin-tbl td.num { text-align: right; white-space: nowrap; }
+.fin-tbl tr.b td { font-weight: 600; }
+.fin-list { list-style: none; padding: 0; margin: 10px 0 0; font-size: .9rem; }
+.fin-list li { display: grid; grid-template-columns: 72px 1fr auto; gap: 8px; padding: 4px 0; }
+.fin-cfg { border-collapse: collapse; font-size: .85rem; }
+.fin-cfg th { font-weight: 400; color: var(--gris); text-align: left; padding: 4px; }
+.fin-cfg td { padding: 3px; }
+.fin-cfg input { border: 1px solid var(--ligne); border-radius: 8px; padding: 5px 6px; width: 100%; min-width: 70px; font-size: 14px; }
+.fin-cfg td.pair { display: flex; gap: 3px; min-width: 120px; }
+.fin-cfg td.pair input { min-width: 52px; }
+input[type=number], input[type=month] { border: 1px solid var(--ligne); border-radius: 12px; padding: 9px 12px; background: var(--surface); min-width: 0; font-size: 16px; }
+@media (max-width: 600px) { .fin-bars { gap: 3px; height: 180px; } .fin-pct { font-size: .6rem; } }

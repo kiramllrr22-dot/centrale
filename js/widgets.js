@@ -21,7 +21,7 @@ export function plantSVG(p) {
 
 const PIE_COLORS = ['#7E9FD6', '#D98DAE', '#9A86C9', '#9FD8D8', '#E8B98A', '#8FCBA0', '#F2B8CF', '#B8B2BE'];
 // parts : [{ label, h, color? }]
-export function pieCard(title, parts, empty = 'noch nichts erfasst') {
+export function pieCard(title, parts, empty = 'noch nichts erfasst', f = hhmm) {
   parts = parts.filter(p => p.h > 0).map((p, i) => ({ ...p, color: p.color || PIE_COLORS[i % PIE_COLORS.length] }));
   const total = parts.reduce((a, p) => a + p.h, 0);
   if (!total) return `<div class="card"><h2 class="sec" style="margin-top:0">${title}</h2><p class="muted">${empty}</p></div>`;
@@ -30,11 +30,11 @@ export function pieCard(title, parts, empty = 'noch nichts erfasst') {
   const slices = parts.map(p => {
     const a1 = a0 + p.h / total * 2 * Math.PI, large = a1 - a0 > Math.PI ? 1 : 0;
     const d = parts.length === 1 ? 'M60 6 a54 54 0 1 1 -0.01 0z' : `M60 60 L${P(a0)} A54 54 0 ${large} 1 ${P(a1)}z`;
-    a0 = a1; return `<path d="${d}" fill="${p.color}" stroke="#fff" stroke-width="2"><title>${esc(p.label)} · ${hhmm(p.h)}</title></path>`;
+    a0 = a1; return `<path d="${d}" fill="${p.color}" stroke="#fff" stroke-width="2"><title>${esc(p.label)} · ${f(p.h)}</title></path>`;
   }).join('');
   return `<div class="card"><h2 class="sec" style="margin-top:0">${title}</h2><div class="pie-wrap">
     <svg viewBox="0 0 120 120" class="pie">${slices}</svg>
-    <ul class="legend">${parts.map(p => `<li><i style="background:${p.color}"></i><span>${esc(p.label)}</span><span class="num muted">${hhmm(p.h)} · ${Math.round(p.h / total * 100)} %</span></li>`).join('')}</ul>
+    <ul class="legend">${parts.map(p => `<li><i style="background:${p.color}"></i><span>${esc(p.label)}</span><span class="num muted">${f(p.h)} · ${Math.round(p.h / total * 100)} %</span></li>`).join('')}</ul>
   </div></div>`;
 }
 
