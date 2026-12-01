@@ -6,7 +6,7 @@ import { esc, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, 
 const XLSX_URL = '../lib/xlsx.mjs'; // sheetjs 0.18.5, copie locale
 async function readSheet(file) {
   const XLSX = await import(XLSX_URL);
-  const wb = XLSX.read(await file.arrayBuffer());
+  const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
 }
 // garde « Datasport intern » + projets de 2025 et après, sans les « Datasport intern <année> »
@@ -20,6 +20,16 @@ export function filterProjects(names) {
     if (y >= 2025) out.add(n);
   });
   return [...out].sort();
+}
+
+// date excel / texte → "aaaa-mm-jj"
+function toIso(v) {
+  if (v instanceof Date && !isNaN(v)) { const d = new Date(v.getTime() + 12 * 36e5); return d.toISOString().slice(0, 10); }
+  if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+  const s = String(v || '').trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return `${m[1]}-${m[2]}-${m[3]}`;
+  if ((m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return null;
 }
 
 export default {
@@ -47,6 +57,8 @@ export default {
         <p class="muted" style="font-size:.9rem">dans odoo, exporte la liste des projets (project.project) et celle des aufgaben (project.task), puis choisis les fichiers ici. on garde seulement « Datasport intern » et les projets de 2025 et après.</p>
         <div class="add-row"><label class="btn file">importer les projets<input type="file" accept=".xlsx,.xls,.csv" data-change="importProjects" hidden></label>
         <label class="btn file">importer les aufgaben<input type="file" accept=".xlsx,.xls,.csv" data-change="importTasks" hidden></label></div>
+        <p class="muted" style="font-size:.9rem;margin-top:12px">pour retrouver tes heures déjà saisies dans odoo : exporte tes zeiterfassungen (account.analytic.line) et importe le fichier ici. les doublons sont ignorés, et ces heures sont marquées comme déjà dans odoo (✓).</p>
+        <div class="add-row"><label class="btn file">importer mes heures odoo<input type="file" accept=".xlsx,.xls,.csv" data-change="importHours" hidden></label></div>
         ${st.odooProjects.length ? `<details style="margin-top:10px"><summary>voir les projets (${st.odooProjects.length})</summary><ul class="plist">${st.odooProjects.map(p => `<li><b>${esc(shortOdoo(p))}</b> <span class="muted">${esc(p)}</span></li>`).join('')}</ul></details>` : ''}
         <details><summary>voir les aufgaben (${st.odooTasks.length})</summary><ul class="plist">${st.odooTasks.map(t => `<li><b>${esc(shortTask(t))}</b> <span class="muted">${esc(t)}</span></li>`).join('')}</ul></details>
       </section>
@@ -89,6 +101,24 @@ export default {
         const list = titles.sort((a, b) => order(a) - order(b) || a.localeCompare(b));
         if (!list.length) return toast('aucune aufgabe ssm trouvée');
         M.saveSettings({ odooTasks: list }); toast(`${list.length} aufgaben importées`); ctx.render();
+      } catch (e) { toast('import impossible : ' + e.message); }
+    },
+    async importHours(file, ctx) {
+      try {
+        const rows = await readSheet(file);
+        if (!rows.length || !('Menge' in rows[0]) || !('Datum' in rows[0])) return toast('colonnes datum / menge introuvables');
+        const key = e => [e.date, e.project, e.task, (e.desc || '').trim(), (+e.h).toFixed(2)].join('|');
+        const seen = new Set(M.entries().map(e => key({ ...e, project: M.projectOf(e) })));
+        let added = 0, skipped = 0;
+        rows.forEach(r => {
+          const date = toIso(r.Datum), h = parseFloat(String(r.Menge).replace(',', '.'));
+          if (!date || !(h > 0)) return;
+          const e = { date, project: String(r.Projekt || '').trim(), task: String(r.Aufgabe || '').trim(), desc: String(r.Beschreibung || '').trim(), h: Math.round(h * 100) / 100 };
+          if (seen.has(key(e))) { skipped++; return; }
+          seen.add(key(e));
+          db.put('entry', { ...e, event: M.eventForProject(e.project)?.id || null, exported: true }); added++;
+        });
+        toast(`${added} heures importées${skipped ? ` · ${skipped} déjà là` : ''}`); ctx.render();
       } catch (e) { toast('import impossible : ' + e.message); }
     },
     async restore(file, ctx) {
