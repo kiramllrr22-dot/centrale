@@ -30,6 +30,8 @@ const state = {
   page: { work: 'uebersicht', acad: 'apercu', perso: 'resumen' },
   focus: null, // { keep, until }
   taskFilter: 'alle',
+  termView: 'liste', // liste | kalender
+  calMonth: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
   events: [
     { id: 'esc', name: "course de l'escalade", ort: 'genève', date: d(4), color: '#7E9FD6', odoo: "28112 Course de l'Escalade, Genève 2026", rolle: 'EL',
       ms: [['anmeldung offen', d(-60)], ['stnr-prod', d(-8)], ['startlisten', d(2)], ['vor ort', d(4)]] },
@@ -129,10 +131,11 @@ const PAGES = {
       <div class="card"><div class="stat num">${hhmm(weekH)}</div><div class="stat-label">diese woche · ziel ${state.weekTarget}h</div></div>
       <div class="card"><div class="stat num">${pad(next.length)}</div><div class="stat-label">kommende events</div></div>
     </div>
-    <div class="grid-2" style="margin-top:14px">
-      <div class="card"><h2 class="sec" style="margin-top:0">nächste termine <small>14 tage</small></h2>
-        ${upcoming.map(x => `<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--ligne-douce)">
-          <span class="num muted" style="width:70px">${fmt(x.dt)}</span><span style="flex:1"><b style="color:${x.e.color}">●</b> ${esc(x.e.name)}</span><span class="tag">${esc(x.l)}</span></div>`).join('')}
+    <div class="grid-2 ${state.termView === 'kalender' ? 'wide' : ''}" style="margin-top:14px">
+      <div class="card"><h2 class="sec" style="margin-top:0">${state.termView === 'kalender' ? 'kalender' : 'nächste termine'}
+          <span class="toggle"><button class="${state.termView !== 'kalender' ? 'on' : ''}" data-view="liste">liste</button><button class="${state.termView === 'kalender' ? 'on' : ''}" data-view="kalender">kalender</button></span></h2>
+        ${state.termView === 'kalender' ? calendar() : upcoming.map(x => `<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--ligne-douce)">
+          <span class="num muted" style="width:70px">${fmt(x.dt)}</span><span style="flex:1"><b style="color:${x.e.color}">●</b> ${esc(x.e.name)}</span><span class="tag">${esc(x.l)}</span></div>`).join('') + '<p class="muted" style="font-size:.85rem;margin:8px 0 0">14 tage</p>'}
       </div>
       <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:6px">
         <h2 class="sec" style="margin-top:0;width:100%">deine pflanze</h2>${plantSVG(weekH / state.weekTarget)}
@@ -212,6 +215,9 @@ const PAGES = {
         <p class="muted" style="text-align:center;font-size:.9rem;margin:6px 0 0">sie wächst mit deinen stunden und blüht,<br>wenn dein wochenziel erreicht ist.</p>
       </div>
     </div>
+    <h2 class="sec">woche im überblick <small>nach projekt und aufgabe</small></h2>
+    <div class="grid-2 pies">${pieCard('projekte', weekSplit(e => odooProject(e.event) ? shortOdoo(odooProject(e.event)) : 'zu klassieren', e => evById(e.event)?.color || (e.event === null ? '#B8B2BE' : '#E6C36A')))}
+      ${pieCard('aufgaben', weekSplit(e => shortTask(e.task)))}</div>
     <h2 class="sec">heute erfasst <small class="num">${hhmm(todays.reduce((a, e) => a + e.h, 0))}</small></h2>
     <div class="card" style="padding:6px 10px;overflow-x:auto"><table class="entries"><tr><th>projekt</th><th>aufgabe</th><th>beschreibung</th><th>dauer</th></tr>
       ${todays.map(e => { const p = odooProject(e.event); return `<tr><td>${p ? esc(shortOdoo(p)) : '<span class="warn">⚠ zu klassieren</span>'}</td><td>${esc(shortTask(e.task))}</td><td>${esc(e.desc)}</td><td class="num">${hhmm(e.h)}</td></tr>`; }).join('')}
@@ -238,6 +244,50 @@ const PAGES = {
     ${soonCard(['tareas', 'facturas pendientes', 'presupuesto (cifrado)', 'calendario y plazos', 'nutrición & deporte', 'medikinet (cifrado)'], 5)}`;
   },
 };
+
+/* ---------- camemberts ---------- */
+const PIE_COLORS = ['#7E9FD6', '#D98DAE', '#9A86C9', '#9FD8D8', '#E8B98A', '#8FCBA0', '#F2B8CF', '#B8B2BE'];
+function weekSplit(keyFn, colorFn) {
+  const monday = iso(addDays(TODAY, -mon)), m = new Map();
+  state.entries.filter(e => e.date >= monday).forEach(e => {
+    const k = keyFn(e), cur = m.get(k) || { h: 0, color: colorFn ? colorFn(e) : null };
+    cur.h += e.h; m.set(k, cur);
+  });
+  return [...m].map(([label, v], i) => ({ label, h: v.h, color: v.color || PIE_COLORS[i % PIE_COLORS.length] })).sort((a, b) => b.h - a.h);
+}
+function pieCard(title, parts) {
+  const total = parts.reduce((a, p) => a + p.h, 0) || 1;
+  let a0 = -Math.PI / 2;
+  const slices = parts.map(p => {
+    const a1 = a0 + p.h / total * 2 * Math.PI, large = a1 - a0 > Math.PI ? 1 : 0;
+    const P = a => [60 + 54 * Math.cos(a), 60 + 54 * Math.sin(a)].map(n => n.toFixed(2)).join(' ');
+    const d = parts.length === 1 ? 'M60 6 a54 54 0 1 1 -0.01 0z' : `M60 60 L${P(a0)} A54 54 0 ${large} 1 ${P(a1)}z`;
+    a0 = a1; return `<path d="${d}" fill="${p.color}" stroke="#fff" stroke-width="2"><title>${esc(p.label)} · ${hhmm(p.h)}</title></path>`;
+  }).join('');
+  return `<div class="card"><h2 class="sec" style="margin-top:0">${title}</h2><div class="pie-wrap">
+    <svg viewBox="0 0 120 120" class="pie">${slices}</svg>
+    <ul class="legend">${parts.map(p => `<li><i style="background:${p.color}"></i><span>${esc(p.label)}</span><span class="num muted">${hhmm(p.h)} · ${Math.round(p.h / total * 100)} %</span></li>`).join('')}</ul>
+  </div></div>`;
+}
+
+/* ---------- calendrier (vue mois) ---------- */
+const MONATE = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+function calendar() {
+  const m = state.calMonth, first = new Date(m.getFullYear(), m.getMonth(), 1);
+  const start = addDays(first, -((first.getDay() + 6) % 7));
+  const items = state.events.flatMap(e => e.ms.map(([l, dt]) => ({ e, l, dt })));
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const day = addDays(start, i), key = iso(day);
+    if (i >= 35 && day.getMonth() !== m.getMonth()) break;
+    const its = items.filter(x => x.dt === key);
+    cells.push(`<div class="cal-day ${day.getMonth() !== m.getMonth() ? 'out' : ''} ${key === iso(TODAY) ? 'today' : ''}">
+      <span class="cal-n num">${day.getDate()}</span>
+      ${its.map(x => `<span class="cal-it" style="--gc:${x.e.color}" title="${esc(x.e.name)} · ${esc(x.l)}">${esc(x.e.name)} · ${esc(x.l)}</span>`).join('')}</div>`);
+  }
+  return `<div class="cal-head"><button class="btn small" data-cal="-1">‹</button><b>${MONATE[m.getMonth()]} ${m.getFullYear()}</b><button class="btn small" data-cal="1">›</button></div>
+    <div class="cal">${['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'].map(x => `<div class="cal-wd">${x}</div>`).join('')}${cells.join('')}</div>`;
+}
 
 function soonCard(items, ph) {
   const lbl = { 2: 'phase', 3: 'phase', 4: 'phase', 5: 'fase' }[ph] || 'phase';
@@ -344,6 +394,8 @@ document.addEventListener('click', e => {
   if (b.dataset.sp) { if (!locked(b.dataset.sp)) { state.space = b.dataset.sp; render(); } return; }
   if (b.dataset.pg) { state.page[state.space] = b.dataset.pg; render(); return; }
   if (b.id === 'focusBtn') return openFocus();
+  if (b.dataset.view) { state.termView = b.dataset.view; render(); return; }
+  if (b.dataset.cal) { const m = state.calMonth; state.calMonth = new Date(m.getFullYear(), m.getMonth() + +b.dataset.cal, 1); render(); return; }
   if (b.dataset.filter) { state.taskFilter = b.dataset.filter; render(); return; }
   if (b.dataset.check) { const t = state.tasks.find(x => x.id === +b.dataset.check); t.done = !t.done; render(); return; }
   if (b.dataset.del) { state.tasks = state.tasks.filter(x => x.id !== +b.dataset.del); render(); return; }
