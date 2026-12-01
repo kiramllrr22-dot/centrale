@@ -50,6 +50,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - lohnmonat : paie le 26 (avancée au vendredi si week-end) ; einsatz jusqu'au jour de paie → ce mois, sinon mois suivant. net estimé = brut × (1 − ahv − alv − nbu) − bvg fixe.
 - pauschalen : trainee (01.02–31.07.26) tm 250, el 300 *(à confirmer)* ; junior (dès 01.08.26) el ou zm 400, autres 350. tarifs datés, modifiables dans « réglages ».
 - graphiques mois / année, comparaison au salaire 100 % (chiffre à recevoir).
+- 2b construite : `js/pages/spesen.js` + `js/ocr.js` (tesseract.js 5.1.1 via jsdelivr, deu+fra+ita ; `parse()` devine montant/date/monnaie/catégorie). kinds `spese` { date, kategorie (reise|verpflegung|uebernachtung|diverse), lieferant, anlass, event, betrag, currency, ohneBeleg, beleg (jpeg 900px dataurl) } et `km` { strecke, date, km }. vorlage xlsx (convertie depuis le .xls de kira) stockée dans l'objet unique `vorlage` { b64 }, remplie avec exceljs (`js/lib/exceljs.min.js` 4.4.0) : lignes 11–32 (diverse 12–33), col a lieferant, b datum·anlass, c eur, d chf ; zusammenzug b10–b13, km a29–c32, ohne beleg a37–e39 ; résultats des formules écrits en cache. réglages `settings.spesen` { name, nr }.
 - spesen : formulaire datasport v2018 (onglets reise / verpflegung / übernachtung / diverse + zusammenzug, km privé 0,70 chf). photo du ticket → ocr local (montant, date) → vérification → export `.xlsx` (accepté par la compta) + pdf des tickets triés. originaux papier toujours à rendre.
 
 ## données et confidentialité
@@ -81,7 +82,7 @@ une course est saisie une seule fois. tout s'y rattache :
 ## phases
 0. maquette ✓
 1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **branchée** (projet supabase qtwtoofuirttdkdzrcmw)
-2. finanzen : 2a einsätze + pauschalen + lohn ✓ · 2b spesen ← prochaine étape
+2. finanzen : 2a einsätze + pauschalen + lohn ✓ · 2b spesen ✓ (ocr à valider sur vrais tickets)
 3. durchführung, stnr-produktion (reprise de l'outil existant), protokolle + recherche, ssm-meetings, prios & updates
 4. académique
 5. personal
