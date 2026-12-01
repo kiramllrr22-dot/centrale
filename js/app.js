@@ -82,16 +82,21 @@ function render() {
   const key = nav.page[nav.space], page = PAGES[key];
   const def = SPACES[nav.space].pages.find(p => p[0] === key) || ['', key, 1];
   $('#main').innerHTML = page ? page.render(ctx) : placeholder(key, def[1], def[2]);
-  dirty = false;
+  pending = false; formDirty = false;
 }
 
 /* ---------- re-rendu quand la synchro apporte du nouveau, sans casser une saisie ---------- */
-let dirty = false;
+// on ne redessine pas la page pendant une saisie : seulement quand un autre appareil a envoyé du nouveau,
+// et jamais si un formulaire contient du texte pas encore enregistré.
+let pending = false, formDirty = false;
 const typing = () => { const a = document.activeElement; return a && $('#main').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
-db.onChange(() => { if (typing()) dirty = true; else renderTop(); });
-document.addEventListener('focusout', () => setTimeout(() => { if (dirty && !typing()) render(); }, 150));
-let lastRemote = 0;
-db.onChange(() => { const s = db.status.lastSync?.getTime() || 0; if (s !== lastRemote) { lastRemote = s; if (!typing()) render(); else dirty = true; } });
+document.addEventListener('input', e => { if ($('#main').contains(e.target) && e.target.closest('form')) formDirty = true; }, true);
+let lastRemote = db.status.remoteVersion;
+db.onChange(() => {
+  renderTop();
+  if (db.status.remoteVersion !== lastRemote) { lastRemote = db.status.remoteVersion; if (formDirty || typing()) pending = true; else render(); }
+});
+document.addEventListener('focusout', () => setTimeout(() => { if (pending && !formDirty && !typing()) render(); }, 150));
 
 /* ---------- événements ---------- */
 document.addEventListener('centrale:render', () => render());

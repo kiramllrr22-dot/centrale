@@ -10,7 +10,7 @@ try { const raw = localStorage.getItem(KEY); if (raw) cache = { ...cache, ...JSO
 export const configured = !!(SUPABASE_URL && SUPABASE_KEY);
 export let sb = null;
 let listeners = [], pushT = null;
-export const status = { online: navigator.onLine, syncing: false, lastSync: null, error: null, user: null };
+export const status = { online: navigator.onLine, syncing: false, lastSync: null, error: null, user: null, remoteVersion: 0 };
 
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { } }
 function emit() { listeners.forEach(f => f()); }
@@ -93,17 +93,23 @@ export async function sync() {
       cache.queue = cache.queue.filter(id => !ids.includes(id));
     }
     // 2) recevoir les changements des autres appareils
-    let from = cache.lastPull, more = true;
+    let from = cache.lastPull, more = true, changed = 0;
     while (more) {
       let q = sb.from('items').select('*').order('updated_at', { ascending: true }).limit(1000);
       if (from) q = q.gt('updated_at', from);
       const { data, error } = await q;
       if (error) throw error;
-      data.forEach(r => { if (!cache.queue.includes(r.id)) cache.items[r.id] = { id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updated_at: r.updated_at }; });
+      data.forEach(r => {
+        if (cache.queue.includes(r.id)) return;
+        const old = cache.items[r.id];
+        if (!old || old.deleted !== r.deleted || JSON.stringify(old.data) !== JSON.stringify(r.data)) changed++;
+        cache.items[r.id] = { id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updated_at: r.updated_at };
+      });
       if (data.length) from = data[data.length - 1].updated_at;
       more = data.length === 1000;
     }
     cache.lastPull = from;
+    if (changed) status.remoteVersion++;
     status.lastSync = new Date();
     persist();
   } catch (e) {
