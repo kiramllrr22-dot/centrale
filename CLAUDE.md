@@ -1,6 +1,6 @@
-# centrale — spécifications et mode d'emploi
+# phare — spécifications et mode d'emploi
 
-plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, mémoire et vie perso.
+**phare** (ex-« centrale » ; le dépôt github et l'url restent `centrale`) : plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, mémoire et vie perso.
 **ce fichier est la référence du projet** : le relire avant toute modification, le mettre à jour quand une décision change.
 
 ## règles de travail (économiser les crédits)
@@ -10,6 +10,7 @@ plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, 
 - pas d'ia à l'usage : tout doit marcher dans le navigateur, gratuitement, sans claude.
 
 ## design
+- logo : phare (tour encre `#4A4E69`, bande rose, lampe crème) avec 3 rayons aux couleurs des espaces — `icons/logo.svg`, icônes png 180/192/512 générées depuis.
 - **tout en minuscules** (css `text-transform: lowercase`) ; jamais de majuscule seulement sur la première lettre.
 - police serif (charter / georgia), pastel, sobre, **pas de dégradés**, cartes arrondies, ombres légères.
 - une couleur par espace : workspace bleu pervenche `#7E9FD6`, académique violet `#9A86C9`, personal rose `#D98DAE`. une couleur par event.
@@ -21,7 +22,7 @@ plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, 
 |---|---|---|
 | workspace (datasport) | allemand | übersicht · events · saison · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · ssm-meetings · prios & updates |
 | académique (mémoire nid-du-crô) | français | aperçu · dernière version · fil rouge · frise & to-do |
-| personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · nutrición & deporte (p6) |
+| personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · casa · nutrición & deporte (p6) |
 
 - **focus** : verrouille les autres espaces, pendant 25/50/90 min ou sans limite.
 - sur l'ordi de travail, l'espace personal est masqué par défaut (à faire en phase 1).
@@ -99,6 +100,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - calendario : plazos (violet) + factures (rose) ; les rendez-vous restent dans timetree (pas d'api ni d'export ics utilisable).
 - presupuesto (`js/pages/presupuesto.js`), « d'abord l'épargne » : ingreso (= `nettoMonat` de finanzen : ausbezahlt, sinon estimé) − fijos (factures récurrentes, équivalent mensuel) − grandes gastos du mois − ahorro = à dépenser, réparti par jour → budget par semaine (semaines lun–dim coupées au mois). kinds `hucha` { nombre, color, objetivo, fecha, inicial, orden } (affichées « alcancías » — espagnol du venezuela ; créées par kira à volonté ; imprevistos, impuestos, viaje, boda au départ), `presmes` { ym, ahorro:{huchaId: montant (négatif = retrait)}, grandes:[{t, m}] }, `gasto` { date, monto, cat, nota } (saisie rapide). suggestion par hucha = (objectif − solde) / mois restants. vues mois / année (‹ › pour changer), camemberts + courbes svg (`lineChart`). pas de comptes bancaires.
 - `tools/timeline.html` : l'artefact « orga · timeline » de kira tel quel (grille/liste/cartes/to do, semaine a/b, pdf). un petit pont remplace sa base : clés localStorage `horaire-kira*` ↔ objet unique `timeline` (db.js `SINGLE.timeline`). bouton « reprendre mes données » tant que la base est vide (fichier `timeline-import.json`, jamais dans le dépôt). affiché dans la page timeline (iframe) et en grand.
+- casa (`js/pages/casa.js`) : kind `cosa` { nombre, cuarto, prioridad 1|2|3, precio, link, estado idea|buscando|comprado, nota, compradoEl } ; « comprado » ajoute une ligne `{ t: 'casa · …', m, cosa }` aux grandes gastos du mois (presmes), retirée si on revient en arrière.
 - medikinet retiré ; chiffrement côté client pas fait (données protégées par la connexion + rls) — à rediscuter si besoin. nutrition & sport : à définir avec kira (p6).
 
 ## données et confidentialité

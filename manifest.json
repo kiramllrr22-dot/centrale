@@ -1,6 +1,6 @@
 {
-  "name": "centrale",
-  "short_name": "centrale",
+  "name": "phare",
+  "short_name": "phare",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
