@@ -110,7 +110,7 @@ une course est saisie une seule fois. tout s'y rattache :
 ### types de données (kind)
 - `event` { name, ort, date, dateEnd?, rolle, color, odoo, ms:[{label,date}], notes } — einsätze sur plusieurs jours : un `einsatz` par jour (formulaire von/bis, « + einsatz » depuis un event multi-jours).
 - `task` { title, event, due, prio, rec (täglich|wöchentlich), done, doneAt, lastDone, vorOrt, nr }
-- `entry` { date, project, event, task, desc, h, exported }
+- `entry` { date, project, event, task, desc, h, von?, bis?, exported } — saisie manuelle par « von–bis » (heures) ou durée ; le timer enregistre aussi von/bis. l'export odoo reste en heures décimales.
 - `settings` { weekTarget, dayTarget, odooProjects[], odooTasks[] } · `timer` { running, start, project, event, task, desc, taskId }
 - réglages par appareil (localStorage, non synchronisés) : workDevice, nav, focus, termView
 - html + css + js sans étape de build (modules es). un fichier js par page à partir de la phase 1 (`js/pages/…`).
