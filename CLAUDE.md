@@ -51,6 +51,12 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/pages/stnr.js` : liste de mes courses triées par date « stnr-prod » (termin dont le label contient « stnr »), statut `event.stnrStatus` (offen / arbeit / printcenter / kontrolliert), bouton « öffnen ».
 - `tools/stnr.html` : l'ancien artefact « stnr production » (checklist, aperçu gzd, stat simple, stat multiples, contrôle printcenter). sheetjs local `js/lib/xlsx.full.min.js`, pdf.js 3.11 via cdnjs. sauvegarde indexeddb par course (`?ev=<id>` → clé `ev:<id>`), nom pré-rempli via `?name=`. fichiers avec données de participants : jamais envoyés dans la base.
 
+## académique (phase 4, en français)
+- `js/pages/akad.js` (5 pages : apercu, version, filrouge, frise, refs). réglages `settings.acad` { soutenance, depot (vide = soutenance − 21 j), objectif (vide = dépôt − 14 j), rdv:[{date,label}], link, maxPages 70, signs 2000, chap:{titre: statut} } — saisis par kira dans « frise & to-do ».
+- `version` { date, file, chapters:[{title, words, chars}], citations[] } : analyse du .docx dans le navigateur (zip via `CFB` de `xlsx.mjs`, styles titre niveau 1 / outlineLvl 0 ; ses styles s'appellent « titre tnl_1 »). le texte n'est jamais stocké. pages = signes espaces compris / 2000, hors annexes, bibliographie, avant le 1er titre (règle ssp : 70 pages max).
+- `korrektur` { text, group, chapter, status offen|arbeit|fait } — import du fil rouge pdf/texte (`splitItems`), ajout ligne par ligne. `atodo` { title, due, done }. `ref` { key « auteur année », authors, year, title, type, doi, status } — import zotero csl json / bibtex / ris ; comparaison avec les citations auteur–année détectées dans le texte.
+- avancement = chapitres (statut) 40 % + corrections 40 % + to-do 20 % ; affiché par un nageur dans une ligne de 50 m (thème piscine).
+
 ## odoo (zeit)
 - import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.
 - noms projets : `<code> <nom>, <lieu> <année>` (28xxx = 2026, 29xxx = 2027). affichage court via `shortOdoo()` → « course de l'escalade 26 ».
@@ -101,7 +107,7 @@ une course est saisie une seule fois. tout s'y rattache :
 1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **branchée** (projet supabase qtwtoofuirttdkdzrcmw)
 2. finanzen : 2a einsätze + pauschalen + lohn ✓ · 2b spesen ✓ (ocr à valider sur vrais tickets)
 3. 3a ✓ durchführung + protokolle + prios · 3b ✓ stnr-produktion · 3c ssm-meetings (à réfléchir ; haute saison chaque mardi, basse saison un mardi sur deux)
-4. académique
+4. académique ✓ (aperçu, dernière version, fil rouge, frise & to-do, références)
 5. personal
 
 ## anciens outils à reprendre
