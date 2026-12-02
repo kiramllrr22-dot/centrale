@@ -34,21 +34,16 @@ export function progress() {
   return { total: w ? parts.reduce((s, [p, x]) => s + p * x, 0) / w : 0, chP, kP, tP };
 }
 
-/* ---------- le nageur : 0 → 50 m ---------- */
+/* ---------- ligne d'eau à flotteurs ---------- */
+// ligne d'eau : 20 flotteurs, un flotteur coloré = 5 % (violet, un sur trois rose comme une vraie ligne)
 function pool(p) {
-  const x = 30 + Math.min(1, p) * 440, m = Math.round(Math.min(1, p) * 50);
-  const lanes = [0, 1, 2].map(i => `<line x1="20" x2="480" y1="${40 + i * 40}" y2="${40 + i * 40}" stroke="#F2B8CF" stroke-width="3" stroke-dasharray="6 6"/>`).join('');
-  return `<svg class="pool" viewBox="0 0 500 150" role="img" aria-label="${m} mètres sur 50">
-    <rect x="10" y="10" width="480" height="130" rx="14" fill="#DDF1F4"/><rect x="10" y="10" width="480" height="130" rx="14" fill="none" stroke="#9FD8D8" stroke-width="4"/>
-    ${lanes}<line x1="30" x2="30" y1="14" y2="136" stroke="#7FBFBF" stroke-width="3"/><line x1="470" x2="470" y1="14" y2="136" stroke="#7FBFBF" stroke-width="3"/>
-    <g class="swimmer" transform="translate(${x} 80)">
-      <ellipse cx="-14" cy="0" rx="16" ry="6" fill="#9A86C9" opacity=".35"/>
-      <path d="M-6 -8 q 10 -10 18 -2" stroke="#7A66AC" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <circle cx="10" cy="0" r="8" fill="#D98DAE"/><rect x="5" y="-8" width="10" height="5" rx="2" fill="#7A66AC"/>
-      <path d="M-24 4 q -6 4 -12 0 M-26 -4 q -6 -4 -12 0" stroke="#fff" stroke-width="2" fill="none"/>
-    </g>
-    ${p >= 1 ? '<text x="440" y="36" font-size="22">🏅</text>' : ''}
-    <text x="250" y="132" text-anchor="middle" font-size="11" fill="#5F82BE">${m} m / 50 m</text></svg>`;
+  const n = 20, on = Math.round(Math.min(1, p) * n);
+  const f = [...Array(n)].map((_, i) => i < on
+    ? `<circle cx="${20 + i * 24}" cy="40" r="9" fill="${i % 3 === 2 ? '#D98DAE' : '#9A86C9'}"/>`
+    : `<circle cx="${20 + i * 24}" cy="40" r="9" fill="#fff" stroke="#D6CEE8" stroke-width="2"/>`).join('');
+  return `<svg class="pool" viewBox="0 0 496 80" role="img" aria-label="${on} flotteurs sur ${n}">
+    <rect x="2" y="18" width="492" height="44" rx="10" fill="#EEF3FB"/><line x1="8" x2="488" y1="40" y2="40" stroke="#C9C0DE" stroke-width="3"/>${f}
+    ${p >= 1 ? '<text x="248" y="76" text-anchor="middle" font-size="11" fill="#7A66AC">ligne terminée ✿</text>' : ''}</svg>`;
 }
 
 /* ---------- lecture du .docx ---------- */

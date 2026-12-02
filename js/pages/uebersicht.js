@@ -1,4 +1,5 @@
 import * as M from '../model.js';
+import { nextMeeting } from './ssm.js';
 import * as db from '../db.js';
 import { isSsm } from './finanzen.js';
 import { esc, pad, fmt, daysTo, hhmm, local } from '../util.js';
@@ -17,6 +18,7 @@ export default {
     const ms = evs.flatMap(e => (e.ms || []).filter(m => m.date).map(m => ({ e, l: m.label, dt: m.date })));
     // einsätze sans préparation (tm/am chez des collègues) : visibles dans les dates et le calendrier
     db.all('einsatz').filter(x => !isSsm(x)).forEach(x => ms.push({ e: { name: (M.evById(x.event)?.name || x.name || 'einsatz'), color: M.evById(x.event)?.color || '#B8B2BE' }, l: 'einsatz ' + String(x.rolle || '').toLowerCase(), dt: x.date }));
+    ms.push({ e: { name: 'ssm-meeting', color: '#B8B2BE' }, l: 'dienstag', dt: nextMeeting() });
     const upcoming = ms.filter(x => daysTo(x.dt) >= 0 && daysTo(x.dt) <= 14).sort((a, b) => a.dt.localeCompare(b.dt));
     const month = ui.month || new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     const calItems = ms.map(x => ({ date: x.dt, label: `${x.e.name} · ${x.l}`, color: x.e.color }));
