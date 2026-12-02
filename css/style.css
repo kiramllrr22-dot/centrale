@@ -470,3 +470,4 @@ tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-
 .bilanz { margin-bottom: 14px; border-color: var(--acc); }
 .bl { list-style: none; padding: 0; margin: 0; } .bl li { padding: 5px 0; border-top: 1px solid var(--ligne-douce); } .bl li.ok { color: var(--gris); } .bl li.todo { font-weight: 600; }
 @media (max-width: 600px) { .sz-row { grid-template-columns: 110px 1fr; } }
+.vonbis { display: inline-flex; align-items: center; gap: 4px; } .vonbis input { width: 110px; }

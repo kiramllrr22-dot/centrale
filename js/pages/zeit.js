@@ -21,6 +21,9 @@ export function projectSelect(name, cur, curEvent) {
     <optgroup label="andere odoo-projekte">${opts.filter(p => p !== INTERN && !evProjects.has(p) && !serProjects.has(p)).sort((a, b) => (b.match(/(20\d\d)\s*$/) || [0, 0])[1] - (a.match(/(20\d\d)\s*$/) || [0, 0])[1] || shortOdoo(a).localeCompare(shortOdoo(b))).map(p => o('p:' + p, shortOdoo(p))).join('')}</optgroup>
   </select>`;
 }
+// heures de début et de fin → durée en heures (passe minuit si fin < début)
+const spanH = (a, b) => { if (!a || !b) return null; const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5); let d = m(b) - m(a); if (d < 0) d += 1440; return d / 60; };
+
 export function readProject(v) {
   if (v.startsWith('e:')) return { project: '', event: v.slice(2) };
   const project = v.slice(2);
@@ -87,13 +90,14 @@ export default {
         ${projectSelect('proj', ed ? ed.project : INTERN, ed?.event)}${taskSelect('task', ed?.task)}
       </div>
       <div class="add-row"><input type="text" name="desc" value="${esc(ed?.desc || '')}" placeholder="beschreibung" aria-label="beschreibung">
-        <input type="text" name="dur" value="${ed ? hhmm(ed.h) : ''}" placeholder="dauer, z.b. 1h30" aria-label="dauer" required style="max-width:150px">
+        <span class="vonbis"><input type="time" name="von" value="${esc(ed?.von || '')}" aria-label="von" data-input="vonbis">–<input type="time" name="bis" value="${esc(ed?.bis || '')}" aria-label="bis" data-input="vonbis"></span>
+        <input type="text" name="dur" value="${ed ? hhmm(ed.h) : ''}" placeholder="oder dauer, z.b. 1h30" aria-label="dauer" style="max-width:150px">
         ${ed ? '<button type="button" class="btn" data-act="cancelEntry">abbrechen</button>' : ''}<button class="btn primary">${ed ? 'speichern' : 'hinzufügen'}</button></div>
     </form>
 
     <h2 class="sec">einträge <small class="num">${hhmm(total)}</small></h2>
     <div class="card" style="padding:6px 10px;overflow-x:auto">${list.length ? `<table class="entries"><tr><th>datum</th><th>projekt</th><th>aufgabe</th><th>beschreibung</th><th>dauer</th><th>odoo</th><th></th></tr>
-      ${list.map(e => { const p = M.projectOf(e); return `<tr><td class="num">${fmt(e.date)}</td><td>${p ? esc(shortOdoo(p)) : '<span class="warn">⚠ zu klassieren</span>'}</td><td>${esc(shortTask(e.task))}</td><td>${esc(e.desc)}</td><td class="num">${hhmm(e.h)}</td><td>${e.exported ? '✓' : ''}</td>
+      ${list.map(e => { const p = M.projectOf(e); return `<tr><td class="num">${fmt(e.date)}</td><td>${p ? esc(shortOdoo(p)) : '<span class="warn">⚠ zu klassieren</span>'}</td><td>${esc(shortTask(e.task))}</td><td>${esc(e.desc)}</td><td class="num">${e.von ? `<small class="muted">${e.von}–${e.bis}</small> ` : ''}${hhmm(e.h)}</td><td>${e.exported ? '✓' : ''}</td>
         <td style="white-space:nowrap"><button class="ico" data-act="editEntry" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEntry" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`; }).join('')}
     </table>` : '<p class="muted">keine einträge in dieser woche.</p>'}</div>
     <div class="export-row">
@@ -129,10 +133,10 @@ export default {
   forms: {
     timerForm() { },
     saveEntry(form, ctx) {
-      const v = Object.fromEntries(new FormData(form)), h = parseDuration(v.dur);
-      if (!(h > 0)) { toast('dauer nicht erkannt — z.b. 1h30, 1:30 oder 1.5'); return; }
+      const v = Object.fromEntries(new FormData(form)), span = spanH(v.von, v.bis), h = span ?? parseDuration(v.dur);
+      if (!(h > 0)) { toast('von–bis oder dauer eingeben (z.b. 08:15–11:45 oder 1h30)'); return; }
       const base = ui.editEntry ? db.get(ui.editEntry) : { exported: false };
-      db.put('entry', { ...base, date: v.date, ...readProject(v.proj), task: v.task, desc: v.desc.trim(), h: Math.round(h * 100) / 100, exported: ui.editEntry ? false : false });
+      db.put('entry', { ...base, date: v.date, ...readProject(v.proj), task: v.task, desc: v.desc.trim(), von: span != null ? v.von : null, bis: span != null ? v.bis : null, h: Math.round(h * 100) / 100, exported: ui.editEntry ? false : false });
       ui.editEntry = null; toast('gespeichert'); ctx.render();
     },
   },
@@ -142,5 +146,6 @@ export default {
   },
   inputs: {
     timerDesc(el) { const t = M.timer(); db.putSingle('timer', { ...t, desc: el.value }); },
+    vonbis(el) { const f = el.form, h = spanH(f.von.value, f.bis.value); if (h != null) f.dur.value = hhmm(h); },
   },
 };

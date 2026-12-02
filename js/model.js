@@ -38,11 +38,12 @@ export function startTimer(patch = {}) {
   if (timer().running) stopTimer();
   db.putSingle('timer', { ...timer(), ...patch, running: true, start: Date.now() });
 }
+const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 export function stopTimer() {
   const t = timer(); if (!t.running) return null;
   const h = Math.max((Date.now() - t.start) / 36e5, 1 / 60);
   const startDay = iso(new Date(t.start));
-  const id = db.put('entry', { date: startDay, project: t.project || '', event: t.event || null, task: t.task, desc: t.desc || '', h: Math.round(h * 100) / 100, exported: false });
+  const id = db.put('entry', { date: startDay, project: t.project || '', event: t.event || null, task: t.task, desc: t.desc || '', von: hm(new Date(t.start)), bis: hm(new Date()), h: Math.round(h * 100) / 100, exported: false });
   db.putSingle('timer', { ...t, running: false, start: 0, taskId: null });
   return id;
 }
