@@ -1,9 +1,9 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { $, esc, fmt, iso, addDays, today, todayIso, mondayOf, hhmm, pad, parseDuration, shortOdoo, shortTask, download, toast, INTERN } from '../util.js';
+import { $, local, esc, fmt, iso, addDays, today, todayIso, mondayOf, hhmm, pad, parseDuration, shortOdoo, shortTask, download, toast, INTERN } from '../util.js';
 import { plantSVG, pieCard } from '../widgets.js';
 
-const ui = { monday: null, editEntry: null, again: false };
+const ui = { monday: null, editEntry: null, again: false, view: local.get('zeitView', 'kalender'), day: null };
 const WD = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 
 // valeur d'option : "p:<projet odoo>" ou "e:<id event sans projet>"
@@ -45,6 +45,42 @@ export function runtimeStr() {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
 
+/* ---------- semaine en calendrier : un bloc par entrée (von–bis), couleur du projet ---------- */
+const PAL = ['#7E9FD6', '#9A86C9', '#D98DAE', '#8FCBA0', '#E8B98A', '#86B6C9', '#E6C36A', '#B39DDB'];
+function colorOf(e) {
+  const p = M.projectOf(e), ev = (e.event && M.evById(e.event)) || M.eventForProject(p);
+  if (ev?.color) return ev.color;
+  if (!p || p === INTERN) return '#B8B2BE';
+  let h = 0; for (const c of p) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length];
+}
+const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+function weekCalendar(monday, days, wh) {
+  const m0 = iso(monday), end = iso(addDays(monday, 7)), st = M.settings();
+  const E = M.entries().filter(e => e.date >= m0 && e.date < end);
+  const timed = E.filter(e => e.von && e.bis);
+  let a = 7 * 60, b = 18 * 60;
+  timed.forEach(e => { a = Math.min(a, Math.floor(mins(e.von) / 60) * 60); b = Math.max(b, Math.ceil((mins(e.bis) < mins(e.von) ? 1440 : mins(e.bis)) / 60) * 60); });
+  const span = b - a, H = 46, y = m => (m - a) / 60 * H;
+  const nU = Math.max(0, ...[...Array(days)].map((_, i) => E.filter(e => e.date === iso(addDays(monday, i)) && !(e.von && e.bis)).length)), uH = nU ? nU * 23 + 2 : 0;
+  const hours = []; for (let m = a; m <= b; m += 60) hours.push(m);
+  const cols = [...Array(days)].map((_, i) => {
+    const d = iso(addDays(monday, i)), dayE = E.filter(e => e.date === d), h = wh[i];
+    const untimed = dayE.filter(e => !(e.von && e.bis));
+    const blocks = dayE.filter(e => e.von && e.bis).sort((p, q) => p.von.localeCompare(q.von)).map(e => {
+      const s = mins(e.von), f = mins(e.bis) < s ? 1440 : mins(e.bis), c = colorOf(e), p = M.projectOf(e);
+      return `<button class="zk-block" data-act="editEntry" data-id="${e.id}" style="top:${y(s)}px;height:${Math.max(16, y(f) - y(s) - 2)}px;--c:${c}" title="${esc(e.von)}–${esc(e.bis)} · ${esc(p ? shortOdoo(p) : 'zu klassieren')} · ${esc(shortTask(e.task))}${e.desc && e.desc !== '/' ? ' · ' + esc(e.desc) : ''}">
+        <b>${esc(p ? shortOdoo(p) : '⚠ zu klassieren')}</b><span>${esc(shortTask(e.task))}</span><small>${esc(e.von)}–${esc(e.bis)}</small></button>`;
+    }).join('');
+    const ok = h >= st.dayTarget - 0.01;
+    return `<div class="zk-col ${d === todayIso() ? 'today' : ''} ${ui.day === d ? 'sel' : ''}">
+      <button class="zk-head" data-act="zDay" data-d="${d}"><b>${WD[i]} ${d.slice(8)}|${d.slice(5, 7)}</b><span class="num ${ok ? 'ok' : ''}">${hhmm(h)}</span><i style="width:${Math.min(100, h / st.dayTarget * 100)}%"></i></button>
+      ${uH ? `<div class="zk-untimed" style="height:${uH}px">${untimed.map(e => `<button data-act="editEntry" data-id="${e.id}" style="--c:${colorOf(e)}" title="ohne uhrzeit">${esc(shortOdoo(M.projectOf(e) || '') || '⚠')} · ${hhmm(e.h)}</button>`).join('')}</div>` : ''}
+      <div class="zk-body" style="height:${span / 60 * H}px">${hours.map(m => `<i class="zk-line" style="top:${y(m)}px"></i>`).join('')}${blocks}</div></div>`;
+  }).join('');
+  return `<div class="zk" style="--days:${days}"><div class="zk-axis"><div class="zk-head-sp"></div>${uH ? `<div style="height:${uH}px;font-size:.68rem;color:var(--gris);text-align:right;padding-right:4px">ohne zeit</div>` : ''}<div class="zk-body" style="height:${span / 60 * H}px">${hours.map(m => `<span style="top:${y(m)}px">${pad(m / 60)}:00</span>`).join('')}</div></div>${cols}</div>
+    <p class="muted" style="font-size:.8rem;margin:8px 0 0">klick auf einen tag = nur seine einträge unten · klick auf einen block = bearbeiten · einträge ohne uhrzeit stehen oben im tag.</p>`;
+}
+
 /* ---------- überstunden ---------- */
 const ART = ['ferien', 'krank', 'feiertag', 'kompensation'];
 const sgn = h => (h < -0.005 ? '−' : '+') + hhmm(Math.abs(h));
@@ -74,7 +110,7 @@ export default {
     const st = M.settings(), t = M.timer();
     const wh = M.weekHours(monday), total = wh.reduce((a, b) => a + b, 0);
     const days = wh[5] || wh[6] ? 7 : 5, max = Math.max(st.dayTarget + 1, ...wh);
-    const list = M.entries().filter(e => e.date >= m0 && e.date < end).sort((a, b) => b.date.localeCompare(a.date));
+    const list = M.entries().filter(e => e.date >= m0 && e.date < end && (!ui.day || e.date === ui.day)).sort((a, b) => b.date.localeCompare(a.date) || (b.von || '').localeCompare(a.von || ''));
     const ed = ui.editEntry ? db.get(ui.editEntry) : null;
     const byProject = new Map(), byTask = new Map();
     list.forEach(e => {
@@ -106,10 +142,11 @@ export default {
       <b>woche ${fmt(m0)} – ${fmt(iso(addDays(monday, 6)))}</b>
       <button class="btn small" data-act="weekMove" data-n="1" aria-label="nächste woche" ${isThisWeek ? 'disabled' : ''}>›</button>
       ${isThisWeek ? '' : '<button class="btn small" data-act="weekNow">diese woche</button>'}</div>
-    <div class="card">
+    <div class="filters" style="margin:0 0 8px"><button class="${ui.view === 'kalender' ? 'on' : ''}" data-act="zView" data-v="kalender">kalender</button><button class="${ui.view === 'balken' ? 'on' : ''}" data-act="zView" data-v="balken">balken</button></div>
+    ${ui.view === 'kalender' ? `<div class="card" style="overflow-x:auto">${weekCalendar(monday, days, wh)}</div>` : `<div class="card">
       <div class="week-bars" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map(h => `<div style="height:100%" title="${hhmm(h)}"><i style="height:${h / max * 100}%"></i><span class="target" style="bottom:${st.dayTarget / max * 100}%"></span></div>`).join('')}</div>
       <div class="week-lbl" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<span>${WD[i]} · ${hhmm(h)}</span>`).join('')}</div>
-    </div>
+    </div>`}
 
     ${ueberCard()}
     <div class="grid-2 pies" style="margin-top:14px">${pieCard('projekte', [...byProject.values()])}${pieCard('aufgaben', [...byTask.values()])}</div>
@@ -126,7 +163,7 @@ export default {
         ${ed ? '<button type="button" class="btn" data-act="cancelEntry">abbrechen</button>' : ''}<button class="btn primary">${ed ? 'speichern' : 'hinzufügen'}</button></div>
     </form>
 
-    <h2 class="sec">einträge <small class="num">${hhmm(total)}</small></h2>
+    <h2 class="sec">einträge ${ui.day ? `· ${fmt(ui.day)} <small class="num">${hhmm(list.reduce((x, e) => x + e.h, 0))}</small> <button class="btn small" data-act="zDay" data-d="">ganze woche</button>` : `<small class="num">${hhmm(total)}</small>`}</h2>
     <div class="card" style="padding:6px 10px;overflow-x:auto">${list.length ? `<table class="entries"><tr><th>datum</th><th>projekt</th><th>aufgabe</th><th>beschreibung</th><th>dauer</th><th>odoo</th><th></th></tr>
       ${list.map(e => { const p = M.projectOf(e); return `<tr><td class="num">${fmt(e.date)}</td><td>${p ? esc(shortOdoo(p)) : '<span class="warn">⚠ zu klassieren</span>'}</td><td>${esc(shortTask(e.task))}</td><td>${esc(e.desc)}</td><td class="num">${e.von ? `<small class="muted">${e.von}–${e.bis}</small> ` : ''}${hhmm(e.h)}</td><td>${e.exported ? '✓' : ''}</td>
         <td style="white-space:nowrap"><button class="ico" data-act="editEntry" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEntry" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`; }).join('')}
@@ -145,7 +182,9 @@ export default {
       else M.startTimer({ ...readProject(f.proj.value), task: f.task.value, desc: f.desc.value.trim() });
       ctx.render();
     },
-    weekMove(el, ctx) { ui.monday = addDays(ui.monday || mondayOf(today()), 7 * +el.dataset.n); ctx.render(); },
+    zView(el, ctx) { ui.view = el.dataset.v; local.set('zeitView', ui.view); ctx.render(); },
+    zDay(el, ctx) { ui.day = ui.day === el.dataset.d || !el.dataset.d ? null : el.dataset.d; ctx.render(); },
+    weekMove(el, ctx) { ui.day = null; ui.monday = addDays(ui.monday || mondayOf(today()), 7 * +el.dataset.n); ctx.render(); },
     weekNow(el, ctx) { ui.monday = null; ctx.render(); },
     absDel(el, ctx) { db.del(el.dataset.id); ctx.render(); },
     editEntry(el, ctx) { ui.editEntry = el.dataset.id; ctx.render(); $('[data-form=saveEntry]')?.scrollIntoView({ block: 'center' }); },
