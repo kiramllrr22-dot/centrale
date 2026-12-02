@@ -14,16 +14,24 @@ export function projectSelect(name, cur, curEvent) {
   const serProjects = new Set(M.series().map(x => x.odoo).filter(Boolean));
   const val = cur ? 'p:' + cur : curEvent ? 'e:' + curEvent : 'p:' + INTERN;
   const o = (v, l) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`;
-  return `<select name="${name}" aria-label="projekt">
+  return `<span class="psel"><input type="search" placeholder="projekt suchen …" data-input="projFilter" aria-label="projekt suchen"><select name="${name}" aria-label="projekt">
     ${o('p:' + INTERN, 'intern')}
     ${serProjects.size ? `<optgroup label="serien · allgemein">${[...serProjects].map(p => o('p:' + p, (M.serieForProject(p)?.name || '') + ' · gesamt')).join('')}</optgroup>` : ''}
     <optgroup label="meine events">${opts.filter(p => evProjects.has(p)).map(p => o('p:' + p, shortOdoo(p))).join('')}${evNoOdoo.map(e => o('e:' + e.id, e.name + ' (zu klassieren)')).join('')}</optgroup>
     <optgroup label="andere odoo-projekte">${opts.filter(p => p !== INTERN && !evProjects.has(p) && !serProjects.has(p)).sort((a, b) => (b.match(/(20\d\d)\s*$/) || [0, 0])[1] - (a.match(/(20\d\d)\s*$/) || [0, 0])[1] || shortOdoo(a).localeCompare(shortOdoo(b))).map(p => o('p:' + p, shortOdoo(p))).join('')}</optgroup>
-  </select>`;
+  </select></span>`;
 }
 // heures de début et de fin → durée en heures (passe minuit si fin < début)
 const spanH = (a, b) => { if (!a || !b) return null; const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5); let d = m(b) - m(a); if (d < 0) d += 1440; return d / 60; };
 
+// recherche dans la liste des projets : n'importe quel mot, sans accents ni tirets (« sainte catherine » trouve « sainte-catherine »)
+const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-_.,]/g, ' ');
+export function projFilter(el) {
+  const sel = el.nextElementSibling, words = norm(el.value).split(/\s+/).filter(Boolean); let first = null;
+  sel.querySelectorAll('option').forEach(o => { const ok = !words.length || words.every(w => norm(o.textContent + ' ' + o.value).includes(w)); o.hidden = !ok; if (ok && !first) first = o; });
+  sel.querySelectorAll('optgroup').forEach(g => { g.hidden = ![...g.children].some(o => !o.hidden); });
+  if (words.length && first) { sel.value = first.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+}
 export function readProject(v) {
   if (v.startsWith('e:')) return { project: '', event: v.slice(2) };
   const project = v.slice(2);
@@ -40,6 +48,8 @@ export function runtimeStr() {
 /* ---------- überstunden ---------- */
 const ART = ['ferien', 'krank', 'feiertag', 'kompensation'];
 const sgn = h => (h < -0.005 ? '−' : '+') + hhmm(Math.abs(h));
+// en jours de travail : « 2 tage + 1h12 »
+export const inTagen = h => { const d = M.settings().dayTarget, a = Math.abs(h), n = Math.floor(a / d + 1e-6), r = a - n * d, sg = h < 0 ? '−' : ''; if (!n) return `${sg}${(a / d).toFixed(1).replace('.', ',')} arbeitstag`; return `${sg}${n} arbeitstag${n > 1 ? 'e' : ''}${r >= 1 / 60 ? ' + ' + hhmm(r) : ''}`; };
 function ueberCard() {
   const u = M.settings().ueber || {}, saldo = M.ueberSaldo();
   const mon = iso(mondayOf(today())), y = iso(addDays(today(), -1));
@@ -48,7 +58,7 @@ function ueberCard() {
   return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">überstunden <small>stand gestern abend</small></h2>
     <div class="grid-2"><div>
       ${saldo == null ? '<p class="hint">startdatum und übertrag eintragen (z.b. saldo laut letzter lohnabrechnung), dann rechnet centrale weiter.</p>'
-        : `<div class="stat num" ${saldo < 0 ? 'style="color:#C0587E"' : ''}>${sgn(saldo)}</div><div class="stat-label">saldo${week != null ? ` · diese woche ${sgn(week)}` : ''}</div>`}
+        : `<div class="stat num" ${saldo < 0 ? 'style="color:#C0587E"' : ''}>${sgn(saldo)}</div><div class="stat-label">saldo · ${inTagen(saldo)}${week != null ? ` · diese woche ${sgn(week)}` : ''}</div>`}
       <form data-form="ueberCfg" class="add-row" style="margin-top:10px"><label class="mini">ab<input type="date" name="start" value="${esc(u.start || '')}" required></label>
         <label class="mini">übertrag (h)<input type="text" name="uebertrag" value="${u.uebertrag != null ? String(u.uebertrag) : ''}" placeholder="z.b. 12.5 oder -3"></label><button class="btn small">ok</button></form>
       <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr. wochenende = alles überstunden.</p></div>
@@ -86,7 +96,7 @@ export default {
           <span class="runtime" id="runtime">${runtimeStr()}</span><span class="runlabel">${t.running ? 'läuft seit ' + new Date(t.start).toTimeString().slice(0, 5) : ''}</span></div>
       </form>
       <div class="card plant-card">
-        <h2 class="sec" style="margin-top:0;width:100%">pflanze <small class="num">${hhmm(total)} / ${st.weekTarget}h</small></h2>
+        <h2 class="sec" style="margin-top:0;width:100%">pflanze <small class="num">${hhmm(total)} / ${hhmm(st.weekTarget)}</small></h2>
         ${plantSVG(total / st.weekTarget)}
         <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? 'sie blüht — wochenziel erreicht ✿' : `noch ${hhmm(st.weekTarget - total)} bis zur blüte`}</p>
       </div>
@@ -175,6 +185,7 @@ export default {
   },
   inputs: {
     timerDesc(el) { const t = M.timer(); db.putSingle('timer', { ...t, desc: el.value }); },
+    projFilter,
     vonbis(el) { const f = el.form, h = spanH(f.von.value, f.bis.value); if (h != null) f.dur.value = hhmm(h); },
   },
 };

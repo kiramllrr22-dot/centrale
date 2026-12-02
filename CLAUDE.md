@@ -75,7 +75,9 @@ une course est saisie une seule fois. tout s'y rattache :
 - import des heures déjà dans odoo (export account.analytic.line) dans ⚙ : doublons ignorés, marquées exported.
 - objectif : 80 %, 6h48/jour ; semaine = 34h (réglable). la **plante** grandit avec les heures et fleurit à 100 %.
 - odoo de datasport a des colonnes **Von / Bis** (+ Zeitlücke, Auftragsposition) : export csv `Datum, Projekt, Aufgabe, Beschreibung, Von, Bis, Menge` (von/bis en heures décimales, ex. 8.25 — à confirmer au 1er import ; vide si pas d'horaire) ; l'import des heures lit von/bis (« 08:15 », décimal ou fraction excel).
-- überstunden (zeit) : `settings.ueber` { start, uebertrag } + kind `absenz` { date, art ferien|krank|feiertag|kompensation, halb } ; `M.ueberSaldo()` = übertrag + Σ (heures − soll) jusqu'à hier ; soll = dayTarget lun–ven, 0 week-end / absence (½ si halb), kompensation garde le soll. aussi dans la wochenbilanz.
+- überstunden (zeit) : `settings.ueber` { start, uebertrag } + kind `absenz` { date, art ferien|krank|feiertag|kompensation, halb } ; `M.ueberSaldo()` = übertrag + Σ (heures − soll) jusqu'à hier ; soll = dayTarget lun–ven, 0 week-end / absence (½ si halb), kompensation garde le soll. aussi dans la wochenbilanz et une carte dans übersicht ; affiché aussi en jours de travail (`inTagen` : « 2 arbeitstage + 1h12 », « 0,4 arbeitstag »).
+- affichage des heures toujours en « 6h48 » (`hhmm`), jamais en décimal (sauf export odoo). sélecteur de projet avec champ « projekt suchen » (`projFilter` : tous les mots, sans accents ni tirets).
+- import odoo : von/bis acceptés en décimal (testé 02|12|26) ; **erreur sur « Aufgabe »** au 1er test — détail du message à obtenir.
 
 ## finanzen (phase 2)
 - 2a construite : `js/pages/finanzen.js`, kind `einsatz` { event, name, date, rolle (EL/AU/ZM/TM/AM), dauer (ganz|halb), anreise, feiertag, payMonth? }. réglages dans `settings.finance` { rates[], salaries[], deductions, anreise, payDay } — saisis par kira (champ « konfiguration einfügen »), jamais dans le code.

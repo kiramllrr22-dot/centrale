@@ -1,4 +1,5 @@
 import * as M from '../model.js';
+import { inTagen } from './zeit.js';
 import { nextMeeting } from './ssm.js';
 import * as db from '../db.js';
 import { isSsm } from './finanzen.js';
@@ -25,7 +26,7 @@ function bilanz() {
   const line = (ok, txt, act = '') => `<li class="${ok ? 'ok' : 'todo'}">${ok ? '✓' : '○'} ${txt}${act}</li>`;
   return `<div class="card bilanz"><h2 class="sec" style="margin-top:0">wochenbilanz · ${fmt(m0)} – ${fmt(sun)} <small><button class="btn small" data-act="bilanz" data-v="0">schliessen</button></small></h2>
     <div class="grid-2"><div><h3 class="sub" style="margin-top:0">diese woche</h3><ul class="bl">
-      ${line(diff >= -0.25, `${hhmm(h)} von ${st.weekTarget}h${diff < -0.25 ? ` · es fehlen ${hhmm(-diff)}` : diff > 0.25 ? ` · ${hhmm(diff)} mehr` : ''}`)}
+      ${line(diff >= -0.25, `${hhmm(h)} von ${hhmm(st.weekTarget)}${diff < -0.25 ? ` · es fehlen ${hhmm(-diff)}` : diff > 0.25 ? ` · ${hhmm(diff)} mehr` : ''}`)}
       ${line(!notExp.length, notExp.length ? `${notExp.length} einträge (${hhmm(notExpH)}) noch nicht nach odoo exportiert` : 'alles nach odoo exportiert', notExp.length ? ' <button class="btn small" data-act="goto" data-pg="zeit">zeit öffnen</button>' : '')}
       ${zuKl.length ? line(false, `${zuKl.length} einträge « zu klassieren » (kein odoo-projekt)`) : ''}
       ${M.ueberSaldo() != null ? line(true, `überstunden-saldo ${(M.ueberSaldo() < 0 ? '−' : '+') + hhmm(Math.abs(M.ueberSaldo()))}`) : ''}
@@ -64,7 +65,8 @@ export default {
     ${showB ? bilanz() : ''}
     <div class="grid">
       <div class="card"><div class="stat num">${pad(todays.length)}</div><div class="stat-label">aufgaben heute / überfällig</div></div>
-      <div class="card"><div class="stat num">${hhmm(weekH)}</div><div class="stat-label">diese woche · ziel ${st.weekTarget}h</div></div>
+      <div class="card"><div class="stat num">${hhmm(weekH)}</div><div class="stat-label">diese woche · ziel ${hhmm(st.weekTarget)}</div></div>
+      ${(() => { const u = M.ueberSaldo(); return u == null ? '' : `<div class="card"><div class="stat num" ${u < 0 ? 'style="color:#C0587E"' : ''}>${(u < 0 ? '−' : '+') + hhmm(Math.abs(u))}</div><div class="stat-label">überstunden · ${inTagen(u)}</div></div>`; })()}
       <div class="card"><div class="stat num">${pad(next.length)}</div><div class="stat-label">kommende events</div></div>
     </div>
     <div class="grid-2 ${view === 'kalender' ? 'wide' : ''}" style="margin-top:14px">
