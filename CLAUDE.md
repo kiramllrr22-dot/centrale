@@ -1,6 +1,6 @@
-# phare — spécifications et mode d'emploi
+# tide — spécifications et mode d'emploi
 
-**phare** (ex-« centrale » ; le dépôt github et l'url restent `centrale`) : plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, mémoire et vie perso.
+**tide** (ex-« centrale », puis « phare » ; logo phare conservé ; le dépôt github et l'url restent `centrale`) : plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, mémoire et vie perso.
 **ce fichier est la référence du projet** : le relire avant toute modification, le mettre à jour quand une décision change.
 
 ## règles de travail (économiser les crédits)
