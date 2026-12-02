@@ -1,5 +1,5 @@
 // hors ligne : on essaie le réseau d'abord (pour avoir toujours la dernière version), sinon la copie en cache.
-const CACHE = 'centrale-v2';
+const CACHE = 'centrale-v3';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

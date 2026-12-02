@@ -47,7 +47,9 @@ export function ring(p) {
 
 const MONATE = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 // items : [{ date, label, color }]
-export function calendar(month, items) {
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export function calendar(month, items, lang = 'de') {
+  const es = lang === 'es';
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const start = addDays(first, -((first.getDay() + 6) % 7)), t = todayIso();
   const cells = [];
@@ -59,6 +61,6 @@ export function calendar(month, items) {
       <span class="cal-n num">${day.getDate()}</span>
       ${its.map(x => `<span class="cal-it" style="--gc:${x.color}" title="${esc(x.label)}">${esc(x.label)}</span>`).join('')}</div>`);
   }
-  return `<div class="cal-head"><button class="btn small" data-act="calMove" data-n="-1" aria-label="vorheriger monat">‹</button><b>${MONATE[month.getMonth()]} ${month.getFullYear()}</b><button class="btn small" data-act="calMove" data-n="1" aria-label="nächster monat">›</button></div>
-    <div class="cal">${['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'].map(x => `<div class="cal-wd">${x}</div>`).join('')}${cells.join('')}</div>`;
+  return `<div class="cal-head"><button class="btn small" data-act="calMove" data-n="-1" aria-label="vorheriger monat">‹</button><b>${(es ? MESES : MONATE)[month.getMonth()]} ${month.getFullYear()}</b><button class="btn small" data-act="calMove" data-n="1" aria-label="nächster monat">›</button></div>
+    <div class="cal">${(es ? ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'] : ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so']).map(x => `<div class="cal-wd">${x}</div>`).join('')}${cells.join('')}</div>`;
 }

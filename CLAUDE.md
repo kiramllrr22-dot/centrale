@@ -21,7 +21,7 @@ plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, 
 |---|---|---|
 | workspace (datasport) | allemand | übersicht · events · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · ssm-meetings · prios & updates |
 | académique (mémoire nid-du-crô) | français | aperçu · dernière version · fil rouge · frise & to-do |
-| personal | espagnol | resumen · tareas · facturas · presupuesto · calendario · plazos · nutrición & deporte · medikinet |
+| personal | espagnol | resumen · timeline · facturas · calendario & plazos · presupuesto · nutrición & deporte (p6) |
 
 - **focus** : verrouille les autres espaces, pendant 25/50/90 min ou sans limite.
 - sur l'ordi de travail, l'espace personal est masqué par défaut (à faire en phase 1).
@@ -76,12 +76,17 @@ une course est saisie une seule fois. tout s'y rattache :
 - 2b construite : `js/pages/spesen.js` + `js/ocr.js` (pdf : texte direct via `js/lib/pdf.min.mjs` pdfjs 4.4.168, sinon image page 1 ; images : tesseract.js 5.1.1 via jsdelivr, deu+fra+ita ; `parse()` devine montant/date/monnaie/catégorie). kinds `spese` { date, kategorie (reise|verpflegung|uebernachtung|diverse), lieferant, anlass, event, betrag, currency, ohneBeleg, beleg (jpeg 900px dataurl) } et `km` { strecke, date, km }. vorlage xlsx (convertie depuis le .xls de kira) stockée dans l'objet unique `vorlage` { b64 }, remplie avec exceljs (`js/lib/exceljs.min.js` 4.4.0) : lignes 11–32 (diverse 12–33), col a lieferant, b datum·anlass, c eur, d chf ; zusammenzug b10–b13, km a29–c32, ohne beleg a37–e39 ; résultats des formules écrits en cache. réglages `settings.spesen` { name, nr }.
 - spesen : formulaire datasport v2018 (onglets reise / verpflegung / übernachtung / diverse + zusammenzug, km privé 0,70 chf). photo du ticket → ocr local (montant, date) → vérification → export `.xlsx` (accepté par la compta) + pdf des tickets triés. originaux papier toujours à rendre.
 
+## personal (phase 5, en espagnol)
+- `js/pages/perso.js`. kinds `factura` { titulo, monto, moneda, vence, rec (''|mensual|trimestral|anual), nota, pagada, pagadaEl } — marquer payée une facture récurrente crée la suivante ; lecture pdf/photo via `ocr.js` (montant, échéance « zahlbar bis / fällig / échéance »), fichier jamais stocké. `plazo` { titulo, date, nota, done }.
+- calendario : plazos (violet) + factures (rose) ; les rendez-vous restent dans timetree (pas d'api ni d'export ics utilisable).
+- presupuesto : calculé seulement depuis les factures (fixes/mois, payé par mois), pas de comptes bancaires.
+- `tools/timeline.html` : l'artefact « orga · timeline » de kira tel quel (grille/liste/cartes/to do, semaine a/b, pdf). un petit pont remplace sa base : clés localStorage `horaire-kira*` ↔ objet unique `timeline` (db.js `SINGLE.timeline`). bouton « reprendre mes données » tant que la base est vide (fichier `timeline-import.json`, jamais dans le dépôt). affiché dans la page timeline (iframe) et en grand.
+- medikinet retiré ; chiffrement côté client pas fait (données protégées par la connexion + rls) — à rediscuter si besoin. nutrition & sport : à définir avec kira (p6).
+
 ## données et confidentialité
 - site public sur github pages, **aucune donnée personnelle dans le code** (tarifs, listes odoo, réglages → base de données).
 - données dans supabase (europe), accès par connexion de kira uniquement (row level security).
-- personal / finances perso / medikinet : chiffrés côté navigateur avec un mot de passe de kira.
 - **jamais de données de participants** dans la plateforme.
-- medikinet = carnet (date, dose, effets) exportable pour le médecin, aucun conseil de dosage.
 
 ## technique
 ### fichiers
@@ -108,7 +113,8 @@ une course est saisie une seule fois. tout s'y rattache :
 2. finanzen : 2a einsätze + pauschalen + lohn ✓ · 2b spesen ✓ (ocr à valider sur vrais tickets)
 3. 3a ✓ durchführung + protokolle + prios · 3b ✓ stnr-produktion · 3c ssm-meetings (à réfléchir ; haute saison chaque mardi, basse saison un mardi sur deux)
 4. académique ✓ (aperçu, dernière version, fil rouge, frise & to-do, références)
-5. personal
+5. personal ✓ (resumen, timeline, facturas, calendario & plazos, presupuesto)
+6. nutrición & deporte (à définir)
 
 ## anciens outils à reprendre
 artefacts claude : `orga · tasks` (base préférée pour aufgaben), `heures`, `event durchführung`, `stnr production`, `protocoles ssm`, `zkb · préparation courses`, `event · zlc`. docs : débriefs ste-catherine, yb stadionlauf, zlc suivi, jurace 2027 ; mémoire : fil rouge, tableau de bord, fiche de cadrage.
