@@ -61,7 +61,7 @@ export default {
         <p class="muted" style="font-size:.9rem">dans odoo, exporte la liste des projets (project.project) et celle des aufgaben (project.task), puis choisis les fichiers ici. on garde seulement « Datasport intern » et les projets de 2026 et après.</p>
         <div class="add-row"><label class="btn file">importer les projets<input type="file" accept=".xlsx,.xls,.csv" data-change="importProjects" hidden></label>
         <label class="btn file">importer les aufgaben<input type="file" accept=".xlsx,.xls,.csv" data-change="importTasks" hidden></label></div>
-        <p class="${Object.keys(st.taskIds || {}).length ? 'muted' : 'warn'}" style="font-size:.9rem">${Object.keys(st.taskIds || {}).length ? `${Object.keys(st.taskIds).length} aufgaben-ids connus ✓ — l'export vise la bonne tâche de chaque projet.` : 'aufgaben-ids manquants : pour l’export vers odoo, exporte les aufgaben avec les colonnes <b>ID</b>, <b>Projekt</b> et <b>Titel</b>, puis importe ce fichier ici.'}</p>
+        <p class="${st.taskIdx ? 'muted' : 'warn'}" style="font-size:.9rem">${st.taskIdx ? `ids connus pour ${Object.keys(st.taskIdx.p).length} projets ✓ — l'export vise la bonne tâche de chaque projet.` : 'aufgaben-ids manquants : pour l’export vers odoo, exporte les aufgaben avec les colonnes <b>ID</b>, <b>Projekt</b> et <b>Titel</b>, puis importe ce fichier ici.'}</p>
         <p class="muted" style="font-size:.9rem;margin-top:12px">pour retrouver tes heures déjà saisies dans odoo : exporte tes zeiterfassungen (account.analytic.line) et importe le fichier ici. les doublons sont ignorés, et ces heures sont marquées comme déjà dans odoo (✓).</p>
         <div class="add-row"><label class="btn file">importer mes heures odoo<input type="file" accept=".xlsx,.xls,.csv" data-change="importHours" hidden></label></div>
         ${st.odooProjects.length ? `<details style="margin-top:10px"><summary>voir les projets (${st.odooProjects.length})</summary><ul class="plist">${st.odooProjects.map(p => `<li><b>${esc(shortOdoo(p))}</b> <span class="muted">${esc(p)}</span></li>`).join('')}</ul></details>` : ''}
@@ -109,12 +109,19 @@ export default {
         const order = t => { const i = DEFAULT_TASKS.indexOf(t); return i < 0 ? 99 : i; };
         const list = titles.sort((a, b) => order(a) - order(b) || a.localeCompare(b));
         if (!list.length) return toast('aucune aufgabe ssm trouvée');
-        // ids des tâches par projet (export odoo avec la colonne « ID ») → l'export peut viser la bonne tâche
+        // ids des tâches par projet (colonne « ID » de l'export) — compact : { titles, p: { projet: [id par titre] } }
+        // seulement les projets gardés (intern + 2026 et après). id externe « __export__.project_task_54252_… » → 54252
         const idCol = ['ID', 'Externe ID', 'Datenbank-ID', 'id'].find(c => c in rows[0]), pCol = ['Projekt', 'Project'].find(c => c in rows[0]);
-        const taskIds = {};
-        if (idCol && pCol) rows.forEach(r => { const t = String(r.Titel || r.Name || '').trim(), pr = String(r[pCol] || '').trim(), id = String(r[idCol] || '').trim(); if (t && pr && id) taskIds[pr + '||' + t] = id; });
-        M.saveSettings({ odooTasks: list, ...(Object.keys(taskIds).length ? { taskIds } : {}) });
-        toast(`${list.length} aufgaben importées${Object.keys(taskIds).length ? ` · ${Object.keys(taskIds).length} ids` : ' · sans id (ajoute la colonne « ID » à l’export)'}`); ctx.render();
+        const keep = new Set(filterProjects(rows.map(r => r[pCol])));
+        const p = {}; let n = 0;
+        if (idCol && pCol) rows.forEach(r => {
+          const t = String(r.Titel || r.Name || '').trim(), pr = String(r[pCol] || '').trim(), raw = String(r[idCol] || '').trim(), i = list.indexOf(t);
+          const id = (raw.match(/^\d+$/) || raw.match(/project_task_(\d+)/) || [])[1] || (/^\d+$/.test(raw) ? raw : null);
+          if (i < 0 || !keep.has(pr) || !id) return;
+          (p[pr] = p[pr] || Array(list.length).fill(0))[i] = +id; n++;
+        });
+        M.saveSettings({ odooTasks: list, ...(n ? { taskIdx: { titles: list, p }, taskIds: null } : {}) });
+        toast(`${list.length} aufgaben importées${n ? ` · ${n} ids (${Object.keys(p).length} projets)` : ' · sans id (ajoute la colonne « ID » à l’export)'}`, 6000); ctx.render();
       } catch (e) { toast('import impossible : ' + e.message); }
     },
     async importHours(file, ctx) {
