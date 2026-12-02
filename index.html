@@ -37,6 +37,7 @@
       <nav class="spaces" id="spaces" aria-label="espaces"></nav>
       <div class="top-actions">
         <button class="focus-btn" id="focusBtn" data-act="focus">◎ focus</button>
+        <button class="focus-btn" data-act="notes" aria-label="bloc-notes" title="bloc-notes">✎</button>
         <button class="focus-btn" data-act="settings" aria-label="réglages" title="réglages">⚙</button>
       </div>
     </header>
@@ -44,6 +45,15 @@
     <nav class="pages" id="pages" aria-label="pages"></nav>
     <main class="wrap" id="main"></main>
   </div>
+
+  <dialog id="notesDialog" lang="fr">
+    <div class="dlg notes-dlg">
+      <h3 id="notesTitle">bloc-notes</h3>
+      <form id="notesForm"><textarea name="t" rows="3" placeholder="idée, amélioration, correction … (entrée = ajouter, maj+entrée = nouvelle ligne)" aria-label="nouvelle note"></textarea></form>
+      <div id="notesList"></div>
+      <div class="dlg-actions"><button type="button" class="btn" id="notesClear">vider les notes copiées</button><button type="button" class="btn" id="notesCopy">tout copier</button><button type="button" class="btn primary" id="notesClose">fermer</button></div>
+    </div>
+  </dialog>
 
   <dialog id="focusDialog" lang="fr">
     <form method="dialog" class="dlg">

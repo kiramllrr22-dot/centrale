@@ -231,7 +231,50 @@ function references() {
 }
 
 const page = render => ({ render, actions, forms, inputs, files });
+/* ---------- sessions de travail avec claude : prompt → bloc json → import ---------- */
+const nrm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function sessionPrompt() {
+  const v = lastV(), a = acad(), chs = v ? v.chapters.filter(c => !NOT_BODY.test(c.title)).map(c => `- ${c.title} (${a.chap[c.title] || 'brouillon'})`) : [];
+  const K = korr().filter(k => k.status !== 'fait').slice(0, 60).map(k => '- ' + k.text.slice(0, 90).replace(/\s+/g, ' '));
+  const T = todos().filter(t => !t.done).map(t => '- ' + t.title);
+  return `fin de session mémoire. pour mettre à jour mon outil, réponds uniquement par un bloc json (rien d'autre), avec seulement ce qui a changé pendant cette conversation :
+{"centrale":"session-memoire","date":"AAAA-MM-JJ","resume":"2 à 4 phrases","chapitres":[{"titre":"titre exact de ma liste","statut":"ecrire|brouillon|redige|relu|final"}],"corrections_faites":["début exact de la correction"],"corrections_ajout":["nouvelle correction à faire"],"todo_ajout":[{"titre":"…","echeance":"AAAA-MM-JJ ou null"}],"todo_fait":["titre exact"],"prochaines_etapes":["…"]}
+mes chapitres :
+${chs.join('\n') || '- (aucun)'}
+corrections ouvertes :
+${K.join('\n') || '- (aucune)'}
+to-do ouvertes :
+${T.join('\n') || '- (aucune)'}`;
+}
+function applySession(raw) {
+  const m = raw.match(/\{[\s\S]*\}/); if (!m) throw new Error('aucun bloc json trouvé');
+  const j = JSON.parse(m[0]); if (j.centrale !== 'session-memoire') throw new Error('ce n’est pas un bloc « session-memoire »');
+  const a = acad(), v = lastV(), titles = v ? v.chapters.map(c => c.title) : Object.keys(a.chap), chap = { ...a.chap }, log = [];
+  (j.chapitres || []).forEach(c => { const t = titles.find(x => nrm(x) === nrm(c.titre)) || titles.find(x => nrm(x).includes(nrm(c.titre)) || nrm(c.titre).includes(nrm(x)));
+    if (t && CH_ST.some(s => s[0] === c.statut)) { chap[t] = c.statut; log.push(`chapitre « ${t} » → ${c.statut}`); } });
+  saveAcad({ chap });
+  const K = korr(); let kf = 0;
+  (j.corrections_faites || []).forEach(c => { const n = nrm(c).slice(0, 60); const k = n && K.find(x => x.status !== 'fait' && (nrm(x.text).startsWith(n) || nrm(x.text).includes(n) || n.includes(nrm(x.text).slice(0, 40))));
+    if (k) { db.put('korrektur', { ...k, status: 'fait' }); k.status = 'fait'; kf++; } });
+  (j.corrections_ajout || []).forEach(t => t && db.put('korrektur', { text: t, group: 'sessions', chapter: '', status: 'offen', created: todayIso() }));
+  (j.todo_ajout || []).forEach(t => t?.titre && db.put('atodo', { title: t.titre, due: /^\d{4}-\d\d-\d\d$/.test(t.echeance || '') ? t.echeance : null, done: false }));
+  let tf = 0; (j.todo_fait || []).forEach(t => { const x = todos().find(y => !y.done && nrm(y.title) === nrm(t)) || todos().find(y => !y.done && nrm(y.title).includes(nrm(t))); if (x) { db.put('atodo', { ...x, done: true }); tf++; } });
+  db.put('asession', { date: /^\d{4}-\d\d-\d\d$/.test(j.date || '') ? j.date : todayIso(), resume: j.resume || '', next: j.prochaines_etapes || [],
+    changes: [...log, kf && `${kf} correction(s) faite(s)`, (j.corrections_ajout || []).length && `${j.corrections_ajout.length} correction(s) ajoutée(s)`, (j.todo_ajout || []).length && `${j.todo_ajout.length} to-do ajoutée(s)`, tf && `${tf} to-do faite(s)`].filter(Boolean) });
+  return log.length + kf + tf + (j.todo_ajout || []).length + (j.corrections_ajout || []).length;
+}
+function sessionCard() {
+  const S = db.all('asession').sort((x, y) => y.date.localeCompare(x.date));
+  return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">sessions avec claude <small>${S.length}</small></h2>
+    <p class="muted" style="font-size:.85rem">1. à la fin d'une session, copie le prompt et colle-le à claude · 2. colle sa réponse ici · 3. tout se met à jour.</p>
+    <div class="add-row"><button class="btn" data-act="copyPrompt">copier le prompt</button></div>
+    <form data-form="session" style="margin-top:8px"><textarea name="raw" rows="3" placeholder="colle ici la réponse de claude (le bloc json)" aria-label="réponse de claude" style="width:100%"></textarea>
+      <div class="dlg-actions"><button class="btn primary">mettre à jour</button></div></form>
+    ${S.slice(0, 4).map(x => `<div class="sess"><b class="num">${fmt(x.date)}</b> ${esc(x.resume)}${x.changes?.length ? `<br><small class="muted">${esc(x.changes.join(' · '))}</small>` : ''}${x.next?.length ? `<br><small>prochaines étapes : ${esc(x.next.join(' · '))}</small>` : ''}</div>`).join('')}</div>`;
+}
+
 const actions = {
+  async copyPrompt() { const t = sessionPrompt(); try { await navigator.clipboard.writeText(t); toast('prompt copié ✿'); } catch (e) { prompt('copie ce texte :', t); } },
   kFilter(el, ctx) { ui.kFilter = el.dataset.f; ctx.render(); },
   delKorr(el, ctx) { db.del(el.dataset.id); ctx.render(); },
   delVersion(el, ctx) { if (confirm('supprimer cette analyse ?')) { db.del(el.dataset.id); ctx.render(); } },
@@ -248,6 +291,7 @@ function saveDates(form) {
   saveAcad({ soutenance: v.soutenance, depot: v.depot, objectif: v.objectif, maxPages: +v.maxPages || 70, rdv });
 }
 const forms = {
+  session(form, ctx) { try { const n = applySession(form.raw.value); toast(`${n} changement(s) appliqué(s)`); ctx.render(); } catch (e) { toast('import impossible : ' + e.message); } },
   acadDates(form, ctx) { saveDates(form); toast('enregistré'); ctx.render(); },
   addKorr(form, ctx) {
     const g = form.group.value.trim() || 'divers';
@@ -279,7 +323,7 @@ const files = {
   },
 };
 
-export const apercuPage = page(apercu);
+export const apercuPage = page(() => apercu() + sessionCard());
 export const versionPage = page(version);
 export const filrougePage = page(filrouge);
 export const frisePage = page(frise);

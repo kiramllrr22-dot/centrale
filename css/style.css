@@ -473,3 +473,10 @@ tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-
 .vonbis { display: inline-flex; align-items: center; gap: 4px; } .vonbis input { width: 110px; }
 .mini { display: flex; flex-direction: column; font-size: .8rem; color: var(--gris); }
 .psel { display: inline-flex; flex-direction: column; gap: 4px; flex: 1 1 260px; min-width: 0; } .psel input { font-size: .85rem; padding: 4px 8px; }
+/* bloc-notes */
+.notes-dlg { width: min(560px, 92vw); }
+.notes-dlg textarea { width: 100%; }
+#notesList { max-height: 45vh; overflow-y: auto; margin-top: 10px; }
+.note-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; border-top: 1px solid var(--ligne-douce); }
+.note-row span { flex: 1; } .note-row.copied span { color: var(--gris); }
+.sess { padding: 8px 0; border-top: 1px solid var(--ligne-douce); font-size: .92rem; }
