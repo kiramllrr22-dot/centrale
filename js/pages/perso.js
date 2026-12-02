@@ -82,24 +82,6 @@ function calendarioPage() {
     ${done.length ? `<h2 class="sec">hechos <small>${done.length}</small></h2>${done.map(plazoRow).join('')}` : ''}`;
 }
 
-/* ---------- presupuesto : vista simple a partir de las facturas ---------- */
-function presupuestoPage() {
-  const F = facturas(), fijos = {};
-  F.filter(f => f.rec && (f.moneda || 'CHF') === 'CHF').forEach(f => { const k = f.titulo.trim().toLowerCase(); fijos[k] = { titulo: f.titulo, rec: f.rec, monto: +f.monto || 0 }; });
-  const list = Object.values(fijos).sort((a, b) => b.monto * PER_MONTH[b.rec] - a.monto * PER_MONTH[a.rec]);
-  const perMonth = list.reduce((s, f) => s + f.monto * PER_MONTH[f.rec], 0);
-  const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return iso(d).slice(0, 7); });
-  const paidBy = months.map(mo => F.filter(f => f.pagada && (f.pagadaEl || '').startsWith(mo) && (f.moneda || 'CHF') === 'CHF').reduce((s, f) => s + (+f.monto || 0), 0));
-  const max = Math.max(1, ...paidBy);
-  return `<h1 class="title">presupuesto</h1><p class="subtitle">calculado solo con tus facturas · sin cuentas bancarias</p>
-    <div class="grid-2"><div class="card"><div class="stat num">${chf(perMonth)}</div><div class="stat-label">chf de gastos fijos por mes (facturas que se repiten)</div></div>
-      <div class="card"><div class="stat num">${chf(paidBy[5])}</div><div class="stat-label">chf pagados este mes</div></div></div>
-    <h2 class="sec">pagado por mes</h2><div class="card"><div class="bars">${months.map((mo, i) => `<div class="bar-col"><div class="bar" style="height:${paidBy[i] / max * 100}%" title="${chf(paidBy[i])} chf"></div><span class="num">${mo.slice(5)}|${mo.slice(2, 4)}</span></div>`).join('')}</div></div>
-    <h2 class="sec">gastos fijos <small>${list.length}</small></h2>
-    <div class="card" style="padding:6px 10px"><table class="entries"><tr><th>qué</th><th>ritmo</th><th>importe</th><th>por mes</th></tr>
-      ${list.map(f => `<tr><td>${esc(f.titulo)}</td><td>${esc(f.rec)}</td><td class="num">${chf(f.monto)}</td><td class="num">${chf(f.monto * PER_MONTH[f.rec])}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">marca « se repite » en tus facturas para verlas aquí</td></tr>'}</table></div>`;
-}
-
 /* ---------- acciones ---------- */
 const actions = {
   fPay(el, ctx) {
@@ -154,4 +136,3 @@ export const resumenPage = page(resumen);
 export const timelinePage = page(timeline);
 export const facturasP = page(facturasPage);
 export const calendarioP = page(calendarioPage);
-export const presupuestoP = page(presupuestoPage);

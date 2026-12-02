@@ -430,3 +430,23 @@ mark { background: var(--jaune-pale); border-radius: 3px; }
 .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; font-size: .78rem; color: var(--gris); }
 .bar-col .bar { width: 100%; max-width: 46px; background: var(--acc-pale); border: 1px solid var(--acc); border-radius: 8px 8px 3px 3px; min-height: 2px; }
 .paid-form { display: inline-flex; gap: 6px; justify-content: flex-end; } .paid-form input { width: 110px; text-align: right; padding: 3px 6px; }
+/* presupuesto */
+.line-chart { width: 100%; height: auto; display: block; }
+.legend.inline { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; padding: 0; margin: 8px 0 0; font-size: .85rem; }
+.legend.inline i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.ah-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--ligne-douce); }
+.ah-row > span:first-of-type { flex: 1; }
+.ah-row i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.ah-row input { width: 110px; text-align: right; }
+.wk-row { display: grid; grid-template-columns: 170px 1fr 120px; gap: 12px; align-items: center; padding: 7px 4px; font-size: .9rem; }
+.wk-row.now { background: var(--acc-pale); border-radius: 10px; }
+.wk-row > span:last-child { text-align: right; }
+.wk-bar { height: 10px; background: var(--ligne-douce); border-radius: 99px; overflow: hidden; }
+.wk-bar div { height: 100%; background: var(--acc); border-radius: 99px; }
+.hucha-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.hucha { display: flex; gap: 12px; align-items: center; position: relative; }
+.hucha .ring, .pr-week .ring { width: 74px; height: 74px; flex: none; }
+.hucha .ico { position: absolute; top: 8px; right: 8px; border: none; background: none; opacity: .6; }
+.pr-week { display: flex; gap: 14px; align-items: center; }
+tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-pale); }
+@media (max-width: 600px) { .wk-row { grid-template-columns: 1fr 90px; } .wk-row .wk-bar { grid-column: 1 / -1; grid-row: 2; } }

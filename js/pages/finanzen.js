@@ -233,3 +233,11 @@ function saveCfgFrom(form) {
   const n = k => +g(k) || 0;
   saveFin({ rates, salaries, deductions: { ahv: n('ahv'), alv: n('alv'), nbu: n('nbu'), bvgFix: n('bvgFix') }, anreise: n('anreise'), payDay: n('payDay') || 26 });
 }
+
+// pour presupuesto (personal) : net du mois — versé si saisi, sinon estimé
+export function nettoMonat(ym) {
+  const paid = fin().paid?.[ym];
+  if (paid != null) return { v: paid, real: true };
+  const r = monthRows(+ym.slice(0, 4)).find(x => x.ym === ym);
+  return { v: r && r.L ? Math.max(0, netto(r.brutto)) : 0, real: false };
+}

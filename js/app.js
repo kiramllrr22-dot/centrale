@@ -14,7 +14,8 @@ import protokolle from './pages/protokolle.js';
 import prios from './pages/prios.js';
 import stnr from './pages/stnr.js';
 import { apercuPage, versionPage, filrougePage, frisePage, refsPage } from './pages/akad.js';
-import { resumenPage, timelinePage, facturasP, calendarioP, presupuestoP } from './pages/perso.js';
+import { resumenPage, timelinePage, facturasP, calendarioP } from './pages/perso.js';
+import presupuestoP from './pages/presupuesto.js';
 
 const SPACES = {
   work: { label: 'workspace', lang: 'de', color: '#7E9FD6', pages: [
