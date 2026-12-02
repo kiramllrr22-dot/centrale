@@ -1,4 +1,4 @@
-// centrale — coquille : espaces, navigation, focus, connexion, rendu des pages
+// phare (dépôt « centrale ») — coquille : espaces, navigation, focus, connexion, rendu des pages
 import * as db from './db.js';
 import { $, esc, local, toast } from './util.js';
 import uebersicht from './pages/uebersicht.js';
@@ -16,6 +16,7 @@ import stnr from './pages/stnr.js';
 import { apercuPage, versionPage, filrougePage, frisePage, refsPage } from './pages/akad.js';
 import { resumenPage, timelinePage, facturasP, calendarioP } from './pages/perso.js';
 import presupuestoP from './pages/presupuesto.js';
+import casa from './pages/casa.js';
 import ssm from './pages/ssm.js';
 import saison from './pages/saison.js';
 
@@ -28,9 +29,9 @@ const SPACES = {
     ['apercu', 'aperçu'], ['version', 'dernière version'], ['filrouge', 'fil rouge'], ['frise', 'frise & to-do'], ['refs', 'références']] },
   perso: { label: 'personal', lang: 'es', color: '#D98DAE', pages: [
     ['resumen', 'resumen'], ['timeline', 'timeline'], ['facturas', 'facturas'], ['calendario', 'calendario & plazos'],
-    ['presupuesto', 'presupuesto'], ['salud', 'nutrición & deporte', 6]] },
+    ['presupuesto', 'presupuesto'], ['casa', 'casa'], ['salud', 'nutrición & deporte', 6]] },
 };
-const PAGES = { uebersicht, ssm, saison, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
+const PAGES = { uebersicht, ssm, saison, casa, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
 const SOON = {
   finanzen: ['einsätze & pauschalen aus den events (rolle → betrag automatisch)', 'tarife trainee bis 31.07.26 / junior ab 01.08.26', 'kuchendiagramme pro monat & jahr, vergleich mit 100 %-lohn', 'spesen : ticket fotografieren → formular .xlsx herunterladen'],
   durchfuehrung: ['ein blatt pro event, aus einer vorlage erzeugt', 'füllt sich automatisch mit „vor ort“-punkten und aufgaben', 'pdf für den einsatz'],
@@ -168,7 +169,7 @@ function openNotes() {
   $('#notesList').onclick = e => { const b = e.target.closest('[data-nid]'); if (b) { db.del(b.dataset.nid); draw(); } };
   $('#notesCopy').onclick = async () => {
     const L = list(); if (!L.length) return;
-    const txt = `notes centrale · ${SPACES[sp].label} · ${new Date().toLocaleDateString('fr-CH')}\n` + L.map((n, i) => `${i + 1}. ${n.text}`).join('\n');
+    const txt = `notes phare · ${SPACES[sp].label} · ${new Date().toLocaleDateString('fr-CH')}\n` + L.map((n, i) => `${i + 1}. ${n.text}`).join('\n');
     try { await navigator.clipboard.writeText(txt); } catch (e) { prompt('copie ce texte :', txt); }
     L.forEach(n => db.put('notiz', { ...n, copied: true })); toast('notes copiées ✿'); draw();
   };
