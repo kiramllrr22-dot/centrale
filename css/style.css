@@ -406,3 +406,18 @@ mark { background: var(--jaune-pale); border-radius: 3px; }
 .stnr-row .bar { width: 5px; align-self: stretch; border-radius: 5px; background: var(--gc); }
 .stnr-main { flex: 1; min-width: 200px; }
 .stnr-row.ok { opacity: .6; }
+
+/* ---------- académique ---------- */
+.pool { width: 100%; max-width: 520px; display: block; margin: 0 auto; }
+.pool .swimmer { transition: transform 1s ease; }
+.budget { height: 12px; background: var(--ligne-douce); border-radius: 99px; overflow: hidden; margin: 6px 0 10px; }
+.budget i { display: block; height: 100%; background: var(--acc); border-radius: 99px; }
+.budget i.over { background: var(--rouge); }
+.frise { position: relative; height: 120px; border-bottom: 3px solid var(--acc-pale); margin: 10px 8px 0; }
+.fr-pt { position: absolute; transform: translateX(-4px); white-space: nowrap; font-size: .78rem; }
+.fr-pt i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 4px; vertical-align: -1px; }
+.fr-ends { display: flex; justify-content: space-between; font-size: .8rem; color: var(--gris); margin-top: 4px; }
+.warn-chip { background: var(--rouge-pale); }
+.ref-title { text-transform: none; font-size: .9rem; }
+.task select { font-size: .82rem; padding: 3px 6px; }
+@media (prefers-reduced-motion: reduce) { .pool .swimmer { transition: none; } }
