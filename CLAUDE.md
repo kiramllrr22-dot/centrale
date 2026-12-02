@@ -19,7 +19,7 @@ plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, 
 ## structure
 | espace | langue | pages |
 |---|---|---|
-| workspace (datasport) | allemand | übersicht · events · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · ssm-meetings · prios & updates |
+| workspace (datasport) | allemand | übersicht · events · saison · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · ssm-meetings · prios & updates |
 | académique (mémoire nid-du-crô) | français | aperçu · dernière version · fil rouge · frise & to-do |
 | personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · nutrición & deporte (p6) |
 
@@ -51,6 +51,10 @@ une course est saisie une seule fois. tout s'y rattache :
 - kira n'anime pas les meetings et tout ne la concerne pas : la page sert à préparer ses points, noter ce qui la concerne, retrouver. participants : ssm, marketing, technik, event office, printcenter, it.
 - `js/pages/ssm.js` : kinds `mpunkt` { text, event, meeting (null = pour le prochain), status offen|besprochen, note, carry, from } et `meeting` { date, notizen:[{t, bereich, event, mich}], protokoll (texte officiel collé), lastB }. « aufgabe für mich » crée tout de suite un `task` (champ `meeting`). points non abordés reportés au meeting suivant (`carry`).
 - rythme : mardi ; avril–septembre chaque semaine, sinon tous les 15 jours à partir du dernier meeting (`nextMeeting`, aussi dans übersicht).
+
+## saison · wochenbilanz
+- `js/pages/saison.js` : mes courses sur 12 mois (‹ › par 3 mois), jour de course + termine (■ stnr, ▲ onreg/anmeldung, ● autres), ligne « belastung » par semaine (course = 2, termin = 1) ; « volle wochen » = charge ≥ 4.
+- wochenbilanz dans übersicht (`bilanz()`) : ouverte d'office ven–dim, sinon bouton. heures vs objectif, entrées pas exportées / zu klassieren, tâches faites / en retard, points de meetings, semaine suivante (termine, courses, meeting, tâches).
 
 ## stnr-produktion (phase 3b)
 - `js/pages/stnr.js` : liste de mes courses triées par date « stnr-prod » (termin dont le label contient « stnr »), statut `event.stnrStatus` (offen / arbeit / printcenter / kontrolliert), bouton « öffnen ».
