@@ -1,4 +1,4 @@
-// phare (dépôt « centrale ») — coquille : espaces, navigation, focus, connexion, rendu des pages
+// tide (dépôt « centrale ») — coquille : espaces, navigation, focus, connexion, rendu des pages
 import * as db from './db.js';
 import * as M from './model.js';
 import { $, esc, local, toast } from './util.js';
@@ -172,7 +172,7 @@ function openNotes() {
   $('#notesList').onclick = e => { const b = e.target.closest('[data-nid]'); if (b) { db.del(b.dataset.nid); draw(); } };
   $('#notesCopy').onclick = async () => {
     const L = list(); if (!L.length) return;
-    const txt = `notes phare · ${SPACES[sp].label} · ${new Date().toLocaleDateString('fr-CH')}\n` + L.map((n, i) => `${i + 1}. ${n.text}`).join('\n');
+    const txt = `notes tide · ${SPACES[sp].label} · ${new Date().toLocaleDateString('fr-CH')}\n` + L.map((n, i) => `${i + 1}. ${n.text}`).join('\n');
     try { await navigator.clipboard.writeText(txt); } catch (e) { prompt('copie ce texte :', txt); }
     L.forEach(n => db.put('notiz', { ...n, copied: true })); toast('notes copiées ✿'); draw();
   };

@@ -1,6 +1,6 @@
 {
-  "name": "phare",
-  "short_name": "phare",
+  "name": "tide",
+  "short_name": "tide",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
