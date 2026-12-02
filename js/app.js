@@ -16,19 +16,20 @@ import stnr from './pages/stnr.js';
 import { apercuPage, versionPage, filrougePage, frisePage, refsPage } from './pages/akad.js';
 import { resumenPage, timelinePage, facturasP, calendarioP } from './pages/perso.js';
 import presupuestoP from './pages/presupuesto.js';
+import ssm from './pages/ssm.js';
 
 const SPACES = {
   work: { label: 'workspace', lang: 'de', color: '#7E9FD6', pages: [
     ['uebersicht', 'übersicht'], ['events', 'events'], ['serien', 'serien'], ['aufgaben', 'aufgaben'], ['zeit', 'zeit'],
     ['finanzen', 'finanzen'], ['spesen', 'spesen'], ['durchfuehrung', 'durchführung'], ['stnr', 'stnr-produktion'],
-    ['protokolle', 'protokolle'], ['ssm', 'ssm-meetings', 3], ['prios', 'prios & updates']] },
+    ['protokolle', 'protokolle'], ['ssm', 'ssm-meetings'], ['prios', 'prios & updates']] },
   acad: { label: 'académique', lang: 'fr', color: '#9A86C9', pages: [
     ['apercu', 'aperçu'], ['version', 'dernière version'], ['filrouge', 'fil rouge'], ['frise', 'frise & to-do'], ['refs', 'références']] },
   perso: { label: 'personal', lang: 'es', color: '#D98DAE', pages: [
     ['resumen', 'resumen'], ['timeline', 'timeline'], ['facturas', 'facturas'], ['calendario', 'calendario & plazos'],
     ['presupuesto', 'presupuesto'], ['salud', 'nutrición & deporte', 6]] },
 };
-const PAGES = { uebersicht, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
+const PAGES = { uebersicht, ssm, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
 const SOON = {
   finanzen: ['einsätze & pauschalen aus den events (rolle → betrag automatisch)', 'tarife trainee bis 31.07.26 / junior ab 01.08.26', 'kuchendiagramme pro monat & jahr, vergleich mit 100 %-lohn', 'spesen : ticket fotografieren → formular .xlsx herunterladen'],
   durchfuehrung: ['ein blatt pro event, aus einer vorlage erzeugt', 'füllt sich automatisch mit „vor ort“-punkten und aufgaben', 'pdf für den einsatz'],

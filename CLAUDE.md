@@ -47,6 +47,11 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/pages/protokolle.js` : kind `protokoll` { source eigen|kollege, event?, name, date, ssm, raceNr, tech, tags[], champs event-protokoll (+ `<champ>R` note), config, naechstes, text (pdf) }. import pdf « Event-Protokoll » des collègues (texte intégral + en-tête + tags auto). recherche plein texte + tags. l'onglet protokoll de durchführung écrit le même objet.
 - `js/pages/prios.js` : kind `prio` { title, kind prio|release, status neu|umsetzung|umgesetzt|info, soft[], items[], updates:[{date, text}], updated, unread }. coller un mail → statut et logiciels devinés ; thème trouvé automatiquement (`findTopic` : mots du titre en commun, aw/re ignorés), avec bouton « doch als neues thema » ; choix manuel possible. pas de champ responsable (toujours thomas).
 
+## ssm-meetings (phase 3c)
+- kira n'anime pas les meetings et tout ne la concerne pas : la page sert à préparer ses points, noter ce qui la concerne, retrouver. participants : ssm, marketing, technik, event office, printcenter, it.
+- `js/pages/ssm.js` : kinds `mpunkt` { text, event, meeting (null = pour le prochain), status offen|besprochen, note, carry, from } et `meeting` { date, notizen:[{t, bereich, event, mich}], protokoll (texte officiel collé), lastB }. « aufgabe für mich » crée tout de suite un `task` (champ `meeting`). points non abordés reportés au meeting suivant (`carry`).
+- rythme : mardi ; avril–septembre chaque semaine, sinon tous les 15 jours à partir du dernier meeting (`nextMeeting`, aussi dans übersicht).
+
 ## stnr-produktion (phase 3b)
 - `js/pages/stnr.js` : liste de mes courses triées par date « stnr-prod » (termin dont le label contient « stnr »), statut `event.stnrStatus` (offen / arbeit / printcenter / kontrolliert), bouton « öffnen ».
 - `tools/stnr.html` : l'ancien artefact « stnr production » (checklist, aperçu gzd, stat simple, stat multiples, contrôle printcenter). sheetjs local `js/lib/xlsx.full.min.js`, pdf.js 3.11 via cdnjs. sauvegarde indexeddb par course (`?ev=<id>` → clé `ev:<id>`), nom pré-rempli via `?name=`. fichiers avec données de participants : jamais envoyés dans la base.
@@ -55,7 +60,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/pages/akad.js` (5 pages : apercu, version, filrouge, frise, refs). réglages `settings.acad` { soutenance, depot (vide = soutenance − 21 j), objectif (vide = dépôt − 14 j), rdv:[{date,label}], link, maxPages 70, signs 2000, chap:{titre: statut} } — saisis par kira dans « frise & to-do ».
 - `version` { date, file, chapters:[{title, words, chars}], citations[] } : analyse du .docx dans le navigateur (zip via `CFB` de `xlsx.mjs`, styles titre niveau 1 / outlineLvl 0 ; ses styles s'appellent « titre tnl_1 »). le texte n'est jamais stocké. pages = signes espaces compris / 2000, hors annexes, bibliographie, avant le 1er titre (règle ssp : 70 pages max).
 - `korrektur` { text, group, chapter, status offen|arbeit|fait } — import du fil rouge pdf/texte (`splitItems`), ajout ligne par ligne. `atodo` { title, due, done }. `ref` { key « auteur année », authors, year, title, type, doi, status } — import zotero csl json / bibtex / ris ; comparaison avec les citations auteur–année détectées dans le texte.
-- avancement = chapitres (statut) 40 % + corrections 40 % + to-do 20 % ; affiché par un nageur dans une ligne de 50 m (thème piscine).
+- avancement = chapitres (statut) 40 % + corrections 40 % + to-do 20 % ; affiché par une ligne d'eau de 20 flotteurs (1 flotteur = 5 %, thème piscine).
 
 ## odoo (zeit)
 - import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.
@@ -112,7 +117,7 @@ une course est saisie une seule fois. tout s'y rattache :
 0. maquette ✓
 1. vraie base : connexion, synchro supabase, events + aufgaben + zeit/odoo, réglages, pwa ← **branchée** (projet supabase qtwtoofuirttdkdzrcmw)
 2. finanzen : 2a einsätze + pauschalen + lohn ✓ · 2b spesen ✓ (ocr à valider sur vrais tickets)
-3. 3a ✓ durchführung + protokolle + prios · 3b ✓ stnr-produktion · 3c ssm-meetings (à réfléchir ; haute saison chaque mardi, basse saison un mardi sur deux)
+3. 3a ✓ durchführung + protokolle + prios · 3b ✓ stnr-produktion · 3c ssm-meetings ✓
 4. académique ✓ (aperçu, dernière version, fil rouge, frise & to-do, références)
 5. personal ✓ (resumen, timeline, facturas, calendario & plazos, presupuesto)
 6. nutrición & deporte (à définir)

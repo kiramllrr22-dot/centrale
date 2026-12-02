@@ -409,7 +409,6 @@ mark { background: var(--jaune-pale); border-radius: 3px; }
 
 /* ---------- académique ---------- */
 .pool { width: 100%; max-width: 520px; display: block; margin: 0 auto; }
-.pool .swimmer { transition: transform 1s ease; }
 .budget { height: 12px; background: var(--ligne-douce); border-radius: 99px; overflow: hidden; margin: 6px 0 10px; }
 .budget i { display: block; height: 100%; background: var(--acc); border-radius: 99px; }
 .budget i.over { background: var(--rouge); }
@@ -422,7 +421,6 @@ mark { background: var(--jaune-pale); border-radius: 3px; }
 .warn-chip { background: var(--rouge-pale); }
 .ref-title { text-transform: none; font-size: .9rem; }
 .task select { font-size: .82rem; padding: 3px 6px; }
-@media (prefers-reduced-motion: reduce) { .pool .swimmer { transition: none; } }
 
 /* ---------- personal (phase 5) ---------- */
 .tl-frame { width: 100%; height: calc(100vh - 200px); min-height: 640px; border: 1px solid var(--ligne); border-radius: 16px; background: var(--surface); }
@@ -450,3 +448,10 @@ mark { background: var(--jaune-pale); border-radius: 3px; }
 .pr-week { display: flex; gap: 14px; align-items: center; }
 tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-pale); }
 @media (max-width: 600px) { .wk-row { grid-template-columns: 1fr 90px; } .wk-row .wk-bar { grid-column: 1 / -1; grid-row: 2; } }
+/* ssm-meetings */
+.check-s { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--acc); background: var(--surface); flex: none; padding: 0; }
+.check-s.on { background: var(--acc); }
+.mp { padding: 4px 0 8px; } .mp input[type=text] { width: 100%; margin-left: 30px; width: calc(100% - 30px); font-size: .9rem; }
+.mp.done > .ah-row span { color: var(--gris); text-decoration: line-through; }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; white-space: nowrap; }
+.ah-row > .chip { flex: none; } .ah-row > .ico, .ah-row > small { margin-left: auto; }
