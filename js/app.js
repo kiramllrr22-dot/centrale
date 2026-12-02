@@ -117,6 +117,7 @@ document.addEventListener('click', e => {
   if (act === 'space') { if (!locked(el.dataset.sp)) ctx.go(el.dataset.sp); return; }
   if (act === 'page') { if (nav.page[nav.space] === el.dataset.pg) current()?.reset?.(); nav.page[nav.space] = el.dataset.pg; local.set('nav', nav); render(); return; }
   if (act === 'focus') return openFocus();
+  if (act === 'notes') return openNotes();
   if (act === 'settings') { nav.page[nav.space] = nav.page[nav.space] === 'reglages' ? SPACES[nav.space].pages[0][0] : 'reglages'; render(); return; }
   const page = current();
   if (page?.actions?.[act]) { if (el.tagName === 'BUTTON' && el.type !== 'submit') e.preventDefault(); page.actions[act](el, ctx, e); }
@@ -151,6 +152,29 @@ function openFocus() {
     ctx.go(keep);
   };
   dlg.showModal();
+}
+
+/* ---------- bloc-notes par espace (kind `notiz` { space, text, copied }) ---------- */
+function openNotes() {
+  const dlg = $('#notesDialog'), sp = nav.space, ta = $('#notesForm textarea');
+  const list = () => db.all('notiz').filter(n => n.space === sp).sort((a, b) => (a.created || '').localeCompare(b.created || ''));
+  const draw = () => {
+    $('#notesTitle').textContent = 'bloc-notes · ' + SPACES[sp].label;
+    $('#notesList').innerHTML = list().map(n => `<div class="note-row ${n.copied ? 'copied' : ''}"><span>${esc(n.text).replace(/\n/g, '<br>')}</span><button class="ico" data-nid="${n.id}" aria-label="supprimer">×</button></div>`).join('') || '<p class="muted">rien pour l’instant.</p>';
+  };
+  const add = () => { const t = ta.value.trim(); if (!t) return; db.put('notiz', { space: sp, text: t, copied: false, created: new Date().toISOString() }); ta.value = ''; draw(); };
+  $('#notesForm').onsubmit = e => { e.preventDefault(); add(); };
+  ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(); } };
+  $('#notesList').onclick = e => { const b = e.target.closest('[data-nid]'); if (b) { db.del(b.dataset.nid); draw(); } };
+  $('#notesCopy').onclick = async () => {
+    const L = list(); if (!L.length) return;
+    const txt = `notes centrale · ${SPACES[sp].label} · ${new Date().toLocaleDateString('fr-CH')}\n` + L.map((n, i) => `${i + 1}. ${n.text}`).join('\n');
+    try { await navigator.clipboard.writeText(txt); } catch (e) { prompt('copie ce texte :', txt); }
+    L.forEach(n => db.put('notiz', { ...n, copied: true })); toast('notes copiées ✿'); draw();
+  };
+  $('#notesClear').onclick = () => { list().filter(n => n.copied).forEach(n => db.del(n.id)); draw(); };
+  $('#notesClose').onclick = () => dlg.close();
+  draw(); dlg.showModal(); ta.focus();
 }
 
 /* ---------- horloge : timer + fin du focus ---------- */

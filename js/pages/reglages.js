@@ -100,7 +100,12 @@ export default {
         const order = t => { const i = DEFAULT_TASKS.indexOf(t); return i < 0 ? 99 : i; };
         const list = titles.sort((a, b) => order(a) - order(b) || a.localeCompare(b));
         if (!list.length) return toast('aucune aufgabe ssm trouvée');
-        M.saveSettings({ odooTasks: list }); toast(`${list.length} aufgaben importées`); ctx.render();
+        // ids des tâches par projet (export odoo avec la colonne « ID ») → l'export peut viser la bonne tâche
+        const idCol = ['ID', 'Externe ID', 'Datenbank-ID', 'id'].find(c => c in rows[0]), pCol = ['Projekt', 'Project'].find(c => c in rows[0]);
+        const taskIds = {};
+        if (idCol && pCol) rows.forEach(r => { const t = String(r.Titel || r.Name || '').trim(), pr = String(r[pCol] || '').trim(), id = String(r[idCol] || '').trim(); if (t && pr && id) taskIds[pr + '||' + t] = id; });
+        M.saveSettings({ odooTasks: list, ...(Object.keys(taskIds).length ? { taskIds } : {}) });
+        toast(`${list.length} aufgaben importées${Object.keys(taskIds).length ? ` · ${Object.keys(taskIds).length} ids` : ' · sans id (ajoute la colonne « ID » à l’export)'}`); ctx.render();
       } catch (e) { toast('import impossible : ' + e.message); }
     },
     async importHours(file, ctx) {

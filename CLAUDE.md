@@ -60,10 +60,14 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/pages/stnr.js` : liste de mes courses triées par date « stnr-prod » (termin dont le label contient « stnr »), statut `event.stnrStatus` (offen / arbeit / printcenter / kontrolliert), bouton « öffnen ».
 - `tools/stnr.html` : l'ancien artefact « stnr production » (checklist, aperçu gzd, stat simple, stat multiples, contrôle printcenter). sheetjs local `js/lib/xlsx.full.min.js`, pdf.js 3.11 via cdnjs. sauvegarde indexeddb par course (`?ev=<id>` → clé `ev:<id>`), nom pré-rempli via `?name=`. fichiers avec données de participants : jamais envoyés dans la base.
 
+## bloc-notes (tous les espaces)
+- bouton ✎ en haut : kind `notiz` { space, text, copied, created } ; entrée = ajouter ; « tout copier » (liste numérotée à coller à claude) marque les notes copiées ; « vider les notes copiées ».
+
 ## académique (phase 4, en français)
 - `js/pages/akad.js` (5 pages : apercu, version, filrouge, frise, refs). réglages `settings.acad` { soutenance, depot (vide = soutenance − 21 j), objectif (vide = dépôt − 14 j), rdv:[{date,label}], link, maxPages 70, signs 2000, chap:{titre: statut} } — saisis par kira dans « frise & to-do ».
 - `version` { date, file, chapters:[{title, words, chars}], citations[] } : analyse du .docx dans le navigateur (zip via `CFB` de `xlsx.mjs`, styles titre niveau 1 / outlineLvl 0 ; ses styles s'appellent « titre tnl_1 »). le texte n'est jamais stocké. pages = signes espaces compris / 2000, hors annexes, bibliographie, avant le 1er titre (règle ssp : 70 pages max).
 - `korrektur` { text, group, chapter, status offen|arbeit|fait } — import du fil rouge pdf/texte (`splitItems`), ajout ligne par ligne. `atodo` { title, due, done }. `ref` { key « auteur année », authors, year, title, type, doi, status } — import zotero csl json / bibtex / ris ; comparaison avec les citations auteur–année détectées dans le texte.
+- sessions avec claude (aperçu) : « copier le prompt » (contient chapitres, corrections et to-do ouvertes) → claude répond par un json `session-memoire` { date, resume, chapitres[{titre, statut}], corrections_faites[], corrections_ajout[], todo_ajout[{titre, echeance}], todo_fait[], prochaines_etapes[] } → coller → `applySession` (correspondance sans accents/casse) ; journal kind `asession` { date, resume, next, changes }.
 - avancement = chapitres (statut) 40 % + corrections 40 % + to-do 20 % ; affiché par une ligne d'eau de 20 flotteurs (1 flotteur = 5 %, thème piscine).
 
 ## odoo (zeit)
@@ -77,7 +81,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - odoo de datasport a des colonnes **Von / Bis** (+ Zeitlücke, Auftragsposition) : export csv `Datum, Projekt, Aufgabe, Beschreibung, Von, Bis, Menge` (von/bis en heures décimales, ex. 8.25 — à confirmer au 1er import ; vide si pas d'horaire) ; l'import des heures lit von/bis (« 08:15 », décimal ou fraction excel).
 - überstunden (zeit) : `settings.ueber` { start, uebertrag } + kind `absenz` { date, art ferien|krank|feiertag|kompensation, halb } ; `M.ueberSaldo()` = übertrag + Σ (heures − soll) jusqu'à hier ; soll = dayTarget lun–ven, 0 week-end / absence (½ si halb), kompensation garde le soll. aussi dans la wochenbilanz et une carte dans übersicht ; affiché aussi en jours de travail (`inTagen` : « 2 arbeitstage + 1h12 », « 0,4 arbeitstag »).
 - affichage des heures toujours en « 6h48 » (`hhmm`), jamais en décimal (sauf export odoo). sélecteur de projet avec champ « projekt suchen » (`projFilter` : tous les mots, sans accents ni tirets).
-- import odoo : von/bis acceptés en décimal (testé 02|12|26) ; **erreur sur « Aufgabe »** au 1er test — détail du message à obtenir.
+- import odoo : von/bis acceptés en décimal (testé 02|12|26). « Aufgabe » par nom bloque (même nom de tâche dans chaque projet) → ⚙ « importer les aufgaben » lit aussi les colonnes `ID` + `Projekt` de l'export project.task → `settings.taskIds` { 'projet||tâche': id } ; l'export met alors `task_id/id` (id externe) ou `task_id/.id` (numérique) à la place de « Aufgabe ».
 
 ## finanzen (phase 2)
 - 2a construite : `js/pages/finanzen.js`, kind `einsatz` { event, name, date, rolle (EL/AU/ZM/TM/AM), dauer (ganz|halb), anreise, feiertag, payMonth? }. réglages dans `settings.finance` { rates[], salaries[], deductions, anreise, payDay } — saisis par kira (champ « konfiguration einfügen »), jamais dans le code.
