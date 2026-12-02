@@ -199,7 +199,7 @@ function frise() {
     .filter(p => p[1] && p[1] >= start && p[1] <= end).sort((x, y) => x[1].localeCompare(y[1]));
   const T = todos().sort((x, y) => x.done - y.done || (x.due || '9').localeCompare(y.due || '9'));
   return `<h1 class="title">frise & to-do</h1><p class="subtitle">d'aujourd'hui à la soutenance</p>
-    <div class="card"><div class="frise">${pts.map((p, i) => `<div class="fr-pt" style="left:${(parseIso(p[1]) - parseIso(start)) / 864e5 / span * 100}%;--c:${p[2]};top:${(i % 3) * 34}px"><i></i><span>${fmt(p[1])} · ${esc(p[0])}</span></div>`).join('')}</div>
+    <div class="card"><div class="frise">${pts.map((p, i) => { const x = Math.min(100, Math.max(0, (parseIso(p[1]) - parseIso(start)) / 864e5 / span * 100)); return `<div class="fr-pt${x > 55 ? ' r' : ''}" style="left:${x}%;--c:${p[2]};top:${(i % 4) * 30}px"><i></i><span>${fmt(p[1])} · ${esc(p[0])}</span></div>`; }).join('')}</div>
       <div class="fr-ends num"><span>aujourd'hui</span><span>${fmt(end)}</span></div></div>
     <form class="card" data-form="acadDates" style="margin-top:14px"><h2 class="sec" style="margin-top:0">dates</h2><div class="fgrid">
       <label>soutenance<input type="date" name="soutenance" value="${esc(a.soutenance)}"></label>

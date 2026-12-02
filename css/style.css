@@ -413,11 +413,19 @@ mark { background: var(--jaune-pale); border-radius: 3px; }
 .budget { height: 12px; background: var(--ligne-douce); border-radius: 99px; overflow: hidden; margin: 6px 0 10px; }
 .budget i { display: block; height: 100%; background: var(--acc); border-radius: 99px; }
 .budget i.over { background: var(--rouge); }
-.frise { position: relative; height: 120px; border-bottom: 3px solid var(--acc-pale); margin: 10px 8px 0; }
-.fr-pt { position: absolute; transform: translateX(-4px); white-space: nowrap; font-size: .78rem; }
-.fr-pt i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 4px; vertical-align: -1px; }
+.frise { position: relative; height: 130px; border-bottom: 3px solid var(--acc-pale); margin: 10px 8px 0; overflow: hidden; }
+.fr-pt { position: absolute; transform: none; white-space: nowrap; font-size: .78rem; display: flex; align-items: center; gap: 4px; max-width: 55%; }
+.fr-pt span { overflow: hidden; text-overflow: ellipsis; }
+.fr-pt.r { transform: translateX(-100%); flex-direction: row-reverse; }
+.fr-pt i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
 .fr-ends { display: flex; justify-content: space-between; font-size: .8rem; color: var(--gris); margin-top: 4px; }
 .warn-chip { background: var(--rouge-pale); }
 .ref-title { text-transform: none; font-size: .9rem; }
 .task select { font-size: .82rem; padding: 3px 6px; }
 @media (prefers-reduced-motion: reduce) { .pool .swimmer { transition: none; } }
+
+/* ---------- personal (phase 5) ---------- */
+.tl-frame { width: 100%; height: calc(100vh - 200px); min-height: 640px; border: 1px solid var(--ligne); border-radius: 16px; background: var(--surface); }
+.bars { display: flex; align-items: flex-end; gap: 12px; height: 140px; padding-top: 8px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; font-size: .78rem; color: var(--gris); }
+.bar-col .bar { width: 100%; max-width: 46px; background: var(--acc-pale); border: 1px solid var(--acc); border-radius: 8px 8px 3px 3px; min-height: 2px; }
