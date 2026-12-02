@@ -455,3 +455,18 @@ tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-
 .mp.done > .ah-row span { color: var(--gris); text-decoration: line-through; }
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; white-space: nowrap; }
 .ah-row > .chip { flex: none; } .ah-row > .ico, .ah-row > small { margin-left: auto; }
+/* saison */
+.saison { overflow-x: auto; }
+.sz-row { display: grid; grid-template-columns: 180px 1fr; gap: 10px; align-items: center; min-height: 26px; border-top: 1px solid var(--ligne-douce); }
+.sz-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .88rem; }
+.sz-head { border-top: none; } .sz-head .sz-track span { position: absolute; font-size: .78rem; color: var(--gris); border-left: 1px solid var(--ligne); padding-left: 3px; top: 4px; }
+.sz-track { position: relative; height: 26px; min-width: 520px; }
+.sz-race { position: absolute; top: 7px; height: 12px; border-radius: 6px; background: var(--c); min-width: 6px; }
+.sz-ms { position: absolute; top: 9px; width: 8px; height: 8px; margin-left: -4px; background: var(--c); opacity: .75; }
+.sz-ms.dot { border-radius: 50%; } .sz-ms.sq { border-radius: 1px; } .sz-ms.tri { background: none; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--c); margin-left: -5px; }
+.sz-load { position: absolute; top: 5px; height: 16px; background: #D98DAE; border-radius: 3px; }
+.sz-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--acc); opacity: .5; }
+/* wochenbilanz */
+.bilanz { margin-bottom: 14px; border-color: var(--acc); }
+.bl { list-style: none; padding: 0; margin: 0; } .bl li { padding: 5px 0; border-top: 1px solid var(--ligne-douce); } .bl li.ok { color: var(--gris); } .bl li.todo { font-weight: 600; }
+@media (max-width: 600px) { .sz-row { grid-template-columns: 110px 1fr; } }
