@@ -77,6 +77,13 @@ function bars(rows) {
   <div class="fin-legend"><span><i class="fin-fix"></i> fixlohn</span><span><i class="fin-p"></i> pauschalen</span><span><i class="fin-full-l"></i> 100 %-lohn</span></div>`;
 }
 
+// net réellement versé (fiche de paie), saisi par kira : settings.finance.paid { 'aaaa-mm': montant }
+function paidRow(r) {
+  const v = fin().paid?.[r.ym], diff = v != null ? v - netto(r.brutto) : null;
+  return `<tr class="b"><td>ausbezahlt <small class="muted">(netto laut lohnabrechnung)</small></td><td class="num">
+    <form data-form="savePaid" data-ym="${r.ym}" class="paid-form"><input type="number" step="0.05" name="paid" value="${v ?? ''}" placeholder="betrag" aria-label="ausbezahlt"><button class="btn small">ok</button></form></td></tr>
+    ${diff != null ? `<tr><td>differenz zur schätzung</td><td class="num" ${Math.abs(diff) > 50 ? 'style="color:#C0587E;font-weight:600"' : ''}>${diff >= 0 ? '+' : '−'}${chf(Math.abs(diff))}</td></tr>` : ''}`;
+}
 function monthDetail(r) {
   if (!r) return '';
   const d = fin().deductions;
@@ -86,6 +93,7 @@ function monthDetail(r) {
       <tr><td>einsatzpauschalen · ${pad(r.list.length)} einsätze</td><td class="num">${chf(r.p)}</td></tr>
       <tr class="b"><td>bruttolohn</td><td class="num">${chf(r.brutto)}</td></tr>
       <tr><td>netto geschätzt <small class="muted">(ahv ${d.ahv} % · alv ${d.alv} % · nbu ${d.nbu} % · bvg ${d.bvgFix})</small></td><td class="num">${chf(netto(r.brutto))}</td></tr>
+      ${paidRow(r)}
       ${r.L ? `<tr class="b"><td>im vergleich zum 100 %-lohn (${chf(r.L.full)})</td><td class="num">${Math.round(r.pct * 1000) / 10} %</td></tr>` : ''}
     </table>
     ${r.list.length ? `<ul class="fin-list">${r.list.map(e => `<li><span class="num">${fmt(e.date)}</span> ${esc(evName(e))} · ${esc(e.rolle)} ${e.dauer === 'halb' ? '½' : ''}<span class="num">${chf0(betrag(e))}</span></li>`).join('')}</ul>` : ''}
@@ -153,6 +161,7 @@ export default {
       <div class="card"><div class="stat num">${chf0(totalP)}</div><div class="stat-label">pauschalen ${ui.year} (chf)</div></div>
       <div class="card"><div class="stat num">${pad(all.length)}</div><div class="stat-label">einsatztage</div></div>
       <div class="card"><div class="stat num">${avg ? Math.round(avg * 100) + ' %' : '—'}</div><div class="stat-label">ø vom 100 %-lohn</div></div>
+      <div class="card"><div class="stat num">${chf0(Object.entries(f.paid || {}).filter(([k]) => k.startsWith(ui.year + '-')).reduce((a, [, x]) => a + x, 0))}</div><div class="stat-label">ausbezahlt ${ui.year} (chf netto)</div></div>
     </div>
     <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">monate <small>klick auf einen monat für details</small></h2>${bars(rows)}</div>
     <div style="margin-top:14px">${monthDetail(cur)}</div>
@@ -200,6 +209,11 @@ export default {
       const days = ui.edit ? [v.date] : daysBetween(v.date, v.dateEnd);
       days.forEach((d, i) => db.put('einsatz', { ...(i ? {} : base), event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: d, rolle: v.rolle, dauer: v.dauer, anreise: i === 0 && !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null }));
       ui.edit = null; toast(days.length > 1 ? `${days.length} einsatztage gespeichert` : 'gespeichert'); ctx.render();
+    },
+    savePaid(form, ctx) {
+      const v = form.paid.value, paid = { ...(fin().paid || {}) };
+      if (v === '') delete paid[form.dataset.ym]; else paid[form.dataset.ym] = +v;
+      saveFin({ paid }); toast('gespeichert'); ctx.render();
     },
     saveCfg(form, ctx) { saveCfgFrom(form); toast('gespeichert'); ui.showCfg = false; ctx.render(); },
   },
