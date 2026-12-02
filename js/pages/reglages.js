@@ -53,10 +53,15 @@ export default {
         <label>heures par jour<input type="text" name="day" value="${hhmm(st.dayTarget)}"></label></div>
         <button class="btn primary" style="margin-top:10px">enregistrer</button></form>
 
+      <section class="card"><h2 class="sec" style="margin-top:0">nach dem rennen <small>für alle meine rennen</small></h2>
+        <p class="muted" style="font-size:.9rem">une ligne par tâche : jours après la course | titre. ces tâches sont créées automatiquement pour chaque course à venir (sans doublon). ligne vide = rien.</p>
+        <form data-form="nachSave"><textarea name="t" rows="5" style="width:100%">${esc((st.nachRennen ?? M.NACH_DEFAULT).map(x => `${x.offset} | ${x.title}`).join('\n'))}</textarea>
+        <div class="dlg-actions"><button class="btn primary">enregistrer</button></div></form></section>
       <section class="card"><h2 class="sec" style="margin-top:0">odoo <small>${st.odooProjects.length} projets · ${st.odooTasks.length} aufgaben</small></h2>
         <p class="muted" style="font-size:.9rem">dans odoo, exporte la liste des projets (project.project) et celle des aufgaben (project.task), puis choisis les fichiers ici. on garde seulement « Datasport intern » et les projets de 2026 et après.</p>
         <div class="add-row"><label class="btn file">importer les projets<input type="file" accept=".xlsx,.xls,.csv" data-change="importProjects" hidden></label>
         <label class="btn file">importer les aufgaben<input type="file" accept=".xlsx,.xls,.csv" data-change="importTasks" hidden></label></div>
+        <p class="${Object.keys(st.taskIds || {}).length ? 'muted' : 'warn'}" style="font-size:.9rem">${Object.keys(st.taskIds || {}).length ? `${Object.keys(st.taskIds).length} aufgaben-ids connus ✓ — l'export vise la bonne tâche de chaque projet.` : 'aufgaben-ids manquants : pour l’export vers odoo, exporte les aufgaben avec les colonnes <b>ID</b>, <b>Projekt</b> et <b>Titel</b>, puis importe ce fichier ici.'}</p>
         <p class="muted" style="font-size:.9rem;margin-top:12px">pour retrouver tes heures déjà saisies dans odoo : exporte tes zeiterfassungen (account.analytic.line) et importe le fichier ici. les doublons sont ignorés, et ces heures sont marquées comme déjà dans odoo (✓).</p>
         <div class="add-row"><label class="btn file">importer mes heures odoo<input type="file" accept=".xlsx,.xls,.csv" data-change="importHours" hidden></label></div>
         ${st.odooProjects.length ? `<details style="margin-top:10px"><summary>voir les projets (${st.odooProjects.length})</summary><ul class="plist">${st.odooProjects.map(p => `<li><b>${esc(shortOdoo(p))}</b> <span class="muted">${esc(p)}</span></li>`).join('')}</ul></details>` : ''}
@@ -76,6 +81,10 @@ export default {
     backup() { download(`centrale-sauvegarde-${iso(today())}.json`, db.exportAll(), 'application/json'); },
   },
   forms: {
+    nachSave(form, ctx) {
+      const list = form.t.value.split('\n').map(l => l.split('|')).filter(x => x.length > 1 && x[1].trim()).map(([o, t]) => ({ offset: parseInt(o) || 0, title: t.trim() }));
+      M.saveSettings({ nachRennen: list }); const n = M.ensureAfterTasks(); toast(`gespeichert${n ? ` · ${n} aufgaben erstellt` : ''}`); ctx.render();
+    },
     targets(form, ctx) {
       const w = parseDuration(form.week.value), d = parseDuration(form.day.value);
       if (!(w > 0) || !(d > 0)) return toast('nombre non valide');
