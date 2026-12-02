@@ -109,7 +109,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act;
   if (act === 'space') { if (!locked(el.dataset.sp)) ctx.go(el.dataset.sp); return; }
-  if (act === 'page') { nav.page[nav.space] = el.dataset.pg; local.set('nav', nav); render(); return; }
+  if (act === 'page') { if (nav.page[nav.space] === el.dataset.pg) current()?.reset?.(); nav.page[nav.space] = el.dataset.pg; local.set('nav', nav); render(); return; }
   if (act === 'focus') return openFocus();
   if (act === 'settings') { nav.page[nav.space] = nav.page[nav.space] === 'reglages' ? SPACES[nav.space].pages[0][0] : 'reglages'; render(); return; }
   const page = current();

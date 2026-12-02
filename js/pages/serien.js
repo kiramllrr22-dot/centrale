@@ -81,10 +81,11 @@ function detail(s) {
 }
 
 export default {
+  reset() { ui.open = null; ui.edit = null; ui.addRace = false; },
   render() {
-    if (ui.edit) return `<h1 class="title">serien</h1><p class="subtitle">rennserien mit gemeinsamer vorlage</p>${editor()}`;
+    if (ui.edit) return `<button class="btn small" data-act="cancelSerie" style="margin-bottom:10px">← alle serien</button><h1 class="title">serien</h1><p class="subtitle">rennserien mit gemeinsamer vorlage</p>${editor()}`;
     const open = ui.open && db.get(ui.open);
-    if (open) return `<h1 class="title">serien</h1><p class="subtitle">rennserien mit gemeinsamer vorlage</p>${detail(open)}`;
+    if (open) return `<button class="btn small" data-act="closeSerie" style="margin-bottom:10px">← alle serien</button><h1 class="title">serien</h1><p class="subtitle">rennserien mit gemeinsamer vorlage</p>${detail(open)}`;
     const ss = M.series();
     return `<h1 class="title">serien</h1><p class="subtitle">rennserien mit gemeinsamer vorlage</p>
       <div class="toolbar"><button class="btn primary" data-act="newSerie">+ neue serie</button></div>
@@ -98,7 +99,7 @@ export default {
   actions: {
     newSerie(el, ctx) { ui.edit = blank(); ctx.render(); },
     editSerie(el, ctx) { const s = db.get(el.dataset.id); ui.edit = { ...blank(), ...s, tasks: [...(s.tasks || [])], ms: [...(s.ms || [])] }; ctx.render(); },
-    cancelSerie(el, ctx) { ui.edit = null; ctx.render(); },
+    cancelSerie(el, ctx) { ui.edit = null; ui.open = null; ctx.render(); },
     openSerie(el, ctx) { ui.open = el.dataset.id; ui.addRace = false; ctx.render(); },
     closeSerie(el, ctx) { ui.open = null; ctx.render(); },
     tplAdd(el, ctx) { collect(el.form); ui.edit[el.dataset.k].push(el.dataset.k === 'tasks' ? { title: '', offset: 0, vorOrt: false } : { label: '', offset: 0 }); ctx.render(); },
