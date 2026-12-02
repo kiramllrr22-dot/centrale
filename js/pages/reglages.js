@@ -104,6 +104,8 @@ export default {
       } catch (e) { toast('import impossible : ' + e.message); }
     },
     async importHours(file, ctx) {
+      // von / bis d'odoo : « 08:15 », 8.25 (heures) ou fraction de jour excel
+      const hm = v => { if (v == null || v === '') return null; if (typeof v === 'string' && /\d:\d/.test(v)) return v.trim().slice(0, 5).padStart(5, '0'); let n = parseFloat(String(v).replace(',', '.')); if (isNaN(n)) return null; if (n < 1 && n > 0) n *= 24; const m = Math.round(n * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
       try {
         const rows = await readSheet(file);
         if (!rows.length || !('Menge' in rows[0]) || !('Datum' in rows[0])) return toast('colonnes datum / menge introuvables');
@@ -113,7 +115,7 @@ export default {
         rows.forEach(r => {
           const date = toIso(r.Datum), h = parseFloat(String(r.Menge).replace(',', '.'));
           if (!date || !(h > 0)) return;
-          const e = { date, project: String(r.Projekt || '').trim(), task: String(r.Aufgabe || '').trim(), desc: String(r.Beschreibung || '').trim(), h: Math.round(h * 100) / 100 };
+          const e = { date, project: String(r.Projekt || '').trim(), task: String(r.Aufgabe || '').trim(), desc: String(r.Beschreibung || '').trim(), h: Math.round(h * 100) / 100, von: hm(r.Von), bis: hm(r.Bis) };
           if (seen.has(key(e))) { skipped++; return; }
           seen.add(key(e));
           db.put('entry', { ...e, event: M.eventForProject(e.project)?.id || null, exported: true }); added++;

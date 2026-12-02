@@ -75,3 +75,21 @@ export function projectOptions() {
   return [...set];
 }
 export function eventForProject(p) { return events().find(e => e.odoo === p) || null; }
+
+/* ---------- überstunden ---------- */
+// saldo = übertrag (au jour de départ) + Σ (heures saisies − soll) jusqu'à hier.
+// soll : dayTarget lun–ven ; 0 le week-end et les jours d'absence ferien/krank/feiertag (½ si halb). kompensation : soll reste, 0 h saisie.
+export const absenzen = () => db.all('absenz');
+export function sollOf(d, abs) {
+  const wd = new Date(d + 'T12:00').getDay(), base = wd === 0 || wd === 6 ? 0 : settings().dayTarget;
+  const a = abs[d]; if (!a || a.art === 'kompensation') return base;
+  return a.halb ? base / 2 : 0;
+}
+export function ueberSaldo(upto = iso(addDays(today(), -1))) {
+  const u = settings().ueber || {}; if (!u.start) return null;
+  const abs = {}; absenzen().forEach(a => { abs[a.date] = a; });
+  const worked = {}; entries().forEach(e => { if (e.date >= u.start && e.date <= upto) worked[e.date] = (worked[e.date] || 0) + e.h; });
+  let s = +u.uebertrag || 0;
+  for (let d = new Date(u.start + 'T12:00'); iso(d) <= upto; d = addDays(d, 1)) s += (worked[iso(d)] || 0) - sollOf(iso(d), abs);
+  return s;
+}

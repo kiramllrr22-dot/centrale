@@ -37,6 +37,26 @@ export function runtimeStr() {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
 
+/* ---------- überstunden ---------- */
+const ART = ['ferien', 'krank', 'feiertag', 'kompensation'];
+const sgn = h => (h < -0.005 ? '−' : '+') + hhmm(Math.abs(h));
+function ueberCard() {
+  const u = M.settings().ueber || {}, saldo = M.ueberSaldo();
+  const mon = iso(mondayOf(today())), y = iso(addDays(today(), -1));
+  const week = saldo == null || y < mon ? null : saldo - M.ueberSaldo(iso(addDays(mondayOf(today()), -1)));
+  const abs = M.absenzen().filter(a => a.date >= iso(addDays(today(), -60))).sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">überstunden <small>stand gestern abend</small></h2>
+    <div class="grid-2"><div>
+      ${saldo == null ? '<p class="hint">startdatum und übertrag eintragen (z.b. saldo laut letzter lohnabrechnung), dann rechnet centrale weiter.</p>'
+        : `<div class="stat num" ${saldo < 0 ? 'style="color:#C0587E"' : ''}>${sgn(saldo)}</div><div class="stat-label">saldo${week != null ? ` · diese woche ${sgn(week)}` : ''}</div>`}
+      <form data-form="ueberCfg" class="add-row" style="margin-top:10px"><label class="mini">ab<input type="date" name="start" value="${esc(u.start || '')}" required></label>
+        <label class="mini">übertrag (h)<input type="text" name="uebertrag" value="${u.uebertrag != null ? String(u.uebertrag) : ''}" placeholder="z.b. 12.5 oder -3"></label><button class="btn small">ok</button></form>
+      <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr. wochenende = alles überstunden.</p></div>
+    <div><form data-form="absenz" class="add"><div class="add-row"><input type="date" name="von" required aria-label="von"><input type="date" name="bis" aria-label="bis (optional)">
+        <select name="art" aria-label="art">${ART.map(a => `<option>${a}</option>`).join('')}</select><label class="chk"><input type="checkbox" name="halb"> ½ tag</label><button class="btn small">+ abwesenheit</button></div></form>
+      ${abs.slice(0, 12).map(a => `<div class="ah-row"><span class="num muted">${fmt(a.date)}</span><span>${esc(a.art)}${a.halb ? ' · ½' : ''}</span><button class="ico" data-act="absDel" data-id="${a.id}" aria-label="löschen">×</button></div>`).join('') || '<p class="muted" style="font-size:.85rem">ferien, krank, feiertage und kompensation (überstunden beziehen) hier eintragen.</p>'}</div></div></div>`;
+}
+
 export default {
   render() {
     const monday = ui.monday || mondayOf(today()), m0 = iso(monday), end = iso(addDays(monday, 7));
@@ -81,6 +101,7 @@ export default {
       <div class="week-lbl" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<span>${WD[i]} · ${hhmm(h)}</span>`).join('')}</div>
     </div>
 
+    ${ueberCard()}
     <div class="grid-2 pies" style="margin-top:14px">${pieCard('projekte', [...byProject.values()])}${pieCard('aufgaben', [...byTask.values()])}</div>
 
     <h2 class="sec">${ed ? 'eintrag bearbeiten' : 'eintrag von hand'}</h2>
@@ -116,6 +137,7 @@ export default {
     },
     weekMove(el, ctx) { ui.monday = addDays(ui.monday || mondayOf(today()), 7 * +el.dataset.n); ctx.render(); },
     weekNow(el, ctx) { ui.monday = null; ctx.render(); },
+    absDel(el, ctx) { db.del(el.dataset.id); ctx.render(); },
     editEntry(el, ctx) { ui.editEntry = el.dataset.id; ctx.render(); $('[data-form=saveEntry]')?.scrollIntoView({ block: 'center' }); },
     cancelEntry(el, ctx) { ui.editEntry = null; ctx.render(); },
     delEntry(el, ctx) { if (confirm('eintrag löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
@@ -124,7 +146,8 @@ export default {
       const monday = ui.monday || mondayOf(today()), m0 = iso(monday), end = iso(addDays(monday, 7));
       const rows = M.entries().filter(e => e.date >= m0 && e.date < end && M.projectOf(e) && e.task && (ui.again || !e.exported)).sort((a, b) => a.date.localeCompare(b.date));
       const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const csv = ['Datum,Projekt,Aufgabe,Beschreibung,Menge', ...rows.map(e => [e.date, M.projectOf(e), e.task, e.desc || '/', e.h.toFixed(2)].map(q).join(','))].join('\r\n');
+      const dec = t => t ? (+t.slice(0, 2) + +t.slice(3, 5) / 60).toFixed(2) : '';
+      const csv = ['Datum,Projekt,Aufgabe,Beschreibung,Von,Bis,Menge', ...rows.map(e => [e.date, M.projectOf(e), e.task, e.desc || '/', dec(e.von), dec(e.bis), e.h.toFixed(2)].map(q).join(','))].join('\r\n');
       download(`odoo-${m0}.csv`, '﻿' + csv);
       rows.forEach(e => db.put('entry', { ...e, exported: true }));
       toast(`${rows.length} einträge exportiert`); ctx.render();
@@ -132,6 +155,12 @@ export default {
   },
   forms: {
     timerForm() { },
+    ueberCfg(form, ctx) { const n = parseFloat(form.uebertrag.value.replace(',', '.').replace('−', '-')); M.saveSettings({ ueber: { start: form.start.value, uebertrag: isNaN(n) ? 0 : n } }); toast('gespeichert'); ctx.render(); },
+    absenz(form, ctx) {
+      const a = form.von.value, b = form.bis.value && form.bis.value > a ? form.bis.value : a, have = new Set(M.absenzen().map(x => x.date)); let n = 0;
+      for (let d = new Date(a + 'T12:00'); iso(d) <= b && n < 60; d = addDays(d, 1)) { const k = iso(d), wd = d.getDay(); if (wd === 0 || wd === 6 || have.has(k)) continue; db.put('absenz', { date: k, art: form.art.value, halb: form.halb.checked }); n++; }
+      toast(n ? `${n} tag(e) eingetragen` : 'nichts eingetragen (wochenende oder schon vorhanden)'); ctx.render();
+    },
     saveEntry(form, ctx) {
       const v = Object.fromEntries(new FormData(form)), span = spanH(v.von, v.bis), h = span ?? parseDuration(v.dur);
       if (!(h > 0)) { toast('von–bis oder dauer eingeben (z.b. 08:15–11:45 oder 1h30)'); return; }
