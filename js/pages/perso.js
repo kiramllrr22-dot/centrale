@@ -51,7 +51,7 @@ function facturasPage() {
         <span class="muted" style="font-size:.85rem">el importe y la fecha se proponen solos : verifica antes de guardar. el archivo no se guarda.</span></div>
       <div class="fgrid">
         <label>qué<input type="text" name="titulo" value="${esc(d.titulo)}" placeholder="swisscom, seguro, alquiler …" required></label>
-        <label>importe<input type="number" step="0.05" name="monto" value="${esc(d.monto)}"></label>
+        <label>monto<input type="number" step="0.05" name="monto" value="${esc(d.monto)}"></label>
         <label>moneda<select name="moneda">${['CHF', 'EUR'].map(m => `<option ${(d.moneda || 'CHF') === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
         <label>vence el<input type="date" name="vence" value="${esc(d.vence)}"></label>
         <label>se repite<select name="rec">${REC.map(([k, l]) => `<option value="${k}" ${(d.rec || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
