@@ -88,7 +88,7 @@ function lineChart(labels, series, money = true) {
 function quickForm() {
   const used = [...new Set([...CATS, ...gastos().map(g => g.cat).filter(Boolean)])];
   return `<form class="card add" data-form="gastoAdd"><div class="add-row">
-      <input type="number" step="0.05" name="monto" placeholder="importe" required style="flex:0 1 120px" aria-label="importe">
+      <input type="number" step="0.05" name="monto" placeholder="monto" required style="flex:0 1 120px" aria-label="monto">
       <input type="text" name="cat" list="pCats" placeholder="categoría" style="flex:0 1 170px" aria-label="categoría">
       <input type="text" name="nota" placeholder="nota (opcional)" aria-label="nota">
       <input type="date" name="date" value="${todayIso()}" style="flex:0 1 150px" aria-label="fecha">
@@ -120,12 +120,12 @@ function mesView() {
           <tr><td>gastado hasta ahora</td><td class="num">${chf(p.gastado)}</td></tr>
         </table></div>
       <div class="card"><h2 class="sec" style="margin-top:0">1 · ahorro <small><button class="btn small" data-act="usarSug">usar sugerencias</button></small></h2>
-        <form data-form="ahorroSave">${H.map(h => { const sg = sugerencia(h, ym), v = p.d.ahorro?.[h.id]; return `<div class="ah-row"><i style="background:${h.color}"></i><span>${esc(h.nombre)}${sg != null ? ` <small class="muted">sugerido ${chf0(sg)}</small>` : ''}</span><input type="number" step="5" name="h_${h.id}" value="${v ?? ''}" placeholder="${sg ?? 0}" aria-label="${esc(h.nombre)}"></div>`; }).join('') || '<p class="muted">crea una hucha abajo</p>'}
-          <p class="muted" style="font-size:.8rem">un número negativo = sacar de la hucha (ej. pagar los impuestos).</p>
+        <form data-form="ahorroSave">${H.map(h => { const sg = sugerencia(h, ym), v = p.d.ahorro?.[h.id]; return `<div class="ah-row"><i style="background:${h.color}"></i><span>${esc(h.nombre)}${sg != null ? ` <small class="muted">sugerido ${chf0(sg)}</small>` : ''}</span><input type="number" step="5" name="h_${h.id}" value="${v ?? ''}" placeholder="${sg ?? 0}" aria-label="${esc(h.nombre)}"></div>`; }).join('') || '<p class="muted">crea una alcancía abajo</p>'}
+          <p class="muted" style="font-size:.8rem">un número negativo = sacar de la alcancía (ej. pagar los impuestos).</p>
           <div class="dlg-actions"><button class="btn primary">guardar</button></div></form>
         <h2 class="sec">2 · grandes gastos</h2>
         ${(p.d.grandes || []).map((g, i) => `<div class="ah-row"><span>${esc(g.t)}</span><span class="num">${chf(g.m)}</span><button class="ico" data-act="grandeDel" data-i="${i}" aria-label="borrar">×</button></div>`).join('')}
-        <form data-form="grandeAdd" class="add-row" style="margin-top:6px"><input type="text" name="t" placeholder="regalo, billete de avión …" required><input type="number" step="0.05" name="m" placeholder="importe" required style="flex:0 1 110px"><button class="btn small">añadir</button></form></div>
+        <form data-form="grandeAdd" class="add-row" style="margin-top:6px"><input type="text" name="t" placeholder="regalo, pasaje de avión …" required><input type="number" step="0.05" name="m" placeholder="monto" required style="flex:0 1 110px"><button class="btn small">añadir</button></form></div>
     </div>
     <h2 class="sec">semanas</h2>
     <div class="card">${S.map(s => `<div class="wk-row ${s.now ? 'now' : ''}"><span class="num muted">${fmt(s.from)} – ${fmt(s.to)}</span>
@@ -145,12 +145,12 @@ function mesView() {
 
 function huchasView() {
   const H = huchas(), e = ui.editH ? db.get(ui.editH) : null;
-  return `<h2 class="sec">huchas <small>${chf0(H.reduce((a, h) => a + saldo(h), 0))} chf ahorrados</small></h2>
+  return `<h2 class="sec">alcancías <small>${chf0(H.reduce((a, h) => a + saldo(h), 0))} chf ahorrados</small></h2>
     <div class="hucha-grid">${H.map(h => { const s = saldo(h), p = h.objetivo ? Math.max(0, Math.min(1, s / h.objetivo)) : null; return `<div class="card hucha" style="--acc:${h.color};--acc-pale:${h.color}33">
       ${p != null ? ring(p) : ''}<div><b>${esc(h.nombre)}</b><div class="stat num">${chf0(s)}</div>
       <div class="stat-label">${h.objetivo ? 'de ' + chf0(h.objetivo) : 'sin objetivo'}${h.fecha ? ' · para el ' + fmt(h.fecha) : ''}</div>
       <button class="ico" data-act="huchaEdit" data-id="${h.id}" aria-label="editar">✎</button></div></div>`; }).join('')}</div>
-    <form class="card" data-form="huchaSave" style="margin-top:12px"><h3 class="sub" style="margin-top:0">${e ? 'editar ' + esc(e.nombre) : 'nueva hucha'}</h3><div class="fgrid">
+    <form class="card" data-form="huchaSave" style="margin-top:12px"><h3 class="sub" style="margin-top:0">${e ? 'editar ' + esc(e.nombre) : 'nueva alcancía'}</h3><div class="fgrid">
       <label>nombre<input type="text" name="nombre" value="${esc(e?.nombre)}" required></label>
       <label>objetivo (chf)<input type="number" step="50" name="objetivo" value="${e?.objetivo ?? ''}"></label>
       <label>para el<input type="date" name="fecha" value="${esc(e?.fecha)}"></label>
@@ -172,11 +172,11 @@ function anoView() {
       <div class="card"><div class="stat num">${chf0(sum('gastado') + sum('gr'))}</div><div class="stat-label">gastos variables + grandes</div></div></div>
     <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">ingresos, gastos y ahorro por mes</h2>
       ${lineChart(MESES.map(m => m.slice(0, 3)), [{ label: 'ingreso', color: '#7E9FD6', values: P.map((p, i) => upTo(yms[i], p.ing.v)) }, { label: 'gastado (fijos + grandes + gastos)', color: '#D98DAE', values: gastadoTot }, { label: 'ahorro', color: '#8FCBA0', values: P.map((p, i) => upTo(yms[i], p.ah)) }])}</div>
-    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">huchas a lo largo del año</h2>
-      ${H.length ? lineChart(MESES.map(m => m.slice(0, 3)), H.map(h => ({ label: h.nombre, color: h.color, values: yms.map(ym => upTo(ym, saldo(h, ym))) }))) : '<p class="muted">ninguna hucha</p>'}</div>
+    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">alcancías a lo largo del año</h2>
+      ${H.length ? lineChart(MESES.map(m => m.slice(0, 3)), H.map(h => ({ label: h.nombre, color: h.color, values: yms.map(ym => upTo(ym, saldo(h, ym))) }))) : '<p class="muted">ninguna alcancía</p>'}</div>
     <div class="grid-2 pies" style="margin-top:14px">
       ${pieCard('gastos por categoría · ' + y, Object.entries(byCat).map(([label, h]) => ({ label, h })), 'ningún gasto', chf0)}
-      ${pieCard('ahorro por hucha · ' + y, H.map(h => ({ label: h.nombre, h: P.reduce((a, p) => a + (+p.d.ahorro?.[h.id] || 0), 0), color: h.color })), 'nada ahorrado todavía', chf0)}</div>
+      ${pieCard('ahorro por alcancía · ' + y, H.map(h => ({ label: h.nombre, h: P.reduce((a, p) => a + (+p.d.ahorro?.[h.id] || 0), 0), color: h.color })), 'nada ahorrado todavía', chf0)}</div>
     <h2 class="sec">mes a mes</h2>
     <div class="card" style="padding:6px 10px;overflow-x:auto"><table class="entries"><tr><th>mes</th><th>ingreso</th><th>fijos</th><th>grandes</th><th>gastos</th><th>ahorro</th><th>queda</th></tr>
       ${P.map((p, i) => `<tr class="clickable" data-act="goMes" data-ym="${yms[i]}"><td>${MESES[i]}</td><td class="num">${chf0(p.ing.v)}${p.ing.real ? '' : '*'}</td><td class="num">${chf0(p.fx)}</td><td class="num">${chf0(p.gr)}</td><td class="num">${chf0(p.gastado)}</td><td class="num">${chf0(p.ah)}</td><td class="num">${chf0(p.libre - p.gastado)}</td></tr>`).join('')}</table>
@@ -209,7 +209,7 @@ const actions = {
   gastoDel(el, ctx) { db.del(el.dataset.id); ctx.render(); },
   huchaEdit(el, ctx) { ui.editH = el.dataset.id; ctx.render(); document.querySelector('[data-form=huchaSave]')?.scrollIntoView({ block: 'center' }); },
   huchaCancel(el, ctx) { ui.editH = null; ctx.render(); },
-  huchaDel(el, ctx) { if (confirm('¿borrar esta hucha? lo ahorrado en ella deja de contar.')) { db.del(ui.editH); ui.editH = null; ctx.render(); } },
+  huchaDel(el, ctx) { if (confirm('¿borrar esta alcancía? lo ahorrado en ella deja de contar.')) { db.del(ui.editH); ui.editH = null; ctx.render(); } },
 };
 const forms = {
   gastoAdd(f, ctx) {
@@ -227,7 +227,7 @@ const forms = {
     const v = { nombre: f.nombre.value.trim(), objetivo: f.objetivo.value ? +f.objetivo.value : null, fecha: f.fecha.value || null, inicial: +f.inicial.value || 0, color: f.color.value };
     const old = ui.editH ? db.get(ui.editH) : null;
     db.put('hucha', old ? { ...old, ...v } : { ...v, orden: huchas().length });
-    ui.editH = null; toast(old ? 'guardada' : 'hucha creada'); ctx.render();
+    ui.editH = null; toast(old ? 'guardada' : 'alcancía creada'); ctx.render();
   },
 };
 

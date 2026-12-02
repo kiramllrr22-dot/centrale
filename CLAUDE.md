@@ -21,7 +21,7 @@ plateforme personnelle de kira (junior ssm chez datasport) pour gérer travail, 
 |---|---|---|
 | workspace (datasport) | allemand | übersicht · events · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · ssm-meetings · prios & updates |
 | académique (mémoire nid-du-crô) | français | aperçu · dernière version · fil rouge · frise & to-do |
-| personal | espagnol | resumen · timeline · facturas · calendario & plazos · presupuesto · nutrición & deporte (p6) |
+| personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · nutrición & deporte (p6) |
 
 - **focus** : verrouille les autres espaces, pendant 25/50/90 min ou sans limite.
 - sur l'ordi de travail, l'espace personal est masqué par défaut (à faire en phase 1).
@@ -85,7 +85,7 @@ une course est saisie une seule fois. tout s'y rattache :
 ## personal (phase 5, en espagnol)
 - `js/pages/perso.js`. kinds `factura` { titulo, monto, moneda, vence, rec (''|mensual|trimestral|anual), nota, pagada, pagadaEl } — marquer payée une facture récurrente crée la suivante ; lecture pdf/photo via `ocr.js` (montant, échéance « zahlbar bis / fällig / échéance »), fichier jamais stocké. `plazo` { titulo, date, nota, done }.
 - calendario : plazos (violet) + factures (rose) ; les rendez-vous restent dans timetree (pas d'api ni d'export ics utilisable).
-- presupuesto (`js/pages/presupuesto.js`), « d'abord l'épargne » : ingreso (= `nettoMonat` de finanzen : ausbezahlt, sinon estimé) − fijos (factures récurrentes, équivalent mensuel) − grandes gastos du mois − ahorro = à dépenser, réparti par jour → budget par semaine (semaines lun–dim coupées au mois). kinds `hucha` { nombre, color, objetivo, fecha, inicial, orden } (créées par kira à volonté ; imprevistos, impuestos, viaje, boda au départ), `presmes` { ym, ahorro:{huchaId: montant (négatif = retrait)}, grandes:[{t, m}] }, `gasto` { date, monto, cat, nota } (saisie rapide). suggestion par hucha = (objectif − solde) / mois restants. vues mois / année (‹ › pour changer), camemberts + courbes svg (`lineChart`). pas de comptes bancaires.
+- presupuesto (`js/pages/presupuesto.js`), « d'abord l'épargne » : ingreso (= `nettoMonat` de finanzen : ausbezahlt, sinon estimé) − fijos (factures récurrentes, équivalent mensuel) − grandes gastos du mois − ahorro = à dépenser, réparti par jour → budget par semaine (semaines lun–dim coupées au mois). kinds `hucha` { nombre, color, objetivo, fecha, inicial, orden } (affichées « alcancías » — espagnol du venezuela ; créées par kira à volonté ; imprevistos, impuestos, viaje, boda au départ), `presmes` { ym, ahorro:{huchaId: montant (négatif = retrait)}, grandes:[{t, m}] }, `gasto` { date, monto, cat, nota } (saisie rapide). suggestion par hucha = (objectif − solde) / mois restants. vues mois / année (‹ › pour changer), camemberts + courbes svg (`lineChart`). pas de comptes bancaires.
 - `tools/timeline.html` : l'artefact « orga · timeline » de kira tel quel (grille/liste/cartes/to do, semaine a/b, pdf). un petit pont remplace sa base : clés localStorage `horaire-kira*` ↔ objet unique `timeline` (db.js `SINGLE.timeline`). bouton « reprendre mes données » tant que la base est vide (fichier `timeline-import.json`, jamais dans le dépôt). affiché dans la page timeline (iframe) et en grand.
 - medikinet retiré ; chiffrement côté client pas fait (données protégées par la connexion + rls) — à rediscuter si besoin. nutrition & sport : à définir avec kira (p6).
 

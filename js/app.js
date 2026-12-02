@@ -60,7 +60,7 @@ function renderTop() {
   const sp = nav.space, settingsOpen = nav.page[sp] === 'reglages';
   document.body.dataset.space = sp;
   document.documentElement.lang = settingsOpen ? 'fr' : SPACES[sp].lang;
-  const dateLang = { de: 'de-CH', fr: 'fr-CH', es: 'es-ES' }[SPACES[sp].lang];
+  const dateLang = { de: 'de-CH', fr: 'fr-CH', es: 'es-VE' }[SPACES[sp].lang];
   $('#today').textContent = new Date().toLocaleDateString(dateLang, { weekday: 'long', day: 'numeric', month: 'long' });
   $('#spaces').innerHTML = Object.entries(SPACES).filter(([k]) => !hidden(k)).map(([k, s]) =>
     `<button class="space-tab ${k === sp ? 'on' : ''} ${locked(k) ? 'locked' : ''}" data-act="space" data-sp="${k}" ${locked(k) ? 'aria-disabled="true"' : ''}>
