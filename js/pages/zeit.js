@@ -158,8 +158,9 @@ export default {
       const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const dec = t => t ? (+t.slice(0, 2) + +t.slice(3, 5) / 60).toFixed(2) : '';
       // tâche visée par son id odoo (même nom dans chaque projet) ; sinon par nom
-      const ids = M.settings().taskIds || {}, idOf = e => ids[M.projectOf(e) + '||' + e.task];
-      const missing = rows.filter(e => !idOf(e)), useId = rows.length && !missing.length, numeric = useId && rows.every(e => /^\d+$/.test(idOf(e)));
+      const tx = M.settings().taskIdx, idOf = e => { const i = tx ? tx.titles.indexOf(e.task) : -1; return i < 0 ? null : (tx.p[M.projectOf(e)] || [])[i] || null; };
+      const ids = tx?.p || {};
+      const missing = rows.filter(e => !idOf(e)), useId = rows.length && !missing.length, numeric = true;
       if (!useId) { toast(Object.keys(ids).length ? `${missing.length} zeile(n) ohne aufgaben-id — aufgaben (mit ID) in ⚙ neu importieren` : 'odoo braucht die aufgaben-ids : in ⚙ « importer les aufgaben » mit spalten ID, Projekt, Titel', 7000); }
       const head = `Datum,Projekt,${useId ? (numeric ? 'task_id/.id' : 'task_id/id') : 'Aufgabe'},Beschreibung,Von,Bis,Menge`;
       const csv = [head, ...rows.map(e => [e.date, M.projectOf(e), useId ? idOf(e) : e.task, e.desc || '/', dec(e.von), dec(e.bis), e.h.toFixed(2)].map(q).join(','))].join('\r\n');
