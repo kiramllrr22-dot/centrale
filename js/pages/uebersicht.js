@@ -28,6 +28,7 @@ function bilanz() {
       ${line(diff >= -0.25, `${hhmm(h)} von ${st.weekTarget}h${diff < -0.25 ? ` · es fehlen ${hhmm(-diff)}` : diff > 0.25 ? ` · ${hhmm(diff)} mehr` : ''}`)}
       ${line(!notExp.length, notExp.length ? `${notExp.length} einträge (${hhmm(notExpH)}) noch nicht nach odoo exportiert` : 'alles nach odoo exportiert', notExp.length ? ' <button class="btn small" data-act="goto" data-pg="zeit">zeit öffnen</button>' : '')}
       ${zuKl.length ? line(false, `${zuKl.length} einträge « zu klassieren » (kein odoo-projekt)`) : ''}
+      ${M.ueberSaldo() != null ? line(true, `überstunden-saldo ${(M.ueberSaldo() < 0 ? '−' : '+') + hhmm(Math.abs(M.ueberSaldo()))}`) : ''}
       ${line(true, `${pad(doneW)} aufgaben erledigt`)}
       ${line(!late.length, late.length ? `${late.length} aufgaben überfällig` : 'nichts überfällig', late.length ? ' <button class="btn small" data-act="goto" data-pg="aufgaben">aufgaben</button>' : '')}
       ${line(!meet.length, meet.length ? `${meet.length} offene punkte aus meetings` : 'keine offenen meeting-punkte')}
