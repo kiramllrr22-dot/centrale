@@ -57,9 +57,9 @@ export function download(name, text, type = 'text/csv') {
 }
 
 let toastT;
-export function toast(msg) {
+export function toast(msg, ms = 3200) {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
   t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200);
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
 }

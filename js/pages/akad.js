@@ -5,7 +5,7 @@ import * as M from '../model.js';
 import { $, esc, fmt, daysTo, todayIso, iso, addDays, parseIso, toast, pad } from '../util.js';
 
 /* ---------- réglages ---------- */
-const DEF = { soutenance: '', depot: '', objectif: '', rdv: [], link: '', maxPages: 70, signs: 2000, chap: {} };
+const DEF = { soutenance: '', depot: '', objectif: '', rdv: [], link: '', maxPages: 70, cible: '', signs: 2000, chap: {} };
 export const acad = () => ({ ...DEF, ...(M.settings().acad || {}) });
 const saveAcad = patch => M.saveSettings({ acad: { ...acad(), ...patch } });
 const depot = a => a.depot || (a.soutenance ? iso(addDays(parseIso(a.soutenance), -21)) : '');
@@ -23,15 +23,20 @@ const todos = () => db.all('atodo');
 const refs = () => db.all('ref');
 
 /* ---------- avancement ---------- */
+const pc = x => x === null ? '—' : Math.round(x * 100) + ' %';
+// avancement : texte écrit 50 % (pages du corps / longueur visée) · statuts des chapitres 30 % (pondérés par leur longueur)
+// · corrections 15 % · to-do 5 %. les parties sans données sont ignorées.
 export function progress() {
   const v = lastV(), a = acad();
   const chs = v ? v.chapters.filter(c => !NOT_BODY.test(c.title)) : [];
-  const chP = chs.length ? chs.reduce((s, c) => s + (CH_ST.find(x => x[0] === (a.chap[c.title] || 'brouillon'))?.[2] ?? .4), 0) / chs.length : null;
+  const chars = chs.reduce((s, c) => s + c.chars, 0), target = (+a.cible || Math.max(1, a.maxPages - 10)) * a.signs;
+  const wP = chs.length ? Math.min(1, chars / target) : null;
+  const chP = chs.length ? chs.reduce((s, c) => s + c.chars * (CH_ST.find(x => x[0] === (a.chap[c.title] || 'brouillon'))?.[2] ?? .4), 0) / (chars || 1) : null;
   const K = korr(), kP = K.length ? K.filter(k => k.status === 'fait').length / K.length : null;
   const T = todos(), tP = T.length ? T.filter(t => t.done).length / T.length : null;
-  const parts = [[chP, .4], [kP, .4], [tP, .2]].filter(([p]) => p !== null);
+  const parts = [[wP, .5], [chP, .3], [kP, .15], [tP, .05]].filter(([p]) => p !== null);
   const w = parts.reduce((s, [, x]) => s + x, 0);
-  return { total: w ? parts.reduce((s, [p, x]) => s + p * x, 0) / w : 0, chP, kP, tP };
+  return { total: w ? parts.reduce((s, [p, x]) => s + p * x, 0) / w : 0, wP, chP, kP, tP };
 }
 
 /* ---------- ligne d'eau à flotteurs ---------- */
@@ -146,7 +151,7 @@ function apercu() {
   const dates = [['objectif perso', objectif(a)], ['dépôt', depot(a)], ['soutenance', a.soutenance], nextRdv ? ['rdv · ' + nextRdv.label, nextRdv.date] : null].filter(Boolean);
   return `<h1 class="title">mémoire</h1><p class="subtitle">« analyse des dynamiques organisationnelles et de la qualité de service »</p>
     <div class="card" style="text-align:center">${pool(p.total)}<div class="stat">${Math.round(p.total * 100)} %</div>
-      <div class="stat-label">chapitres ${p.chP === null ? '—' : Math.round(p.chP * 100) + ' %'} · corrections ${p.kP === null ? '—' : Math.round(p.kP * 100) + ' %'} · to-do ${p.tP === null ? '—' : Math.round(p.tP * 100) + ' %'}</div></div>
+      <div class="stat-label">texte écrit ${pc(p.wP)} · statut des chapitres ${pc(p.chP)} · corrections ${pc(p.kP)} · to-do ${pc(p.tP)}<br><small class="muted">poids : texte 50 · statuts 30 · corrections 15 · to-do 5</small></div></div>
     <div class="grid" style="margin-top:14px">${dates.map(([l, d]) => `<div class="card"><div class="stat num">${d ? fmt(d) : '—'}</div><div class="stat-label">${esc(l)} ${d ? '· ' + days(d) : ''}${d && daysTo(d) < 0 && l === 'objectif perso' ? ' <span class="warn">dépassé</span>' : ''}</div></div>`).join('')}</div>
     ${v ? `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">longueur <small>version du ${fmt(v.date)} · texte sans annexes ni bibliographie</small></h2>
       <div class="budget"><i style="width:${Math.min(100, pages / a.maxPages * 100)}%" class="${pages > a.maxPages ? 'over' : ''}"></i></div>
@@ -200,7 +205,8 @@ function frise() {
       <label>soutenance<input type="date" name="soutenance" value="${esc(a.soutenance)}"></label>
       <label>dépôt (vide = 21 j. avant)<input type="date" name="depot" value="${esc(a.depot)}" placeholder="${esc(depot(a))}"></label>
       <label>objectif perso (vide = 14 j. avant le dépôt)<input type="date" name="objectif" value="${esc(a.objectif)}"></label>
-      <label>pages max<input type="number" name="maxPages" value="${a.maxPages}"></label></div>
+      <label>pages max<input type="number" name="maxPages" value="${a.maxPages}"></label>
+      <label>longueur visée (pages)<input type="number" name="cible" value="${esc(a.cible)}" placeholder="${a.maxPages - 10}"></label></div>
       <h3 class="sub">rendez-vous</h3>${(a.rdv || []).map((r, i) => `<div class="ms-row"><input type="date" name="rd${i}" value="${esc(r.date)}"><input type="text" name="rl${i}" value="${esc(r.label)}"><button type="button" class="ico" data-act="rdvDel" data-i="${i}" aria-label="supprimer">✕</button></div>`).join('')}
       <button type="button" class="btn small" data-act="rdvAdd">+ rendez-vous</button>
       <div class="dlg-actions"><button class="btn primary">enregistrer</button></div></form>
@@ -288,7 +294,7 @@ const actions = {
 function saveDates(form) {
   const v = Object.fromEntries(new FormData(form));
   const rdv = acad().rdv.map((r, i) => ({ date: v['rd' + i] || '', label: (v['rl' + i] || '').trim() }));
-  saveAcad({ soutenance: v.soutenance, depot: v.depot, objectif: v.objectif, maxPages: +v.maxPages || 70, rdv });
+  saveAcad({ soutenance: v.soutenance, depot: v.depot, objectif: v.objectif, maxPages: +v.maxPages || 70, cible: v.cible || '', rdv });
 }
 const forms = {
   session(form, ctx) { try { const n = applySession(form.raw.value); toast(`${n} changement(s) appliqué(s)`); ctx.render(); } catch (e) { toast('import impossible : ' + e.message); } },

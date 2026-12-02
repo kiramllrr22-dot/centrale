@@ -6,6 +6,12 @@
   "display": "standalone",
   "background_color": "#FAF8F9",
   "theme_color": "#FAF8F9",
+  "shortcuts": [
+    { "name": "+ gasto", "url": "./?go=gasto" },
+    { "name": "+ notiz", "url": "./?go=notiz" },
+    { "name": "timer", "url": "./?go=timer" },
+    { "name": "+ aufgabe", "url": "./?go=aufgabe" }
+  ],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

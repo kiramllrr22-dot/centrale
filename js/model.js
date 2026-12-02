@@ -93,3 +93,20 @@ export function ueberSaldo(upto = iso(addDays(today(), -1))) {
   for (let d = new Date(u.start + 'T12:00'); iso(d) <= upto; d = addDays(d, 1)) s += (worked[iso(d)] || 0) - sollOf(iso(d), abs);
   return s;
 }
+
+/* ---------- après-course : tâches de suivi pour toutes mes courses ---------- */
+// modèle unique `settings.nachRennen` [{ title, offset }] (jours après le jour de course, ou après dateEnd).
+// appliqué aux courses à venir ou finies depuis moins de 14 jours ; sans doublon (même titre + même event).
+export const NACH_DEFAULT = [{ offset: 1, title: 'ranglisten kontrollieren' }, { offset: 2, title: 'protokoll schreiben' }, { offset: 5, title: 'spesen einreichen' }, { offset: 10, title: 'abrechnung' }];
+export function ensureAfterTasks() {
+  const tpl = settings().nachRennen ?? NACH_DEFAULT; if (!tpl.length) return 0;
+  const lim = iso(addDays(today(), -14)), T = tasks(); let n = 0, nr = nextNr();
+  myEvents().filter(e => e.date && (e.dateEnd || e.date) >= lim).forEach(e => {
+    tpl.forEach(t => {
+      if (T.some(x => x.event === e.id && x.title.toLowerCase() === t.title.toLowerCase())) return;
+      db.put('task', { title: t.title, event: e.id, project: e.odoo || '', due: iso(addDays(new Date((e.dateEnd || e.date) + 'T12:00'), +t.offset || 0)), prio: 'normal', rec: null, vorOrt: false, done: false, nr: nr++, after: true, created: iso(today()) });
+      n++;
+    });
+  });
+  return n;
+}

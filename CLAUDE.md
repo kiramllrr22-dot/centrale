@@ -61,6 +61,10 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/pages/stnr.js` : liste de mes courses triées par date « stnr-prod » (termin dont le label contient « stnr »), statut `event.stnrStatus` (offen / arbeit / printcenter / kontrolliert), bouton « öffnen ».
 - `tools/stnr.html` : l'ancien artefact « stnr production » (checklist, aperçu gzd, stat simple, stat multiples, contrôle printcenter). sheetjs local `js/lib/xlsx.full.min.js`, pdf.js 3.11 via cdnjs. sauvegarde indexeddb par course (`?ev=<id>` → clé `ev:<id>`), nom pré-rempli via `?name=`. fichiers avec données de participants : jamais envoyés dans la base.
 
+## raccourcis · après-course
+- `?go=gasto|notiz|timer|aufgabe` (`shortcut()` dans app.js) + `shortcuts` du manifest (mac / windows). iphone : app « raccourcis » → « ouvrir l'url » vers `…/centrale/?go=gasto`.
+- après-course : `settings.nachRennen` [{offset, title}] (défaut `M.NACH_DEFAULT` : 1 ranglisten kontrollieren, 2 protokoll schreiben, 5 spesen einreichen, 10 abrechnung), éditable dans ⚙ ; `M.ensureAfterTasks()` (au rendu, max 1×/min) crée les tâches (`after: true`) pour mes courses à venir ou finies depuis < 14 j, sans doublon titre+event.
+
 ## bloc-notes (tous les espaces)
 - bouton ✎ en haut : kind `notiz` { space, text, copied, created } ; entrée = ajouter ; « tout copier » (liste numérotée à coller à claude) marque les notes copiées ; « vider les notes copiées ».
 
@@ -69,7 +73,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - `version` { date, file, chapters:[{title, words, chars}], citations[] } : analyse du .docx dans le navigateur (zip via `CFB` de `xlsx.mjs`, styles titre niveau 1 / outlineLvl 0 ; ses styles s'appellent « titre tnl_1 »). le texte n'est jamais stocké. pages = signes espaces compris / 2000, hors annexes, bibliographie, avant le 1er titre (règle ssp : 70 pages max).
 - `korrektur` { text, group, chapter, status offen|arbeit|fait } — import du fil rouge pdf/texte (`splitItems`), ajout ligne par ligne. `atodo` { title, due, done }. `ref` { key « auteur année », authors, year, title, type, doi, status } — import zotero csl json / bibtex / ris ; comparaison avec les citations auteur–année détectées dans le texte.
 - sessions avec claude (aperçu) : « copier le prompt » (contient chapitres, corrections et to-do ouvertes) → claude répond par un json `session-memoire` { date, resume, chapitres[{titre, statut}], corrections_faites[], corrections_ajout[], todo_ajout[{titre, echeance}], todo_fait[], prochaines_etapes[] } → coller → `applySession` (correspondance sans accents/casse) ; journal kind `asession` { date, resume, next, changes }.
-- avancement = chapitres (statut) 40 % + corrections 40 % + to-do 20 % ; affiché par une ligne d'eau de 20 flotteurs (1 flotteur = 5 %, thème piscine).
+- avancement = texte écrit 50 % (pages du corps / `acad.cible`, vide = maxPages − 10) + statuts des chapitres 30 % (pondérés par longueur) + corrections 15 % + to-do 5 % ; affiché par une ligne d'eau de 20 flotteurs (1 flotteur = 5 %, thème piscine).
 
 ## odoo (zeit)
 - import odoo : colonnes `Datum, Projekt, Aufgabe, Beschreibung, Menge` (heures décimales). projekt **et** aufgabe obligatoires.

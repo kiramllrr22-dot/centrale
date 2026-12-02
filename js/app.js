@@ -1,5 +1,6 @@
 // phare (dépôt « centrale ») — coquille : espaces, navigation, focus, connexion, rendu des pages
 import * as db from './db.js';
+import * as M from './model.js';
 import { $, esc, local, toast } from './util.js';
 import uebersicht from './pages/uebersicht.js';
 import events from './pages/events.js';
@@ -88,7 +89,9 @@ function placeholder(key, label, ph) {
 }
 
 function current() { return PAGES[nav.page[nav.space]] || null; }
+let afterChecked = 0;
 function render() {
+  if (Date.now() - afterChecked > 60000) { afterChecked = Date.now(); try { M.ensureAfterTasks(); } catch (e) { console.warn(e); } }
   if (focus?.until && Date.now() > focus.until) { focus = null; local.set('focus', null); }
   renderTop();
   const key = nav.page[nav.space], page = PAGES[key];
@@ -196,7 +199,17 @@ function showLogin(msg = '') {
     finally { f.querySelector('button').disabled = false; }
   };
 }
-function start() { $('#login').hidden = true; $('#app').hidden = false; render(); db.sync(); }
+function start() { $('#login').hidden = true; $('#app').hidden = false; shortcut(); render(); db.sync(); }
+// raccourcis : ?go=gasto | notiz | timer | aufgabe (icône de l'app, ou raccourci ios « ouvrir l'url »)
+function shortcut() {
+  const go = new URLSearchParams(location.search).get('go'); if (!go) return;
+  history.replaceState(null, '', location.pathname);
+  const to = { gasto: ['perso', 'presupuesto', '[data-form=gastoAdd] [name=monto]'], timer: ['work', 'zeit', null], aufgabe: ['work', 'aufgaben', '[data-form] [name=title]'] }[go];
+  if (go === 'notiz') return setTimeout(openNotes, 300);
+  if (!to) return;
+  nav.space = to[0]; nav.page[to[0]] = to[1]; local.set('nav', nav);
+  if (to[2]) setTimeout(() => document.querySelector(to[2])?.focus(), 400);
+}
 
 (async () => {
   if (!db.configured) return start();
