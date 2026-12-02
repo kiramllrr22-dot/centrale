@@ -472,3 +472,4 @@ tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-
 @media (max-width: 600px) { .sz-row { grid-template-columns: 110px 1fr; } }
 .vonbis { display: inline-flex; align-items: center; gap: 4px; } .vonbis input { width: 110px; }
 .mini { display: flex; flex-direction: column; font-size: .8rem; color: var(--gris); }
+.psel { display: inline-flex; flex-direction: column; gap: 4px; flex: 1 1 260px; min-width: 0; } .psel input { font-size: .85rem; padding: 4px 8px; }

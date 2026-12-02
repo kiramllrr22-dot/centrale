@@ -1,7 +1,7 @@
 // réglages (en français) : compte, cet appareil, objectifs, listes odoo, sauvegarde
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { esc, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS } from '../util.js';
+import { esc, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS, hhmm, parseDuration } from '../util.js';
 
 const XLSX_URL = '../lib/xlsx.mjs'; // sheetjs 0.18.5, copie locale
 async function readSheet(file) {
@@ -49,8 +49,8 @@ export default {
         <p class="muted" style="font-size:.88rem">ce réglage ne concerne que cet appareil.</p></section>
 
       <form class="card" data-form="targets"><h2 class="sec" style="margin-top:0">objectifs de temps</h2>
-        <div class="fgrid"><label>heures par semaine<input type="text" name="week" value="${st.weekTarget}" inputmode="decimal"></label>
-        <label>heures par jour<input type="text" name="day" value="${st.dayTarget}" inputmode="decimal"></label></div>
+        <div class="fgrid"><label>heures par semaine<input type="text" name="week" value="${hhmm(st.weekTarget)}"></label>
+        <label>heures par jour<input type="text" name="day" value="${hhmm(st.dayTarget)}"></label></div>
         <button class="btn primary" style="margin-top:10px">enregistrer</button></form>
 
       <section class="card"><h2 class="sec" style="margin-top:0">odoo <small>${st.odooProjects.length} projets · ${st.odooTasks.length} aufgaben</small></h2>
@@ -77,7 +77,7 @@ export default {
   },
   forms: {
     targets(form, ctx) {
-      const w = parseFloat(form.week.value.replace(',', '.')), d = parseFloat(form.day.value.replace(',', '.'));
+      const w = parseDuration(form.week.value), d = parseDuration(form.day.value);
       if (!(w > 0) || !(d > 0)) return toast('nombre non valide');
       M.saveSettings({ weekTarget: w, dayTarget: d }); toast('enregistré'); ctx.render();
     },

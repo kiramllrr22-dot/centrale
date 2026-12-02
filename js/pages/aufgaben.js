@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
 import { $, esc, pad, fmt, daysTo, iso, addDays, today, todayIso, shortOdoo, INTERN, EVENT_COLORS } from '../util.js';
-import { projectSelect, readProject } from './zeit.js';
+import { projectSelect, readProject, projFilter } from './zeit.js';
 
 // couleur stable pour un projet odoo sans event
 const projColor = p => EVENT_COLORS[[...p].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % EVENT_COLORS.length];
@@ -100,6 +100,7 @@ export default {
       ctx.render(); $('[data-form=addTask] [name=title]')?.focus();
     },
   },
+  inputs: { projFilter },
   edits: {
     // renommer : entrée ou sortie du champ
     commit(input, ctx) {
