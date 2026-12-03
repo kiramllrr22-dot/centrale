@@ -55,7 +55,7 @@ export default {
         <button class="btn primary" style="margin-top:10px">enregistrer</button></form>
 
       <section class="card"><h2 class="sec" style="margin-top:0">fond <small>lignes ou photo, par espace</small></h2>
-        <p class="muted" style="font-size:.9rem">sans photo : fines lignes ondulées à la couleur de l'espace. la photo est réduite (1600 px) et synchronisée sur tes appareils.</p>
+        <p class="muted" style="font-size:.9rem">sans photo : fines lignes ondulées à la couleur de l'espace. la photo est réduite (1280 px) et synchronisée sur tes appareils.</p>
         ${[['work', 'workspace'], ['acad', 'académique'], ['perso', 'personal']].map(([k, l]) => { const b = (db.single('bg') || {})[k] || {}; return `<div class="ah-row">
           <span style="width:110px">${l}</span>${b.img ? `<img src="${b.img}" alt="" style="width:64px;height:40px;object-fit:cover;border-radius:6px">` : '<span class="muted" style="font-size:.85rem">lignes</span>'}
           <label class="btn small file">photo …<input type="file" accept="image/*" data-change="bgPhoto" data-sp="${k}" hidden></label>
@@ -106,10 +106,12 @@ export default {
   files: {
     async bgPhoto(file, ctx, _f, el) {
       const sp = el?.dataset.sp || 'work';
-      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
-      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      let img;
+      try { img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); }); }
+      catch { return toast(/hei[cf]/i.test(file.name + file.type) ? 'photo iphone (heic) illisible ici : envoie-la en jpg (capture d’écran ou « exporter »)' : 'cette image ne peut pas être lue', 6000); }
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      const b = { ...(db.single('bg') || {}) }; b[sp] = { ...(b[sp] || {}), img: c.toDataURL('image/jpeg', .78) };
+      const b = { ...(db.single('bg') || {}) }; b[sp] = { ...(b[sp] || {}), img: c.toDataURL('image/jpeg', .7) };
       db.putSingle('bg', b); toast('photo enregistrée ✿'); ctx.render();
     },
     async importProjects(file, ctx) {

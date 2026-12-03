@@ -118,6 +118,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && !f
 
 /* ---------- événements ---------- */
 document.addEventListener('centrale:render', () => render());
+document.addEventListener('centrale:toast', e => toast(e.detail, 8000));
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act;

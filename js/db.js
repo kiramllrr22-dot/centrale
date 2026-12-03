@@ -12,7 +12,11 @@ export let sb = null;
 let listeners = [], pushT = null;
 export const status = { online: navigator.onLine, syncing: false, lastSync: null, error: null, user: null, remoteVersion: 0 };
 
-function persist() { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { } }
+let warned = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(cache)); }
+  catch { if (!warned) { warned = true; document.dispatchEvent(new CustomEvent('centrale:toast', { detail: 'mémoire de l’appareil pleine : les données restent en ligne, mais enlève des photos (fond, idées, tickets) pour que tout marche hors ligne' })); } }
+}
 function emit() { listeners.forEach(f => f()); }
 export const onChange = f => listeners.push(f);
 
