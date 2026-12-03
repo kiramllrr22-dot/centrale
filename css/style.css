@@ -526,3 +526,5 @@ body[data-bg=photo][data-veil=leicht] #bgLayer::after { opacity: .35; }
 body[data-bg=photo][data-veil=stark] #bgLayer::after { opacity: .78; }
 #app, #login { position: relative; z-index: 1; }
 @media print { #bgLayer { display: none; } }
+.zk-block.sm { flex-direction: row; flex-wrap: wrap; gap: 0 6px; align-content: flex-start; } .zk-block.sm span { display: none; }
+.zk-block.xs { flex-direction: row; gap: 6px; align-items: center; padding: 0 6px; font-size: .7rem; } .zk-block.xs span { display: none; } .zk-block.xs b { flex: 1; min-width: 0; }
