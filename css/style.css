@@ -544,3 +544,17 @@ body[data-bg=photo][data-veil=stark] #bgLayer::after { opacity: .78; }
 input.plain { border: 1px solid transparent; background: transparent; width: 100%; font: inherit; padding: 4px 6px; border-radius: 6px; } input.plain:hover, input.plain:focus { border-color: var(--ligne); background: var(--surface); }
 .task input.ttl-edit.plain { flex: 1; } .mini-date { width: 150px; }
 .note-date { min-width: 44px; padding-top: 2px; }
+/* wiki */
+.wk-msg { border-left: 3px solid var(--acc-pale); padding: 4px 0 4px 12px; margin: 8px 0; } .wk-msg p { margin: 2px 0; }
+.wk-news { margin-bottom: 12px; } .wk-news.unread { border-color: var(--acc); }
+.wk-news-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .wk-news-h b { cursor: pointer; flex: 1; } 
+.wk-list { display: grid; gap: 6px; } .wk-item { display: flex; gap: 10px; align-items: center; text-align: left; font: inherit; background: var(--surface); border: 1px solid var(--ligne); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+.wk-item b { flex: 1; } .wk-item.unread { border-left: 4px solid var(--acc); }
+.wk-body p { margin: 4px 0; } .wk-body ul { margin: 4px 0 4px 18px; padding: 0; }
+.wk-code { position: relative; margin: 8px 0; } .wk-code pre { background: #F3F1F7; border-radius: 10px; padding: 10px 12px; overflow-x: auto; font-size: .85rem; text-transform: none; white-space: pre-wrap; }
+.wk-code button { position: absolute; top: 6px; right: 6px; }
+.wk-tr { margin: 4px 0; } .wk-tr-out { background: var(--acc-pale); border-radius: 10px; padding: 8px 12px; margin-top: 6px; font-size: .92rem; }
+.wk-thread { border-top: 1px solid var(--ligne-douce); padding-top: 8px; margin-top: 10px; }
+abbr.gl { text-decoration: underline dotted var(--acc); text-underline-offset: 3px; cursor: help; }
+.chip.st-umgesetzt { background: #E3F3E8; } .chip.st-umsetzung { background: #FDF1DC; } .chip.st-neu { background: #FCE4EC; }
+.wk-meet .title { font-size: 1.4rem; }

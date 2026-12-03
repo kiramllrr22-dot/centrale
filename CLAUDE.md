@@ -21,7 +21,7 @@
 ## structure
 | espace | langue | pages |
 |---|---|---|
-| workspace (datasport) | allemand | übersicht · events · saison · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · ssm-meetings · prios & updates |
+| workspace (datasport) | allemand | übersicht · events · saison · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · wiki (news · seiten · glossar · ssm-meetings) |
 | académique (mémoire nid-du-crô) | français | aperçu · dernière version · fil rouge · frise & to-do |
 | personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · casa · ideas · boda · nutrición & deporte (p6) |
 
@@ -48,6 +48,14 @@ une course est saisie une seule fois. tout s'y rattache :
 - `tools/werkzeuge.html` : l'ancien artefact « event durchführung » tel quel pour le terrain (chronoprinter, calcul d'heures, zieleinlauf, nachmeldungen, podium, étiquettes, no-show, liste d'attente), sans checklists, onglets avant/mail/sur place/notes/protokoll ni mots de passe. ouvert depuis durchführung avec `?ev=<id>&name=` : une sauvegarde localStorage par course (`centrale-werkzeuge:<id>`), titre pré-rempli.
 - `js/pages/protokolle.js` : kind `protokoll` { source eigen|kollege, event?, name, date, ssm, raceNr, tech, tags[], champs event-protokoll (+ `<champ>R` note), config, naechstes, text (pdf) }. import pdf « Event-Protokoll » des collègues (texte intégral + en-tête + tags auto). recherche plein texte + tags. l'onglet protokoll de durchführung écrit le même objet.
 - `js/pages/prios.js` : kind `prio` { title, kind prio|release, status neu|umsetzung|umgesetzt|info, soft[], items[], updates:[{date, text}], updated, unread }. coller un mail → statut et logiciels devinés ; thème trouvé automatiquement (`findTopic` : mots du titre en commun, aw/re ignorés), avec bouton « doch als neues thema » ; choix manuel possible. pas de champ responsable (toujours thomas).
+
+## wiki (remplace « prios & updates » ; contient ssm-meetings)
+- `js/pages/wiki.js` : « mon confluence à moi ». onglets news · seiten · glossar · ssm-meetings (= `ssm.js` rendu dedans, ses actions/forms réutilisés) + recherche globale (seiten, news, glossar, protokolle des meetings) + filtre par bereich (onreg, rr14, emm, marketplace, printcenter, odoo, racemap, rapidmail, rankinghub, intern + libres).
+- news : coller un mail → `parseMail` (coupe aux en-têtes von/gesendet/betreff, enlève salutations, signatures, listes de destinataires ; expéditeur du 1er message = nom sous la formule de fin) → aperçu en bulles, thème deviné (`findSeite`, mots du sujet), bereich et status devinés → enregistré. kinds `wseite` { title, domain, status, body, updated, unread } et `wnews` { seite, date, subject, msgs:[{date, from, text}] }.
+- seiten : texte libre avec liens cliquables, listes « - », blocs ``` à copier ; l'historique des news du thème en dessous.
+- glossar : kind `wglossar` { term, fr, wo, hinweis, domain } ; chaque terme est souligné partout (`glossify`, info-bulle). départ : brutto/netto zeit, custom attribute, noc, startsafe, rms.
+- traduction à la demande : api `Translator` de chrome/edge si dispo (gratuit, local), sinon ouvre deepl.
+- les anciennes `prio` ne sont plus affichées (2 seulement, kira d'accord).
 
 ## ssm-meetings (phase 3c)
 - kira n'anime pas les meetings et tout ne la concerne pas : la page sert à préparer ses points, noter ce qui la concerne, retrouver. participants : ssm, marketing, technik, event office, printcenter, it.
