@@ -1,22 +1,114 @@
-// wiki (workspace) : mon confluence à moi — news (mails nettoyés), seiten (pages par sujet), glossar (souligné partout), meetings (ssm).
-// kinds : `wseite` { title, domain, status neu|umsetzung|umgesetzt|info|'', body, event?, updated, unread }
-//         `wnews`  { seite, date, subject, msgs:[{ date, from, text }] }
+// wiki (workspace) : catalogue de fonctions tiré des release notes et des mails de thomas.
+// kinds : `wseite`   (= fiche) { title, domain, status neu|einsetzbar|workaround|geplant|info, typ funktion|tipp|intern, links:[{t,url}], body (ma note), updated, unread }
+//         `wnews`    (= entrée du verlauf) { seite, date, subject (source), release?, from?, text | msgs:[{date, from, text}] }
+//         `wrelease` { date, title, fixes:[{t, seite?}] }
 //         `wglossar` { term, fr, wo, hinweis, domain }
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { esc, fmt, iso, todayIso, toast, local } from '../util.js';
+import { esc, fmt, todayIso, toast, local } from '../util.js';
 import ssm from './ssm.js';
-
-const DOMAINS = ['onreg', 'rr14', 'emm', 'marketplace', 'printcenter', 'odoo', 'racemap', 'rapidmail', 'rankinghub', 'intern'];
-const STATUS = ['neu', 'umsetzung', 'umgesetzt', 'info'];
-const KW = { onreg: /onreg|anmeld|limit|registr|nachmeld/i, rr14: /race ?result|\brr ?14\b|\brr\b|wertung|rangliste|zeitmess|timing/i, emm: /\bemm\b|custom attribute|attribut/i,
-  marketplace: /marketplace|shop|artikel/i, printcenter: /printcenter|druck|startnummer|stnr/i, odoo: /odoo|zeiterfass/i, racemap: /racemap|tracking/i,
-  rapidmail: /rapidmail|newsletter|mailing/i, rankinghub: /rankinghub|ranking ?hub/i };
-const ui = { tab: local.get('wikiTab', 'news'), open: null, edit: null, q: '', dom: '', draft: null, tr: {} };
-const seiten = () => db.all('wseite').sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
-const newsOf = id => db.all('wnews').filter(n => n.seite === id).sort((a, b) => a.date.localeCompare(b.date));
+const DOMAINS = ['onreg', 'emm', 'gruppen', 'startplatzbörse', 'zahlung', 'benachrichtigungen', 'myds', 'website', 'rr14', 'racemap', 'rapidmail', 'rankinghub', 'printcenter', 'odoo', 'intern'];
+const STATUS = ['neu', 'einsetzbar', 'workaround', 'geplant', 'info'];
+const TYPES = { funktion: 'funktionen', tipp: 'tipps', intern: 'intern' };
+const KW = { gruppen: /gruppe|prepaid|slots/i, 'startplatzbörse': /startplatzbörse|marketplace|marktplatz/i, zahlung: /zahlung|checkout|sepa|twint|paypal|gebühr|rechnung/i,
+  benachrichtigungen: /e-mail|benachrichtigung|notification|sovy/i, myds: /\bmyds\b|mydatasport/i, website: /website|editionsseite|eventkalender/i,
+  emm: /\bemm\b|custom attribute|attribut|voucher|gutschein|discount|rabatt|kunden|customer/i, onreg: /onreg|anmeld|limit|registr|nachmeld|einstiegsseite|entry page/i,
+  rr14: /race ?result|\brr ?14\b|rangliste|zeitmess|timing/i, racemap: /racemap|tracking/i, rapidmail: /rapidmail|newsletter|mailing/i, rankinghub: /rankinghub/i, printcenter: /printcenter|druck/i, odoo: /odoo|zeiterfass/i };
+const SECT = [[/^(emm)$/i, 'emm'], [/^(online[- ]anmeldung|onreg( v2)?|einstiegsseite online[- ]anmeldung|anmeldung)$/i, 'onreg'], [/^(weiterentwicklung )?startplatzbörse$/i, 'startplatzbörse'],
+  [/^gruppen(anmeldung)?$/i, 'gruppen'], [/^benachrichtigungen$/i, 'benachrichtigungen'], [/^website$/i, 'website'], [/^myds$/i, 'myds'], [/^(checkout|zahlung(en)?|zahlungsarten)$/i, 'zahlung'],
+  [/^fehlerbehebungen/i, 'fix']];
+const ui = { tab: local.get('wikiTab', 'neu'), open: null, edit: null, q: '', dom: '', draft: null, tr: {}, rel: null };
+const fiches = () => db.all('wseite').sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+const typOf = p => p.typ || 'funktion';
+const entriesOf = id => db.all('wnews').filter(n => n.seite === id).sort((a, b) => b.date.localeCompare(a.date));
+const releases = () => db.all('wrelease').sort((a, b) => b.date.localeCompare(a.date));
 const gloss = () => db.all('wglossar').sort((a, b) => a.term.localeCompare(b.term));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
+const guessDomain = t => Object.entries(KW).find(([, r]) => r.test(t))?.[0] || 'intern';
+const guessStatus = t => /workaround/i.test(t) ? 'workaround' : /ab sofort verwendet|einsetzbar|kann .* verwendet werden|getestet/i.test(t) ? 'einsetzbar' : /geplant|ende jahr|werden wir (dies )?noch|folgt/i.test(t) ? 'geplant' : 'neu';
+const words = t => new Set(norm(t).replace(/^((aw|re|wg|fw)\s*:\s*)+/g, '').replace(/^(doku(mentation)?|anleitung)\s+/, '').split(/[^a-z0-9ß]+/).filter(w => w.length > 3));
+function findSeite(title) {
+  const w = words(title); let best = null, s0 = 0;
+  db.all('wseite').forEach(p => { const pw = words(p.title), c = [...w].filter(x => pw.has(x)).length / Math.max(1, Math.min(w.size, pw.size)); if (c > s0) { s0 = c; best = p; } });
+  return s0 >= .5 ? best : null;
+}
+const linkTitle = u => { try { const m = u.match(/\/pages\/\d+\/([^?#]+)/); return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : 'confluence'; } catch { return 'confluence'; } };
+const linksIn = t => [...new Set((String(t).match(/https?:\/\/[^\s<>»"]+/g) || []).map(u => u.replace(/[).,;]+$/, '').replace(/\?xpis=.*$/, '')))].filter(u => /atlassian|confluence/.test(u)).map(url => ({ t: linkTitle(url), url }));
+
+/* ---------- release notes collées : découpe par bereich et par titre ---------- */
+export function splitRelease(text) {
+  const L = text.replace(/\r/g, '').split('\n').map(l => l.replace(/ /g, ' ').trim()), items = [], fixes = [];
+  let dom = null, cur = null, prev = '';
+  const nextFilled = i => { for (let j = i + 1; j < L.length; j++) if (L[j]) return L[j]; return ''; };
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i]; if (!l) continue;
+    const sec = SECT.find(([r]) => r.test(l));
+    if (sec) { dom = sec[1]; cur = null; prev = l + '.'; continue; }
+    if (!dom) { prev = l; continue; }
+    if (dom === 'fix') { fixes.push(l.replace(/^[-•·*]\s*/, '')); continue; }
+    const nx = nextFilled(i), isTitle = l.length <= 90 && /^[A-ZÄÖÜ0-9«"]/.test(l) && !/[.:;,]$/.test(l) && !/^[-•·*]/.test(l) && (nx.length > 90 || /[.!]$/.test(nx)) && (!prev || /[.!?]$/.test(prev) || SECT.some(([r]) => r.test(prev.replace(/\.$/, ''))));
+    if (isTitle) { cur = { title: l.replace(/^(myds|emm|website)\s*:\s*/i, ''), domain: dom, text: '' }; items.push(cur); }
+    else if (cur) cur.text += (cur.text ? '\n' : '') + (/^[-•·*]/.test(l) ? l : (l.length < 60 && !/[.!:]$/.test(l) && /:$/.test(prev) || (l.length < 80 && !/[.!:]$/.test(l) && cur.text.split('\n').pop().startsWith('- '))) ? '- ' + l : l);
+    prev = l;
+  }
+  return { items: items.filter(x => x.text), fixes };
+}
+const isRelease = (subject, text) => /release/i.test(subject) || /release notes/i.test(text.slice(0, 400));
+
+function makeDraft(raw) {
+  const r = parseMail(raw), main = [...r.msgs].sort((a, b) => b.text.length - a.text.length)[0] || { text: '', date: todayIso() };
+  const dm = (r.subject + ' ' + raw.slice(0, 600)).match(/(\d{1,2})\.(\d{1,2})\.(20\d\d)/), date = dm ? `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : main.date || todayIso();
+  if (isRelease(r.subject, main.text)) {
+    const s = splitRelease(main.text);
+    if (s.items.length || s.fixes.length) return { release: true, title: r.subject.replace(/^(betreff|subject)\s*:\s*/i, '').replace(/^((aw|re|wg|fw)\s*:\s*)+/i, '') || 'release notes', date, fixes: s.fixes,
+      items: s.items.map(x => ({ ...x, on: true, target: findSeite(x.title)?.id || 'neu', status: 'neu' })) };
+  }
+  const all = r.msgs.map(m => m.text).join('\n'), title = r.subject.replace(/^(doku(mentation)?|anleitung)\s+(zu[rm]?\s+)?/i, '').trim();
+  const links = linksIn(all), t = title.length > 3 ? title : links[0]?.t || 'ohne titel';
+  return { release: false, date, msgs: r.msgs, subject: r.subject, links,
+    items: [{ title: t, domain: guessDomain(t + ' ' + all), on: true, target: findSeite(t)?.id || 'neu', status: guessStatus(all), typ: /workaround|f12|tipp/i.test(all) ? 'tipp' : 'funktion' }] };
+}
+function saveDraft(f) {
+  const d = ui.draft; let n = 0, relId = null;
+  if (d.release) relId = db.put('wrelease', { date: f.rdate.value || d.date, title: f.rtitle.value.trim() || d.title, fixes: f.fixes.value.split('\n').map(s => s.trim()).filter(Boolean).map(t => ({ t })) });
+  d.items.forEach((it, i) => {
+    if (!f['on' + i]?.checked) return;
+    const title = f['t' + i].value.trim() || it.title, domain = f['d' + i].value.trim().toLowerCase() || 'intern', target = f['s' + i].value, status = f['st' + i]?.value || it.status;
+    let id = target;
+    if (target === 'neu') id = db.put('wseite', { title, domain, status, typ: f['ty' + i]?.value || it.typ || (domain === 'intern' ? 'intern' : 'funktion'), body: '', links: d.links || [], updated: d.date, unread: true });
+    else { const p = db.get(id); const links = [...(p.links || [])]; (d.links || []).forEach(l => links.some(x => x.url === l.url) || links.push(l)); db.put('wseite', { ...p, status: d.release ? p.status : status, links, updated: d.date > (p.updated || '') ? d.date : p.updated, unread: true }); }
+    db.put('wnews', d.release ? { seite: id, date: d.date, subject: f.rtitle.value.trim() || d.title, release: relId, text: it.text, created: new Date().toISOString() }
+      : { seite: id, date: d.date, subject: d.subject, msgs: d.msgs, created: new Date().toISOString() });
+    n++;
+  });
+  return n;
+}
+
+/* ---------- import du fichier préparé (wiki-import.json) ---------- */
+function importWiki(J) {
+  if (J?.type !== 'wiki-import') throw new Error('format');
+  const ids = {}, c = { f: 0, r: 0, e: 0 };
+  (J.fiches || []).forEach(x => {
+    const old = db.all('wseite').find(p => norm(p.title) === norm(x.title));
+    if (old) { const links = [...(old.links || [])]; (x.links || []).forEach(l => links.some(y => y.url === l.url) || links.push(l)); db.put('wseite', { ...old, links }); ids[x.k] = old.id; }
+    else { ids[x.k] = db.put('wseite', { title: x.title, domain: x.domain, status: x.status, typ: x.typ || 'funktion', body: x.body || '', links: x.links || [], updated: x.updated, unread: false }); c.f++; }
+  });
+  const rid = {};
+  (J.releases || []).forEach(r => {
+    const old = db.all('wrelease').find(y => norm(y.title) === norm(r.title)); if (old) { rid[r.k] = old.id; return; }
+    rid[r.k] = db.put('wrelease', { date: r.date, title: r.title, intro: r.intro || '', fixes: (r.fixes || []).map(x => ({ t: x.t, seite: x.fiche ? ids[x.fiche] : undefined })) }); c.r++;
+  });
+  (J.eintraege || []).forEach(e => {
+    const seite = ids[e.fiche]; if (!seite) return;
+    if (db.all('wnews').some(n => n.seite === seite && n.date === e.date && (n.text || '').slice(0, 60) === e.text.slice(0, 60))) return;
+    db.put('wnews', { seite, date: e.date, subject: e.quelle, release: e.release ? rid[e.release] : undefined, from: e.from || '', text: e.text, created: new Date().toISOString() }); c.e++;
+  });
+  fiches().forEach(p => { const d = entriesOf(p.id)[0]?.date; if (d && d > (p.updated || '')) db.put('wseite', { ...p, updated: d }); });
+  return c;
+}
+
+/* ---------- nettoyage d'un mail collé ---------- */
 /* ---------- nettoyage d'un mail collé ---------- */
 const HEAD = /^\s*(von|from|de)\s*:\s*(.+)$/i, DATE = /^\s*(gesendet|sent|envoyé|date|datum)\s*:\s*(.+)$/i, SUBJ = /^\s*(betreff|subject|objet)\s*:\s*(.+)$/i;
 const GREET = /^\s*(hallo|hoi|hi|hey|liebe[rs]?|guten (morgen|tag)|bonjour|salut|ciao|sal[iü]|grüezi|grüess?ech|merci|danke|vielen dank)\b[^.!?]{0,40}[,!.]?\s*$/i;
@@ -52,14 +144,6 @@ export function parseMail(raw) {
   const subject = (parts.find(p => p.head?.subject)?.head.subject || msgs[msgs.length - 1]?.text.split('\n')[0] || 'ohne titel').replace(/^((aw|re|wg|fw|fwd|tr)\s*:\s*)+/i, '').trim();
   return { subject, msgs: msgs.reverse() };   // du plus ancien au plus récent
 }
-const guessDomain = t => Object.entries(KW).find(([, r]) => r.test(t))?.[0] || 'intern';
-const guessStatus = t => /umgesetzt|ist (jetzt )?live|bereits umgesetzt|erledigt|fertig/i.test(t) ? 'umgesetzt' : /in arbeit|wird umgesetzt|werden .* umsetzen|geplant|noch umsetzen/i.test(t) ? 'umsetzung' : 'info';
-const words = t => new Set(t.toLowerCase().replace(/^((aw|re|wg|fw)\s*:\s*)+/g, '').split(/[^a-zäöüéèà0-9]+/).filter(w => w.length > 3));
-function findSeite(subject) {
-  const w = words(subject); let best = null, s0 = 0;
-  db.all('wseite').forEach(p => { const pw = words(p.title), c = [...w].filter(x => pw.has(x)).length / Math.max(1, Math.min(w.size, pw.size)); if (c > s0) { s0 = c; best = p; } });
-  return s0 >= .6 ? best : null;
-}
 
 /* ---------- texte : liens, listes, blocs à copier, glossaire souligné ---------- */
 function glossify(html) {
@@ -78,41 +162,62 @@ function trBox(key, text) {
   return `<div class="wk-tr"><button class="btn small" data-act="wTr" data-k="${key}">auf französisch</button>${t ? `<div class="wk-tr-out">${esc(t).replace(/\n/g, '<br>')}</div>` : ''}<textarea hidden data-trsrc="${key}">${esc(text)}</textarea></div>`;
 }
 
-/* ---------- onglets ---------- */
+/* ---------- vues ---------- */
 const chip = (d, s) => `<span class="chip">${esc(d || 'intern')}</span>${s ? ` <span class="chip st-${s}">${s}</span>` : ''}`;
 function bubbles(msgs, key) {
   return msgs.map((m, i) => `<div class="wk-msg"><div class="meta"><b>${esc(m.from)}</b> · ${fmt(m.date)}</div>${rich(m.text)}${key ? trBox(key + '-' + i, m.text) : ''}</div>`).join('');
 }
-function newsTab() {
-  const d = ui.draft, all = db.all('wnews').sort((a, b) => b.date.localeCompare(a.date) || (b.created || '').localeCompare(a.created || ''));
-  const L = all.filter(n => { const p = db.get(n.seite); return p && (!ui.dom || p.domain === ui.dom); }).slice(0, 40);
-  return `<form class="card add" data-form="wPaste"><textarea name="raw" rows="4" placeholder="mail hier einfügen (ganzer verlauf) — grüsse, signaturen und empfängerlisten werden entfernt" style="width:100%"></textarea>
-      <div class="dlg-actions"><button class="btn primary">aufbereiten</button></div></form>
-    ${d ? `<div class="card wk-draft"><h2 class="sec" style="margin-top:0">vorschau <small>${d.msgs.length} nachricht(en)</small></h2>${bubbles(d.msgs)}
-      <form data-form="wSaveNews" class="fgrid" style="margin-top:10px">
-        <label>thema<select name="seite"><option value="neu">neu : ${esc(d.subject)}</option>${seiten().map(p => `<option value="${p.id}" ${d.match === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>
-        <label>bereich<input type="text" name="domain" list="wDoms" value="${esc(d.domain)}"></label>
-        <label>status<select name="status">${STATUS.map(s => `<option ${d.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-        <div class="dlg-actions" style="grid-column:1/-1"><button type="button" class="btn" data-act="wDraftX">verwerfen</button><button class="btn primary">speichern</button></div></form></div>` : ''}
-    ${L.map(n => { const p = db.get(n.seite); return `<div class="card wk-news ${p.unread ? 'unread' : ''}"><div class="wk-news-h"><b data-act="wOpen" data-id="${p.id}">${esc(p.title)}</b>${chip(p.domain, p.status)}<span class="meta num">${fmt(n.date)}</span></div>${bubbles(n.msgs.slice(-2), n.id)}${n.msgs.length > 2 ? `<button class="btn small" data-act="wOpen" data-id="${p.id}">ganzer verlauf (${n.msgs.length})</button>` : ''}</div>`; }).join('') || '<p class="muted">noch keine news.</p>'}`;
+const entryBody = n => n.msgs ? bubbles(n.msgs, n.id) : `<div class="wk-msg">${rich(n.text)}${trBox(n.id, n.text)}</div>`;
+const relOf = n => n.release && db.get(n.release);
+
+function draftView(d) {
+  const opts = sel => `<option value="neu">+ neue fiche</option>${fiches().map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}`;
+  return `<form class="card wk-draft" data-form="wSaveDraft"><h2 class="sec" style="margin-top:0">vorschau <small>${d.release ? `release · ${d.items.length} funktionen · ${d.fixes.length} korrekturen` : 'mail'}</small></h2>
+    ${d.release ? `<div class="fgrid"><label>release<input type="text" name="rtitle" value="${esc(d.title)}"></label><label>datum<input type="date" name="rdate" value="${d.date}"></label></div>` : `${bubbles(d.msgs)}`}
+    ${d.items.map((it, i) => `<div class="wk-ditem"><label class="chk"><input type="checkbox" name="on${i}" checked> übernehmen</label>
+      <div class="fgrid"><label>titel<input type="text" name="t${i}" value="${esc(it.title)}"></label><label>bereich<input type="text" name="d${i}" list="wDoms" value="${esc(it.domain)}"></label>
+      <label>wohin<select name="s${i}">${opts(it.target)}</select></label>
+      ${d.release ? '' : `<label>status<select name="st${i}">${STATUS.map(s => `<option ${it.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label>art<select name="ty${i}">${Object.keys(TYPES).map(t => `<option ${it.typ === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}</div>
+      ${d.release ? `<details><summary class="meta">text ansehen</summary><div class="wk-body">${rich(it.text)}</div></details>` : ''}</div>`).join('')}
+    ${d.release ? `<label style="display:block;margin-top:10px">fehlerbehebungen <small class="muted">(eine pro zeile)</small><textarea name="fixes" rows="${Math.min(10, d.fixes.length + 2)}" style="width:100%">${esc(d.fixes.join('\n'))}</textarea></label>` : ''}
+    ${d.links?.length ? `<p class="meta">links : ${d.links.map(l => esc(l.t)).join(' · ')}</p>` : ''}
+    <div class="dlg-actions"><button type="button" class="btn" data-act="wDraftX">verwerfen</button><button class="btn primary">speichern</button></div></form>`;
 }
-function seiteView(p) {
-  const N = newsOf(p.id);
+function neuTab() {
+  const R = releases(), others = db.all('wnews').filter(n => !n.release && db.get(n.seite)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+  return `<form class="card add" data-form="wPaste"><textarea name="raw" rows="4" placeholder="mail hier einfügen — release notes werden nach bereich und funktion aufgeteilt, andere mails landen auf einer fiche" style="width:100%"></textarea>
+      <div class="dlg-actions"><label class="btn file">import (.json)<input type="file" accept=".json,application/json" data-change="wImport" hidden></label><button class="btn primary">aufbereiten</button></div></form>
+    ${ui.draft ? draftView(ui.draft) : ''}
+    <div class="wk-cols"><div><h2 class="sec">releases <small>${R.length}</small></h2>
+    ${R.map(r => { const E = db.all('wnews').filter(n => n.release === r.id && db.get(n.seite)), open = ui.rel === r.id;
+      return `<div class="card wk-rel"><div class="wk-news-h"><b data-act="wRel" data-id="${r.id}">${esc(r.title)}</b><span class="meta num">${fmt(r.date)}</span></div>
+        <div class="wk-chips">${E.map(n => { const p = db.get(n.seite); return `<button class="chip-btn ${p.unread ? 'unread' : ''}" data-act="wOpen" data-id="${p.id}">${esc(p.title)}</button>`; }).join('')}</div>
+        ${r.fixes?.length ? (open ? `<h3 class="sub">fehlerbehebungen</h3><ul class="wk-fix">${r.fixes.map(x => `<li>${glossify(esc(x.t))}${x.seite && db.get(x.seite) ? ` <button class="linkish" data-act="wOpen" data-id="${x.seite}">→ ${esc(db.get(x.seite).title)}</button>` : ''}</li>`).join('')}</ul><button class="btn small" data-act="wRel" data-id="${r.id}">zuklappen</button>`
+          : `<button class="btn small" data-act="wRel" data-id="${r.id}">${r.fixes.length} fehlerbehebungen</button>`) : ''}</div>`; }).join('') || '<p class="muted">noch keine releases.</p>'}</div>
+    <div><h2 class="sec">sonst neu</h2>${others.map(n => { const p = db.get(n.seite); return `<button class="wk-item ${p.unread ? 'unread' : ''}" data-act="wOpen" data-id="${p.id}"><b>${esc(p.title)}</b><span class="meta">${fmt(n.date)} · ${esc(typOf(p))}</span></button>`; }).join('') || '<p class="muted">—</p>'}</div></div>`;
+}
+function ficheView(p) {
   if (ui.edit === p.id) return `<form class="card" data-form="wSaveSeite" data-id="${p.id}"><div class="fgrid">
       <label>titel<input type="text" name="title" value="${esc(p.title)}" required></label><label>bereich<input type="text" name="domain" list="wDoms" value="${esc(p.domain)}"></label>
-      <label>status<select name="status"><option value="">—</option>${STATUS.map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>
-      <textarea name="body" rows="14" style="width:100%;margin-top:10px" placeholder="text, links, listen (- punkt), formeln zwischen \`\`\` … \`\`\`">${esc(p.body)}</textarea>
+      <label>status<select name="status">${STATUS.map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      <label>art<select name="typ">${Object.keys(TYPES).map(t => `<option ${typOf(p) === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <label style="display:block;margin-top:10px">links <small class="muted">(eine pro zeile : titel | url, oder nur url)</small><textarea name="links" rows="3" style="width:100%">${esc((p.links || []).map(l => `${l.t} | ${l.url}`).join('\n'))}</textarea></label>
+      <label style="display:block;margin-top:10px">meine notiz<textarea name="body" rows="8" style="width:100%" placeholder="eigene erklärung, wo es im emm ist, bei welchem event getestet … (- liste, \`\`\` formel \`\`\`)">${esc(p.body)}</textarea></label>
       <div class="dlg-actions"><button type="button" class="btn" data-act="wDel" data-id="${p.id}">löschen</button><button type="button" class="btn" data-act="wEditX">abbrechen</button><button class="btn primary">speichern</button></div></form>`;
-  return `<article class="card wk-page"><p><button class="btn small" data-act="wBack">← alle seiten</button></p>
+  const E = entriesOf(p.id);
+  return `<article class="card wk-page"><p><button class="btn small" data-act="wBack">← zurück</button></p>
     <h2 class="sec" style="margin-top:0">${esc(p.title)} <small>${chip(p.domain, p.status)} <button class="btn small" data-act="wEdit" data-id="${p.id}">bearbeiten</button></small></h2>
-    ${p.body ? `<div class="wk-body">${rich(p.body)}</div>${trBox('p-' + p.id, p.body)}` : '<p class="muted">noch kein text — « bearbeiten » für notizen, links, anleitungen.</p>'}
-    ${N.length ? `<h3 class="sub">verlauf</h3>${N.map(n => `<div class="wk-thread"><div class="meta">${fmt(n.date)} · ${esc(n.subject)} <button class="ico" data-act="wNewsDel" data-id="${n.id}" aria-label="löschen">×</button></div>${bubbles(n.msgs, n.id)}</div>`).join('')}` : ''}</article>`;
+    ${p.links?.length ? `<p class="wk-links">${p.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">📘 ${esc(l.t)}</a>`).join('')}</p>` : ''}
+    ${p.body ? `<div class="wk-note"><div class="meta">meine notiz</div>${rich(p.body)}</div>` : ''}
+    ${(() => { const X = releases().flatMap(r => (r.fixes || []).filter(x => x.seite === p.id).map(x => ({ r, t: x.t }))); return X.length ? `<h3 class="sub">fehlerbehebungen <small class="muted">${X.length}</small></h3><ul class="wk-fix">${X.map(x => `<li><b class="num">${fmt(x.r.date)}</b> ${glossify(esc(x.t))}</li>`).join('')}</ul>` : ''; })()}
+    <h3 class="sub">verlauf <small class="muted">${E.length}</small></h3>
+    ${E.map(n => { const r = relOf(n); return `<div class="wk-thread"><div class="meta"><b class="num">${fmt(n.date)}</b> · ${r ? `<button class="linkish" data-act="wGoRel" data-id="${r.id}">${esc(r.title)}</button>` : esc(n.subject || '')}${n.from ? ' · ' + esc(n.from) : ''} <button class="ico" data-act="wNewsDel" data-id="${n.id}" aria-label="löschen">×</button></div>${entryBody(n)}</div>`; }).join('') || '<p class="muted">noch nichts.</p>'}</article>`;
 }
-function seitenTab() {
-  const p = ui.open && db.get(ui.open); if (p) return seiteView(p);
-  const L = seiten().filter(s => !ui.dom || s.domain === ui.dom), doms = [...new Set(L.map(s => s.domain || 'intern'))].sort();
-  return `<form class="card add" data-form="wNewSeite"><div class="add-row"><input type="text" name="title" placeholder="neue seite : anleitung, thema, link-sammlung …" required><input type="text" name="domain" list="wDoms" placeholder="bereich" style="flex:0 1 160px"><button class="btn primary">+</button></div></form>
-    ${doms.map(d => `<h2 class="sec">${esc(d)} <small>${L.filter(s => (s.domain || 'intern') === d).length}</small></h2><div class="wk-list">${L.filter(s => (s.domain || 'intern') === d).map(s => `<button class="wk-item ${s.unread ? 'unread' : ''}" data-act="wOpen" data-id="${s.id}"><b>${esc(s.title)}</b>${s.status ? `<span class="chip st-${s.status}">${s.status}</span>` : ''}<span class="meta">${fmt(s.updated || todayIso())} · ${newsOf(s.id).length} news</span></button>`).join('')}</div>`).join('') || '<p class="muted">noch keine seiten.</p>'}`;
+function listTab(typ) {
+  const p = ui.open && db.get(ui.open); if (p) return ficheView(p);
+  const L = fiches().filter(s => typOf(s) === typ && (!ui.dom || s.domain === ui.dom)), doms = [...new Set(L.map(s => s.domain || 'intern'))].sort((a, b) => DOMAINS.indexOf(a) - DOMAINS.indexOf(b));
+  return `<form class="card add" data-form="wNewSeite" data-typ="${typ}"><div class="add-row"><input type="text" name="title" placeholder="${typ === 'tipp' ? 'neuer tipp' : typ === 'intern' ? 'neue info' : 'neue fiche : funktion, anleitung …'}" required><input type="text" name="domain" list="wDoms" placeholder="bereich" style="flex:0 1 160px"><button class="btn primary">+</button></div></form>
+    ${doms.map(d => `<h2 class="sec">${esc(d)} <small>${L.filter(s => (s.domain || 'intern') === d).length}</small></h2><div class="wk-list">${L.filter(s => (s.domain || 'intern') === d).map(s => `<button class="wk-item ${s.unread ? 'unread' : ''}" data-act="wOpen" data-id="${s.id}"><b>${esc(s.title)}</b>${s.status ? `<span class="chip st-${s.status}">${s.status}</span>` : ''}<span class="meta">${fmt(s.updated || todayIso())} · ${entriesOf(s.id).length}</span></button>`).join('')}</div>`).join('') || '<p class="muted">noch nichts.</p>'}`;
 }
 function glossarTab() {
   const e = ui.edit && db.get(ui.edit)?.term !== undefined ? db.get(ui.edit) : null, G = gloss().filter(g => !ui.dom || g.domain === ui.dom);
@@ -121,16 +226,18 @@ function glossarTab() {
       <label>wo (rr14 benutzerfelder, emm …)<input type="text" name="wo" value="${esc(e?.wo)}"></label><label>so sagen wir<input type="text" name="hinweis" value="${esc(e?.hinweis)}" placeholder="« wettbewerb », nicht « kategorie »"></label>
       <label>bereich<input type="text" name="domain" list="wDoms" value="${esc(e?.domain)}"></label></div>
       <div class="dlg-actions">${e ? '<button type="button" class="btn" data-act="wEditX">abbrechen</button>' : ''}<button class="btn primary">${e ? 'speichern' : 'hinzufügen'}</button></div></form>
-    <p class="muted" style="font-size:.85rem">jeder begriff wird in news und seiten automatisch unterstrichen — maus darüber = erklärung.</p>
+    <p class="muted" style="font-size:.85rem">jeder begriff wird überall automatisch unterstrichen — maus darüber = erklärung.</p>
     ${G.map(g => `<div class="task wk-gl" style="--gc:#7E9FD6"><span class="ttl"><b>${esc(g.term)}</b>${g.domain ? ` <span class="chip">${esc(g.domain)}</span>` : ''}<br><span>${g.fr ? esc(g.fr) : '<i class="muted">à compléter</i>'}</span>${g.wo || g.hinweis ? `<br><span class="meta">${esc([g.wo, g.hinweis].filter(Boolean).join(' · '))}</span>` : ''}</span>
       <button class="ico" data-act="wGlEdit" data-id="${g.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="wGlDel" data-id="${g.id}" aria-label="löschen">×</button></div>`).join('')}`;
 }
 function searchResults(q) {
-  const n = q.toLowerCase(), hit = t => String(t || '').toLowerCase().includes(n), out = [];
-  seiten().forEach(p => (hit(p.title) || hit(p.body)) && out.push(`<button class="wk-item" data-act="wOpen" data-id="${p.id}"><b>${esc(p.title)}</b><span class="meta">seite · ${esc(p.domain || '')}</span></button>`));
-  db.all('wnews').forEach(x => x.msgs.some(m => hit(m.text)) && db.get(x.seite) && out.push(`<button class="wk-item" data-act="wOpen" data-id="${x.seite}"><b>${esc(db.get(x.seite).title)}</b><span class="meta">news ${fmt(x.date)}</span></button>`));
-  gloss().forEach(g => (hit(g.term) || hit(g.fr)) && out.push(`<div class="wk-item"><b>${esc(g.term)}</b><span class="meta">glossar · ${esc(g.fr || '')}</span></div>`));
-  db.all('meeting').forEach(m => (hit(m.protokoll) || (m.notizen || []).some(x => hit(x.t))) && out.push(`<button class="wk-item" data-act="wMeeting" data-id="${m.id}"><b>ssm-meeting ${fmt(m.date)}</b><span class="meta">meeting</span></button>`));
+  const n = norm(q), hit = t => norm(t).includes(n), out = [], seen = new Set();
+  const add = (id, html) => { if (!seen.has(id)) { seen.add(id); out.push(html); } };
+  fiches().forEach(p => (hit(p.title) || hit(p.body)) && add(p.id, `<button class="wk-item" data-act="wOpen" data-id="${p.id}"><b>${esc(p.title)}</b><span class="meta">${esc(typOf(p))} · ${esc(p.domain || '')}</span></button>`));
+  db.all('wnews').forEach(x => db.get(x.seite) && (hit(x.text) || (x.msgs || []).some(m => hit(m.text))) && add(x.seite, `<button class="wk-item" data-act="wOpen" data-id="${x.seite}"><b>${esc(db.get(x.seite).title)}</b><span class="meta">${fmt(x.date)}</span></button>`));
+  releases().forEach(r => (r.fixes || []).filter(f => hit(f.t)).forEach((f, i) => add(r.id + i, `<button class="wk-item" data-act="wGoRel" data-id="${r.id}"><b>${esc(f.t.slice(0, 110))}</b><span class="meta">fehlerbehebung · ${fmt(r.date)}</span></button>`)));
+  gloss().forEach(g => (hit(g.term) || hit(g.fr)) && add(g.id, `<div class="wk-item"><b>${esc(g.term)}</b><span class="meta">glossar · ${esc(g.fr || '')}</span></div>`));
+  db.all('meeting').forEach(m => (hit(m.protokoll) || (m.notizen || []).some(x => hit(x.t))) && add(m.id, `<button class="wk-item" data-act="wMeeting" data-id="${m.id}"><b>ssm-meeting ${fmt(m.date)}</b><span class="meta">meeting</span></button>`));
   return `<h2 class="sec">suche « ${esc(q)} » <small>${out.length}</small></h2><div class="wk-list">${out.join('') || '<p class="muted">nichts gefunden</p>'}</div>`;
 }
 
@@ -145,29 +252,35 @@ function seed() {
 
 function render() {
   seed();
-  const TABS = [['news', 'news'], ['seiten', 'seiten'], ['glossar', 'glossar'], ['meetings', 'ssm-meetings']];
-  const doms = [...new Set([...DOMAINS, ...seiten().map(p => p.domain).filter(Boolean), ...gloss().map(g => g.domain).filter(Boolean)])];
-  return `<h1 class="title">wiki</h1><p class="subtitle">${seiten().length} seiten · ${db.all('wnews').length} news · ${gloss().length} begriffe</p>
+  if (!['neu', 'funktion', 'tipp', 'intern', 'glossar', 'meetings'].includes(ui.tab)) ui.tab = 'neu';
+  const TABS = [['neu', 'was ist neu'], ['funktion', 'funktionen'], ['tipp', 'tipps'], ['intern', 'intern'], ['glossar', 'glossar'], ['meetings', 'ssm-meetings']];
+  const doms = [...new Set([...DOMAINS, ...fiches().map(p => p.domain).filter(Boolean), ...gloss().map(g => g.domain).filter(Boolean)])];
+  const unread = t => fiches().filter(p => p.unread && typOf(p) === t).length;
+  const showDom = ['funktion', 'tipp', 'intern', 'glossar'].includes(ui.tab) && !ui.q && !ui.open;
+  return `<h1 class="title">wiki</h1><p class="subtitle">${fiches().filter(p => typOf(p) === 'funktion').length} funktionen · ${releases().length} releases · ${gloss().length} begriffe</p>
     <div class="toolbar"><input type="search" data-input="wSearch" value="${esc(ui.q)}" placeholder="alles durchsuchen …" aria-label="suchen" style="flex:1"></div>
-    <div class="filters">${TABS.map(([k, l]) => `<button class="${ui.tab === k && !ui.q ? 'on' : ''}" data-act="wTab" data-v="${k}">${l}</button>`).join('')}</div>
-    ${ui.tab !== 'meetings' && !ui.q ? `<div class="filters"><button class="${!ui.dom ? 'on' : ''}" data-act="wDom" data-v="">alle bereiche</button>${doms.map(d => `<button class="${ui.dom === d ? 'on' : ''}" data-act="wDom" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div>` : ''}
+    <div class="filters">${TABS.map(([k, l]) => `<button class="${ui.tab === k && !ui.q ? 'on' : ''}" data-act="wTab" data-v="${k}">${l}${TYPES[k] && unread(k) ? ` <b class="dot-n">${unread(k)}</b>` : ''}</button>`).join('')}</div>
+    ${showDom ? `<div class="filters"><button class="${!ui.dom ? 'on' : ''}" data-act="wDom" data-v="">alle bereiche</button>${doms.filter(d => (ui.tab === 'glossar' ? gloss() : fiches().filter(p => typOf(p) === ui.tab)).some(x => x.domain === d)).map(d => `<button class="${ui.dom === d ? 'on' : ''}" data-act="wDom" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div>` : ''}
     <datalist id="wDoms">${doms.map(d => `<option value="${esc(d)}">`).join('')}</datalist>
-    ${ui.q.length > 1 ? searchResults(ui.q) : ui.tab === 'news' ? newsTab() : ui.tab === 'seiten' ? seitenTab() : ui.tab === 'glossar' ? glossarTab() : `<div class="wk-meet">${ssm.render()}</div>`}`;
+    ${ui.q.length > 1 ? searchResults(ui.q) : ui.tab === 'neu' ? (ui.open && db.get(ui.open) ? ficheView(db.get(ui.open)) : neuTab()) : TYPES[ui.tab] ? listTab(ui.tab) : ui.tab === 'glossar' ? glossarTab() : `<div class="wk-meet">${ssm.render()}</div>`}`;
 }
 
 const go = (tab, ctx) => { ui.tab = tab; local.set('wikiTab', tab); ctx.render(); };
+const parseLinks = t => t.split('\n').map(s => s.trim()).filter(Boolean).map(s => { const m = s.match(/^(.*?)\s*\|\s*(https?:\/\/\S+)$/); return m ? { t: m[1] || linkTitle(m[2]), url: m[2] } : /^https?:/.test(s) ? { t: linkTitle(s), url: s } : null; }).filter(Boolean);
 export default {
   render,
   actions: {
     ...ssm.actions,
-    wTab(el, ctx) { ui.q = ''; ui.open = null; ui.edit = null; go(el.dataset.v, ctx); },
+    wTab(el, ctx) { ui.q = ''; ui.open = null; ui.edit = null; ui.dom = ''; go(el.dataset.v, ctx); },
     wDom(el, ctx) { ui.dom = el.dataset.v; ctx.render(); },
-    wOpen(el, ctx) { const p = db.get(el.dataset.id); if (p?.unread) db.put('wseite', { ...p, unread: false }); ui.open = el.dataset.id; ui.q = ''; ui.edit = null; go('seiten', ctx); window.scrollTo(0, 0); },
+    wOpen(el, ctx) { const p = db.get(el.dataset.id); if (!p) return; if (p.unread) db.put('wseite', { ...p, unread: false }); ui.open = p.id; ui.edit = null; if (ui.q) { ui.q = ''; } ctx.render(); window.scrollTo(0, 0); },
     wBack(el, ctx) { ui.open = null; ctx.render(); },
+    wRel(el, ctx) { ui.rel = ui.rel === el.dataset.id ? null : el.dataset.id; ctx.render(); },
+    wGoRel(el, ctx) { ui.q = ''; ui.open = null; ui.rel = el.dataset.id; go('neu', ctx); },
     wEdit(el, ctx) { ui.edit = el.dataset.id; ctx.render(); },
     wEditX(el, ctx) { ui.edit = null; ctx.render(); },
-    wDel(el, ctx) { if (!confirm('seite und ihre news löschen ?')) return; newsOf(el.dataset.id).forEach(n => db.del(n.id)); db.del(el.dataset.id); ui.open = null; ui.edit = null; ctx.render(); },
-    wNewsDel(el, ctx) { if (confirm('diese news löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
+    wDel(el, ctx) { if (!confirm('fiche und ihren verlauf löschen ?')) return; entriesOf(el.dataset.id).forEach(n => db.del(n.id)); db.del(el.dataset.id); ui.open = null; ui.edit = null; ctx.render(); },
+    wNewsDel(el, ctx) { if (confirm('diesen eintrag löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
     wDraftX(el, ctx) { ui.draft = null; ctx.render(); },
     wGlEdit(el, ctx) { ui.edit = el.dataset.id; ctx.render(); window.scrollTo(0, 0); },
     wGlDel(el, ctx) { if (confirm('begriff löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
@@ -184,24 +297,19 @@ export default {
   },
   forms: {
     ...ssm.forms,
-    wPaste(f, ctx) {
-      const raw = f.raw.value.trim(); if (!raw) return;
-      const r = parseMail(raw), all = r.msgs.map(m => m.text).join('\n');
-      ui.draft = { ...r, domain: guessDomain(r.subject + ' ' + all), status: guessStatus(all), match: findSeite(r.subject)?.id || null }; ctx.render();
-    },
-    wSaveNews(f, ctx) {
-      const d = ui.draft; if (!d) return; const last = d.msgs[d.msgs.length - 1]?.date || todayIso();
-      let id = f.seite.value;
-      if (id === 'neu') id = db.put('wseite', { title: d.subject, domain: f.domain.value.trim().toLowerCase() || 'intern', status: f.status.value, body: '', updated: last, unread: true });
-      else { const p = db.get(id); db.put('wseite', { ...p, status: f.status.value || p.status, domain: f.domain.value.trim().toLowerCase() || p.domain, updated: last > (p.updated || '') ? last : p.updated, unread: true }); }
-      db.put('wnews', { seite: id, date: last, subject: d.subject, msgs: d.msgs, created: new Date().toISOString() });
-      ui.draft = null; toast('gespeichert'); ctx.render();
-    },
-    wNewSeite(f, ctx) { const id = db.put('wseite', { title: f.title.value.trim(), domain: f.domain.value.trim().toLowerCase() || 'intern', status: '', body: '', updated: todayIso() }); ui.open = id; ui.edit = id; ctx.render(); },
-    wSaveSeite(f, ctx) { const p = db.get(f.dataset.id); db.put('wseite', { ...p, title: f.title.value.trim(), domain: f.domain.value.trim().toLowerCase() || 'intern', status: f.status.value, body: f.body.value, updated: todayIso() }); ui.edit = null; ctx.render(); },
+    wPaste(f, ctx) { const raw = f.raw.value.trim(); if (!raw) return; ui.draft = makeDraft(raw); ctx.render(); },
+    wSaveDraft(f, ctx) { const n = saveDraft(f); ui.draft = null; toast(`${n} fiche(s) aktualisiert`); ctx.render(); },
+    wNewSeite(f, ctx) { const id = db.put('wseite', { title: f.title.value.trim(), domain: f.domain.value.trim().toLowerCase() || 'intern', status: f.dataset.typ === 'funktion' ? 'neu' : 'info', typ: f.dataset.typ, body: '', links: [], updated: todayIso() }); ui.open = id; ui.edit = id; ctx.render(); },
+    wSaveSeite(f, ctx) { const p = db.get(f.dataset.id); db.put('wseite', { ...p, title: f.title.value.trim(), domain: f.domain.value.trim().toLowerCase() || 'intern', status: f.status.value, typ: f.typ.value, links: parseLinks(f.links.value), body: f.body.value }); ui.edit = null; ctx.render(); },
     wGloss(f, ctx) {
       const v = { term: f.term.value.trim().toLowerCase(), fr: f.fr.value.trim(), wo: f.wo.value.trim(), hinweis: f.hinweis.value.trim(), domain: f.domain.value.trim().toLowerCase() };
       const old = ui.edit && db.get(ui.edit); db.put('wglossar', old?.term !== undefined ? { ...old, ...v } : v); ui.edit = null; ctx.render();
+    },
+  },
+  files: {
+    async wImport(file, ctx) {
+      try { const c = importWiki(JSON.parse(await file.text())); toast(`importiert : ${c.f} fiches · ${c.r} releases · ${c.e} einträge`, 5000); ctx.render(); }
+      catch (e) { toast('datei nicht erkannt (wiki-import.json erwartet)'); }
     },
   },
   inputs: { ...(ssm.inputs || {}), wSearch(el, ctx) { ui.q = el.value; ctx.render(); const s = document.querySelector('[data-input=wSearch]'); s?.focus(); s?.setSelectionRange(s.value.length, s.value.length); } },

@@ -557,6 +557,18 @@ input.plain { border: 1px solid transparent; background: transparent; width: 100
 .wk-thread { border-top: 1px solid var(--ligne-douce); padding-top: 8px; margin-top: 10px; }
 abbr.gl { text-decoration: underline dotted var(--acc); text-underline-offset: 3px; cursor: help; }
 .chip.st-umgesetzt { background: #E3F3E8; } .chip.st-umsetzung { background: #FDF1DC; } .chip.st-neu { background: #FCE4EC; }
+.chip.st-einsetzbar { background: #E3F3E8; } .chip.st-workaround { background: #FDF1DC; } .chip.st-geplant { background: #E6EEFA; } .chip.st-info { background: var(--ligne-douce); }
+.wk-cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 0 24px; align-items: start; } @media (max-width: 800px) { .wk-cols { grid-template-columns: 1fr; } }
+.wk-rel { margin-bottom: 12px; } .wk-rel .wk-news-h b { font-size: 1.05rem; }
+.wk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip-btn { font: inherit; font-size: .85rem; background: var(--acc-pale); color: var(--encre); border: 1px solid transparent; border-radius: 99px; padding: 3px 11px; cursor: pointer; text-align: left; }
+.chip-btn:hover { border-color: var(--acc); } .chip-btn.unread { border-color: var(--acc); font-weight: 600; }
+.wk-fix { margin: 4px 0 8px 18px; padding: 0; font-size: .9rem; } .wk-fix li { margin: 4px 0; }
+.linkish { font: inherit; font-size: .85em; background: none; border: 0; color: var(--acc-fonce, var(--acc)); cursor: pointer; padding: 0; text-decoration: underline; }
+.wk-links { display: flex; flex-wrap: wrap; gap: 8px; } .wk-links a { font-size: .88rem; background: var(--fond); border: 1px solid var(--ligne); border-radius: 10px; padding: 4px 10px; text-decoration: none; color: inherit; }
+.wk-note { background: var(--acc-pale); border-radius: 12px; padding: 8px 14px; margin: 10px 0; }
+.wk-ditem { border-top: 1px solid var(--ligne-douce); padding: 10px 0; } .wk-ditem .chk { font-size: .85rem; }
+.dot-n { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 99px; background: var(--acc); color: var(--surface); font-size: .72rem; line-height: 18px; text-align: center; }
 .wk-meet .title { font-size: 1.4rem; }
 
 /* ---------- mode sombre (html[data-theme=dark], réglé par appareil dans ⚙) ---------- */
@@ -574,7 +586,7 @@ html[data-theme=dark] #bgLayer .waves { opacity: .3; }
 html[data-theme=dark] .wk-code pre { background: #141218; }
 html[data-theme=dark] img { opacity: .92; }
 html[data-theme=dark] .chip { color: var(--encre); }
-html[data-theme=dark] .chip.st-umgesetzt { background: #1F3327; } html[data-theme=dark] .chip.st-umsetzung { background: #3A3220; } html[data-theme=dark] .chip.st-neu, html[data-theme=dark] .chip.regalo { background: #4E2E3E; }
+html[data-theme=dark] .chip.st-einsetzbar { background: #1F3327; } html[data-theme=dark] .chip.st-workaround { background: #3A3220; } html[data-theme=dark] .chip.st-geplant { background: #26304A; } html[data-theme=dark] .chip.st-umgesetzt { background: #1F3327; } html[data-theme=dark] .chip.st-umsetzung { background: #3A3220; } html[data-theme=dark] .chip.st-neu, html[data-theme=dark] .chip.regalo { background: #4E2E3E; }
 html[data-theme=dark] .zk-block { color: var(--encre); }
 html[data-theme=dark] h1.title { color: var(--acc-fonce); }
 html[data-theme=dark] .warn { color: #F0A0A6; }

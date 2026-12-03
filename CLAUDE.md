@@ -11,7 +11,7 @@
 
 ## design
 - logo : phare (tour encre `#4A4E69`, bande rose, lampe crème) avec 3 rayons aux couleurs des espaces — `icons/logo.svg`, icônes png 180/192/512 générées depuis.
-- fond (`#bgLayer`) : fines lignes ondulées style « line wave » (`icons/waves.svg`, généré, utilisé en masque css → couleur de l'espace, opacité .55) ; ou photo par espace (objet unique `bg` { work|acad|perso: { img (jpeg 1600 px dataurl), veil leicht|mittel|stark } }, ⚙ « fond »), voile couleur du fond par-dessus.
+- fond (`#bgLayer`) : fines lignes ondulées style « line wave » (`icons/waves.svg`, généré, utilisé en masque css → couleur de l'espace, opacité .55) ; ou photo par espace (objet unique `bg` { work|acad|perso: { img (jpeg 1280 px dataurl, qualité .7 ; heic refusé avec message), veil leicht|mittel|stark } }, ⚙ « fond »), voile couleur du fond par-dessus.
 - mode sombre : `html[data-theme=dark]` (variables redéfinies en fin de style.css) ; réglage par appareil dans ⚙ « apparence » auto|hell|dunkel (`local theme`, `applyTheme` dans util.js). ne pas écrire de `#fff` en dur : utiliser `var(--surface)`.
 - **tout en minuscules** (css `text-transform: lowercase`) ; jamais de majuscule seulement sur la première lettre.
 - police serif (charter / georgia), pastel, sobre, **pas de dégradés**, cartes arrondies, ombres légères.
@@ -50,13 +50,12 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/pages/protokolle.js` : kind `protokoll` { source eigen|kollege, event?, name, date, ssm, raceNr, tech, tags[], champs event-protokoll (+ `<champ>R` note), config, naechstes, text (pdf) }. import pdf « Event-Protokoll » des collègues (texte intégral + en-tête + tags auto). recherche plein texte + tags. l'onglet protokoll de durchführung écrit le même objet.
 - `js/pages/prios.js` : kind `prio` { title, kind prio|release, status neu|umsetzung|umgesetzt|info, soft[], items[], updates:[{date, text}], updated, unread }. coller un mail → statut et logiciels devinés ; thème trouvé automatiquement (`findTopic` : mots du titre en commun, aw/re ignorés), avec bouton « doch als neues thema » ; choix manuel possible. pas de champ responsable (toujours thomas).
 
-## wiki (remplace « prios & updates » ; contient ssm-meetings)
-- `js/pages/wiki.js` : « mon confluence à moi ». onglets news · seiten · glossar · ssm-meetings (= `ssm.js` rendu dedans, ses actions/forms réutilisés) + recherche globale (seiten, news, glossar, protokolle des meetings) + filtre par bereich (onreg, rr14, emm, marketplace, printcenter, odoo, racemap, rapidmail, rankinghub, intern + libres).
-- news : coller un mail → `parseMail` (coupe aux en-têtes von/gesendet/betreff, enlève salutations, signatures, listes de destinataires ; expéditeur du 1er message = nom sous la formule de fin) → aperçu en bulles, thème deviné (`findSeite`, mots du sujet), bereich et status devinés → enregistré. kinds `wseite` { title, domain, status, body, updated, unread } et `wnews` { seite, date, subject, msgs:[{date, from, text}] }.
-- seiten : texte libre avec liens cliquables, listes « - », blocs ``` à copier ; l'historique des news du thème en dessous.
-- glossar : kind `wglossar` { term, fr, wo, hinweis, domain } ; chaque terme est souligné partout (`glossify`, info-bulle). départ : brutto/netto zeit, custom attribute, noc, startsafe, rms.
-- traduction à la demande : api `Translator` de chrome/edge si dispo (gratuit, local), sinon ouvre deepl.
-- les anciennes `prio` ne sont plus affichées (2 seulement, kira d'accord).
+## wiki (catalogue de fonctions ; contient ssm-meetings)
+- `js/pages/wiki.js` : onglets was ist neu · funktionen · tipps · intern · glossar · ssm-meetings (= `ssm.js` rendu dedans) + recherche globale (fiches, verlauf, fehlerbehebungen, glossar, meetings) + filtre par bereich (onreg, emm, gruppen, startplatzbörse, zahlung, benachrichtigungen, myds, website, rr14, racemap, rapidmail, rankinghub, printcenter, odoo, intern + libres).
+- kinds : `wseite` = fiche { title, domain, status neu|einsetzbar|workaround|geplant|info, typ funktion|tipp|intern, links:[{t,url}], body (notiz de kira), updated, unread } ; `wnews` = entrée du verlauf { seite, date, subject (source), release?, from?, text | msgs (anciens mails) } ; `wrelease` { date, title, fixes:[{t, seite?}] }.
+- coller un mail : release notes (texte d'outlook) → `splitRelease` découpe par bereich (lignes « EMM », « Online-Anmeldung », « Startplatzbörse »… ) puis par titre (ligne courte, majuscule, après une phrase finie, suivie d'un paragraphe) ; « Fehlerbehebungen & Diverses » = une correction par ligne. aperçu : pour chaque fonction titre / bereich / « wohin » (nouvelle fiche ou fiche existante devinée par `findSeite`). autre mail → une fiche (titre = sujet sans « doku », liens confluence repris, statut et type devinés).
+- import `wiki-import.json` (bouton dans « was ist neu », préparé par claude depuis le dossier outlook « infos softwares », 09–11|2026 : 39 fiches, 5 releases, 52 entrées) : sans doublons (titres), **jamais dans le dépôt**. résumés en allemand d'origine, bouton « auf französisch » (api `Translator` de chrome/edge, sinon deepl).
+- glossar : kind `wglossar` { term, fr, wo, hinweis, domain } ; souligné partout (`glossify`).
 
 ## ssm-meetings (phase 3c)
 - kira n'anime pas les meetings et tout ne la concerne pas : la page sert à préparer ses points, noter ce qui la concerne, retrouver. participants : ssm, marketing, technik, event office, printcenter, it.
