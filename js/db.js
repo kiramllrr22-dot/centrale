@@ -34,7 +34,7 @@ export function del(id) {
   cache.items[id].deleted = true; queue(id);
 }
 // objets uniques (réglages, timer) : id fixe par type
-const SINGLE = { settings: '00000000-0000-4000-8000-000000000001', timer: '00000000-0000-4000-8000-000000000002', vorlage: '00000000-0000-4000-8000-000000000003', dfvorlage: '00000000-0000-4000-8000-000000000004', timeline: '00000000-0000-4000-8000-000000000005' };
+const SINGLE = { settings: '00000000-0000-4000-8000-000000000001', timer: '00000000-0000-4000-8000-000000000002', vorlage: '00000000-0000-4000-8000-000000000003', dfvorlage: '00000000-0000-4000-8000-000000000004', timeline: '00000000-0000-4000-8000-000000000005', bg: '00000000-0000-4000-8000-000000000006' };
 export const single = (kind, def = {}) => ({ ...def, ...(get(SINGLE[kind]) || {}), id: SINGLE[kind] });
 export const putSingle = (kind, obj) => put(kind, { ...obj, id: SINGLE[kind] });
 

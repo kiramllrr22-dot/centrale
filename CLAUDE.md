@@ -11,6 +11,7 @@
 
 ## design
 - logo : phare (tour encre `#4A4E69`, bande rose, lampe crème) avec 3 rayons aux couleurs des espaces — `icons/logo.svg`, icônes png 180/192/512 générées depuis.
+- fond (`#bgLayer`) : fines lignes ondulées style « line wave » (`icons/waves.svg`, généré, utilisé en masque css → couleur de l'espace, opacité .55) ; ou photo par espace (objet unique `bg` { work|acad|perso: { img (jpeg 1600 px dataurl), veil leicht|mittel|stark } }, ⚙ « fond »), voile couleur du fond par-dessus.
 - **tout en minuscules** (css `text-transform: lowercase`) ; jamais de majuscule seulement sur la première lettre.
 - police serif (charter / georgia), pastel, sobre, **pas de dégradés**, cartes arrondies, ombres légères.
 - une couleur par espace : workspace bleu pervenche `#7E9FD6`, académique violet `#9A86C9`, personal rose `#D98DAE`. une couleur par event.
@@ -121,7 +122,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - `js/db.js` : copie locale + synchro (table `items` : id uuid, user_id, kind, data jsonb, deleted, updated_at ; rls « seulement moi »). `all(kind)`, `get`, `put`, `del`, `single/putSingle` (settings, timer)
 - `js/model.js` : règles (tâches récurrentes, projet odoo d'une entrée, timer, heures de la semaine)
 - `js/util.js`, `js/widgets.js` (plante, camembert, anneau, calendrier)
-- `js/pages/*.js` : chaque page exporte `{ render, actions, forms, changes, inputs, files, edits }` ; les éléments html portent `data-act`, `data-form`, `data-input`, `data-change`
+- `js/pages/*.js` : chaque page exporte `{ render, actions, forms, changes, inputs, files, edits }` ; les éléments html portent `data-act`, `data-form`, `data-input`, `data-change` (fichier → `files[nom](file, ctx, files, input)` ; autre → `changes[nom](el, ctx)`)
 - `js/lib/xlsx.mjs` : sheetjs 0.18.5 en local (lecture des exports odoo, fichiers de kira seulement)
 ### types de données (kind)
 - `event` { name, ort, date, dateEnd?, rolle, color, odoo, ms:[{label,date}], notes } — einsätze sur plusieurs jours : un `einsatz` par jour (formulaire von/bis, « + einsatz » depuis un event multi-jours).

@@ -61,7 +61,7 @@ function renderTop() {
   if (hidden(nav.space)) nav.space = 'work';
   if (nav.page[nav.space] !== 'reglages' && !SPACES[nav.space].pages.some(p => p[0] === nav.page[nav.space])) nav.page[nav.space] = SPACES[nav.space].pages[0][0];
   const sp = nav.space, settingsOpen = nav.page[sp] === 'reglages';
-  document.body.dataset.space = sp;
+  document.body.dataset.space = sp; applyBg(sp);
   document.documentElement.lang = settingsOpen ? 'fr' : SPACES[sp].lang;
   const dateLang = { de: 'de-CH', fr: 'fr-CH', es: 'es-VE' }[SPACES[sp].lang];
   $('#today').textContent = new Date().toLocaleDateString(dateLang, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -132,7 +132,8 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.change && t.files?.[0]) { const fs = [...t.files]; current()?.files?.[t.dataset.change]?.(fs[0], ctx, fs); t.value = ''; return; }
+  if (t.dataset.change && t.files?.[0]) { const fs = [...t.files]; current()?.files?.[t.dataset.change]?.(fs[0], ctx, fs, t); t.value = ''; return; }
+  if (t.dataset.change && current()?.changes?.[t.dataset.change]) return current().changes[t.dataset.change](t, ctx);
   const f = t.closest('[data-form]');
   if (f && current()?.changes?.[f.dataset.form]) current().changes[f.dataset.form](f, ctx);
 });
@@ -156,6 +157,15 @@ function openFocus() {
     ctx.go(keep);
   };
   dlg.showModal();
+}
+
+/* ---------- fond : lignes ondulées (couleur de l'espace) ou photo de kira (objet unique `bg`) ---------- */
+function applyBg(sp) {
+  const b = db.single('bg')?.[sp], ph = $('#bgLayer .photo');
+  if (!ph) return;
+  ph.style.backgroundImage = b?.img ? `url(${b.img})` : '';
+  document.body.dataset.bg = b?.img ? 'photo' : 'waves';
+  document.body.dataset.veil = b?.veil || 'mittel';
 }
 
 /* ---------- bloc-notes par espace (kind `notiz` { space, text, copied }) ---------- */

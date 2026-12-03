@@ -511,3 +511,15 @@ tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-
 .szr-day { text-align: center; line-height: 1; } .szr-day b { display: block; font-size: 1.6rem; color: var(--c); } .szr-day span { font-size: .78rem; color: var(--gris); }
 .szr-name { font-size: 1.05rem; font-weight: 600; }
 .szr-ms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .szr-ms span { font-size: .75rem; padding: 2px 8px; border-radius: 99px; background: #fff; color: var(--gris); border: 1px solid var(--ligne); } .szr-ms span.done { text-decoration: line-through; opacity: .6; }
+/* fond */
+#bgLayer { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#bgLayer i { position: absolute; inset: 0; }
+#bgLayer .waves { background: var(--acc); opacity: .55; -webkit-mask: url(../icons/waves.svg) center / cover no-repeat; mask: url(../icons/waves.svg) center / cover no-repeat; }
+#bgLayer .photo { background: center / cover no-repeat; display: none; }
+body[data-bg=photo] #bgLayer .waves { display: none; }
+body[data-bg=photo] #bgLayer .photo { display: block; }
+body[data-bg=photo] #bgLayer::after { content: ''; position: absolute; inset: 0; background: var(--fond); opacity: .55; }
+body[data-bg=photo][data-veil=leicht] #bgLayer::after { opacity: .35; }
+body[data-bg=photo][data-veil=stark] #bgLayer::after { opacity: .78; }
+#app, #login { position: relative; z-index: 1; }
+@media print { #bgLayer { display: none; } }
