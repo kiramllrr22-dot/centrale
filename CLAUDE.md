@@ -54,7 +54,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - rythme : mardi ; avril–septembre chaque semaine, sinon tous les 15 jours à partir du dernier meeting (`nextMeeting`, aussi dans übersicht).
 
 ## saison · wochenbilanz
-- `js/pages/saison.js` : vue « liste » par défaut (mois par mois, toutes les dates courses + termine, « volle woche » signalée ; choix gardé `saisonView`), vue « zeitstrahl » = mes courses sur 12 mois (‹ › par 3 mois), jour de course + termine (■ stnr, ▲ onreg/anmeldung, ● autres), ligne « belastung » par semaine (course = 2, termin = 1) ; « volle wochen » = charge ≥ 4.
+- `js/pages/saison.js` : vue « liste » par défaut (mois par mois ; chaque course = carte `.szr` avec grand jour, couleur de l’event, ses termine en pastilles ; case « termine als eigene zeilen » (`saisonTermine`) pour les afficher en lignes ; « volle woche » signalée ; choix gardé `saisonView`), vue « zeitstrahl » = mes courses sur 12 mois (‹ › par 3 mois), jour de course + termine (■ stnr, ▲ onreg/anmeldung, ● autres), ligne « belastung » par semaine (course = 2, termin = 1) ; « volle wochen » = charge ≥ 4.
 - wochenbilanz dans übersicht (`bilanz()`) : ouverte d'office ven–dim, sinon bouton. heures vs objectif, entrées pas exportées / zu klassieren, tâches faites / en retard, points de meetings, semaine suivante (termine, courses, meeting, tâches).
 
 ## stnr-produktion (phase 3b)
