@@ -10,7 +10,7 @@ const evOf = t => M.evById(t.event) || M.eventForProject(t.project);
 const groupKey = t => evOf(t)?.id || (M.serieForProject(t.project) ? 's:' + M.serieForProject(t.project).id : null) || (t.project && t.project !== INTERN ? 'p:' + t.project : null);
 
 const FILTERS = [['alle', 'alle'], ['heute', 'heute'], ['woche', 'diese woche'], ['dringend', 'dringend'], ['ueberfaellig', 'überfällig'], ['someday', 'someday'], ['erledigt', 'erledigt']];
-const ui = { filter: 'alle', editing: null };
+const ui = { filter: 'alle', editing: null, full: null };
 
 export function taskRow(t) {
   const ev = evOf(t), done = M.isDone(t), due = M.dueOf(t), dt = !t.rec && t.due ? daysTo(t.due) : null;
@@ -22,8 +22,21 @@ export function taskRow(t) {
     <button class="check" data-act="checkTask" data-id="${t.id}" aria-label="erledigt"></button>
     <span class="nr num">${pad(t.nr || 0, 3)}</span>${title}
     <span class="meta">${esc(when)}</span>
+    <button class="ico" data-act="fullTask" data-id="${t.id}" title="bearbeiten (datum, projekt …)" aria-label="bearbeiten">✎</button>
     <button class="ico" data-act="playTask" data-id="${t.id}" title="timer starten" aria-label="timer starten">▶</button>
-    <button class="ico" data-act="delTask" data-id="${t.id}" title="löschen" aria-label="löschen">✕</button></div>`;
+    <button class="ico" data-act="delTask" data-id="${t.id}" title="löschen" aria-label="löschen">✕</button></div>${ui.full === t.id ? taskForm(t) : ''}`;
+}
+// formulaire complet d'une tâche existante (titre, projekt, date, prio, wiederholung, vor ort)
+function taskForm(t) {
+  return `<form class="task-edit" data-form="saveTask" data-id="${t.id}">
+    <input type="text" name="title" value="${esc(t.title)}" aria-label="titel" required>
+    <label class="proj-row"><span>projekt</span>${projectSelect('proj', t.project || (t.event ? '' : INTERN), t.event)}</label>
+    <div class="add-row">
+      <select name="prio" aria-label="priorität">${['normal', 'dringend'].map(p => `<option ${t.prio === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+      <select name="rec" aria-label="wiederholung"><option value="">einmalig</option>${['täglich', 'wöchentlich'].map(r => `<option ${t.rec === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      <input type="date" name="due" value="${esc(t.due || '')}" aria-label="fällig am">
+      <label class="chk"><input type="checkbox" name="vorOrt" ${t.vorOrt ? 'checked' : ''}> vor ort</label>
+      <button type="button" class="btn" data-act="fullTask" data-id="">abbrechen</button><button class="btn primary">speichern</button></div></form>`;
 }
 
 // tâches d'aujourd'hui : récurrentes, à faire (échues) et faites aujourd'hui
@@ -80,6 +93,7 @@ export default {
     dueQuick(el) { el.form.due.value = iso(addDays(today(), +el.dataset.n)); },
     checkTask(el, ctx) { M.toggleTask(db.get(el.dataset.id)); ctx.render(); },
     delTask(el, ctx) { if (confirm('aufgabe löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
+    fullTask(el, ctx) { ui.full = ui.full === el.dataset.id || !el.dataset.id ? null : el.dataset.id; ctx.render(); },
     editTask(el, ctx) { ui.editing = el.dataset.id; ctx.render(); const i = $(`[data-edit="${el.dataset.id}"]`); i?.focus(); i?.select(); },
     playTask(el, ctx) {
       const t = db.get(el.dataset.id), ev = evOf(t);
@@ -93,6 +107,11 @@ export default {
     printDay(el, ctx) { ui.filter = 'heute'; ctx.render(); setTimeout(() => window.print(), 50); },
   },
   forms: {
+    saveTask(form, ctx) {
+      const v = Object.fromEntries(new FormData(form)), t = db.get(form.dataset.id); if (!t || !v.title.trim()) return;
+      db.put('task', { ...t, title: v.title.trim(), ...readProject(v.proj), prio: v.prio, rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt });
+      ui.full = null; ctx.render();
+    },
     addTask(form, ctx) {
       const v = Object.fromEntries(new FormData(form));
       if (!v.title.trim()) return;

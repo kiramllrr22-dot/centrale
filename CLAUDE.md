@@ -54,7 +54,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - rythme : mardi ; avril–septembre chaque semaine, sinon tous les 15 jours à partir du dernier meeting (`nextMeeting`, aussi dans übersicht).
 
 ## saison · wochenbilanz
-- `js/pages/saison.js` : mes courses sur 12 mois (‹ › par 3 mois), jour de course + termine (■ stnr, ▲ onreg/anmeldung, ● autres), ligne « belastung » par semaine (course = 2, termin = 1) ; « volle wochen » = charge ≥ 4.
+- `js/pages/saison.js` : vue « liste » par défaut (mois par mois, toutes les dates courses + termine, « volle woche » signalée ; choix gardé `saisonView`), vue « zeitstrahl » = mes courses sur 12 mois (‹ › par 3 mois), jour de course + termine (■ stnr, ▲ onreg/anmeldung, ● autres), ligne « belastung » par semaine (course = 2, termin = 1) ; « volle wochen » = charge ≥ 4.
 - wochenbilanz dans übersicht (`bilanz()`) : ouverte d'office ven–dim, sinon bouton. heures vs objectif, entrées pas exportées / zu klassieren, tâches faites / en retard, points de meetings, semaine suivante (termine, courses, meeting, tâches).
 
 ## stnr-produktion (phase 3b)
@@ -63,7 +63,8 @@ une course est saisie une seule fois. tout s'y rattache :
 
 ## raccourcis · après-course
 - `?go=gasto|notiz|timer|aufgabe` (`shortcut()` dans app.js) + `shortcuts` du manifest (mac / windows). iphone : app « raccourcis » → « ouvrir l'url » vers `…/centrale/?go=gasto`.
-- après-course : `settings.nachRennen` [{offset, title}] (défaut `M.NACH_DEFAULT` : 1 ranglisten kontrollieren, 2 protokoll schreiben, 5 spesen einreichen, 10 abrechnung), éditable dans ⚙ ; `M.ensureAfterTasks()` (au rendu, max 1×/min) crée les tâches (`after: true`) pour mes courses à venir ou finies depuis < 14 j, sans doublon titre+event.
+- après-course : `settings.nachRennen` [{offset, title}] (défaut `M.NACH_DEFAULT` : 1 ranglisten kontrollieren, 2 protokoll schreiben, 5 spesen einreichen, 10 abrechnung), éditable dans ⚙ ; `M.ensureAfterTasks()` (au rendu, max 1×/min) crée les tâches (`after: true`) seulement pour mes courses des 30 prochains jours (ou finies depuis < 14 j), sans doublon titre+event ; les tâches auto ouvertes d'une course plus lointaine sont supprimées (elles reviennent un mois avant).
+- aufgaben : ✎ sur chaque tâche = formulaire complet (titre, projekt, date, prio, wiederholung, vor ort ; `saveTask`). übersicht réutilise toutes les actions de aufgaben (▶ timer, ✓, ✎).
 
 ## bloc-notes (tous les espaces)
 - bouton ✎ en haut : kind `notiz` { space, text, copied, created } ; entrée = ajouter ; « tout copier » (liste numérotée à coller à claude) marque les notes copiées ; « vider les notes copiées ».

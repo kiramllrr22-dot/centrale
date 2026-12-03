@@ -100,8 +100,12 @@ export function ueberSaldo(upto = iso(addDays(today(), -1))) {
 export const NACH_DEFAULT = [{ offset: 1, title: 'ranglisten kontrollieren' }, { offset: 2, title: 'protokoll schreiben' }, { offset: 5, title: 'spesen einreichen' }, { offset: 10, title: 'abrechnung' }];
 export function ensureAfterTasks() {
   const tpl = settings().nachRennen ?? NACH_DEFAULT; if (!tpl.length) return 0;
-  const lim = iso(addDays(today(), -14)), T = tasks(); let n = 0, nr = nextNr();
-  myEvents().filter(e => e.date && (e.dateEnd || e.date) >= lim).forEach(e => {
+  // seulement les courses des 30 prochains jours (ou finies depuis < 14 j) ; les tâches auto encore ouvertes
+  // d'une course plus lointaine sont retirées : elles reviendront toutes seules un mois avant.
+  const lim = iso(addDays(today(), -14)), horizon = iso(addDays(today(), 30)); let n = 0;
+  tasks().filter(t => t.after && !t.done && t.event).forEach(t => { const e = evById(t.event); if (!e || e.date > horizon) db.del(t.id); });
+  const T = tasks(); let nr = nextNr();
+  myEvents().filter(e => e.date && (e.dateEnd || e.date) >= lim && e.date <= horizon).forEach(e => {
     tpl.forEach(t => {
       if (T.some(x => x.event === e.id && x.title.toLowerCase() === t.title.toLowerCase())) return;
       db.put('task', { title: t.title, event: e.id, project: e.odoo || '', due: iso(addDays(new Date((e.dateEnd || e.date) + 'T12:00'), +t.offset || 0)), prio: 'normal', rec: null, vorOrt: false, done: false, nr: nr++, after: true, created: iso(today()) });

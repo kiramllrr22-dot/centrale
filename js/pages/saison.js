@@ -1,9 +1,10 @@
 // saison : toutes mes courses sur une frise de 12 mois, avec les termine (stnr-prod, onreg…) et les semaines chargées.
 import * as M from '../model.js';
-import { esc, fmt, iso, todayIso, parseIso, addDays, mondayOf, pad } from '../util.js';
+import { esc, fmt, iso, todayIso, parseIso, addDays, mondayOf, pad, local } from '../util.js';
 
 const MON = ['jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'];
-const ui = { start: null };
+const ui = { start: null, view: local.get('saisonView', 'liste') };
+const WT = ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'];
 const startMonth = () => ui.start || (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 const shape = l => /stnr/i.test(l) ? 'sq' : /onreg|anmeldung/i.test(l) ? 'tri' : 'dot';
 
@@ -20,8 +21,20 @@ function render() {
   const busy = weeks.filter(w => (load[w] || 0) >= 4).sort();
   const months = [...Array(12)].map((_, i) => new Date(s.getFullYear(), s.getMonth() + i, 1));
   const t = todayIso(), tx = t >= from && t <= to ? pos(t) : null;
+  // vue liste : mois par mois, toutes les dates (courses + termine) dans l'ordre
+  const items = [];
+  evs.forEach(v => { if (v.date >= from && v.date <= to) items.push({ d: v.date, v, l: 'rennen', race: true }); (v.ms || []).forEach(m => { if (m.date && m.date >= from && m.date <= to) items.push({ d: m.date, v, l: m.label }); }); });
+  items.sort((a, b) => a.d.localeCompare(b.d) || (b.race ? 1 : 0) - (a.race ? 1 : 0));
+  const busyW = new Set(busy);
+  const liste = months.map(m => { const ym = iso(m).slice(0, 7), L = items.filter(x => x.d.startsWith(ym)); if (!L.length) return '';
+    return `<div class="card sz-month"><h2 class="sec" style="margin-top:0">${MON[m.getMonth()]} ${m.getFullYear()} <small>${L.filter(x => x.race).length} rennen</small></h2>
+      ${L.map(x => { const wk = iso(mondayOf(parseIso(x.d))); return `<div class="sz-item ${x.race ? 'is-race' : ''} ${x.d < t ? 'past' : ''}"><span class="num muted">${WT[parseIso(x.d).getDay()]} ${fmt(x.d)}</span><span><b style="color:${x.v.color}">●</b> ${esc(x.v.name)}</span><span class="tag">${esc(x.l)}</span>${busyW.has(wk) ? '<span class="sz-busy" title="volle woche">volle woche</span>' : '<span></span>'}</div>`; }).join('')}</div>`; }).join('');
+  const toggle = `<span class="filters" style="margin:0 0 0 auto"><button class="${ui.view === 'liste' ? 'on' : ''}" data-act="sView" data-v="liste">liste</button><button class="${ui.view === 'frise' ? 'on' : ''}" data-act="sView" data-v="frise">zeitstrahl</button></span>`;
+  if (ui.view === 'liste') return `<h1 class="title">saison</h1><p class="subtitle">${pad(evs.length)} rennen · alle termine monat für monat</p>
+    <div class="weeknav"><button class="btn small" data-act="sMove" data-n="-3" aria-label="früher">‹</button><b>${MON[s.getMonth()]} ${s.getFullYear()} – ${MON[(s.getMonth() + 11) % 12]} ${new Date(e - 1).getFullYear()}</b><button class="btn small" data-act="sMove" data-n="3" aria-label="später">›</button>${ui.start ? '<button class="btn small" data-act="sToday">heute</button>' : ''}${toggle}</div>
+    ${liste || '<p class="muted">keine rennen in diesem zeitraum.</p>'}`;
   return `<h1 class="title">saison</h1><p class="subtitle">${pad(evs.length)} rennen · ■ stnr-prod · ▲ onreg / anmeldung · ● andere termine</p>
-    <div class="weeknav"><button class="btn small" data-act="sMove" data-n="-3" aria-label="früher">‹</button><b>${MON[s.getMonth()]} ${s.getFullYear()} – ${MON[(s.getMonth() + 11) % 12]} ${new Date(e - 1).getFullYear()}</b><button class="btn small" data-act="sMove" data-n="3" aria-label="später">›</button>${ui.start ? '<button class="btn small" data-act="sToday">heute</button>' : ''}</div>
+    <div class="weeknav"><button class="btn small" data-act="sMove" data-n="-3" aria-label="früher">‹</button><b>${MON[s.getMonth()]} ${s.getFullYear()} – ${MON[(s.getMonth() + 11) % 12]} ${new Date(e - 1).getFullYear()}</b><button class="btn small" data-act="sMove" data-n="3" aria-label="später">›</button>${ui.start ? '<button class="btn small" data-act="sToday">heute</button>' : ''}${toggle}</div>
     <div class="card saison">
       <div class="sz-row sz-head"><span></span><div class="sz-track">${months.map(m => `<span style="left:${pos(iso(m))}%">${MON[m.getMonth()]}</span>`).join('')}</div></div>
       <div class="sz-row"><span class="muted">belastung</span><div class="sz-track">${weeks.map(w => `<i class="sz-load" style="left:${pos(w)}%;width:${700 / span}%;opacity:${Math.min(1, (load[w] || 0) / max) * .9 + .05}" title="woche ${fmt(w)} · ${load[w] || 0}"></i>`).join('')}</div></div>
@@ -41,6 +54,7 @@ export default {
   actions: {
     sMove(el, ctx) { const s = startMonth(); ui.start = new Date(s.getFullYear(), s.getMonth() + +el.dataset.n, 1); ctx.render(); },
     sToday(el, ctx) { ui.start = null; ctx.render(); },
+    sView(el, ctx) { ui.view = el.dataset.v; local.set('saisonView', ui.view); ctx.render(); },
   },
   reset() { ui.start = null; },
 };
