@@ -1,7 +1,7 @@
 // réglages (en français) : compte, cet appareil, objectifs, listes odoo, sauvegarde
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { esc, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS, hhmm, parseDuration } from '../util.js';
+import { esc, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS, hhmm, parseDuration, applyTheme } from '../util.js';
 
 const XLSX_URL = '../lib/xlsx.mjs'; // sheetjs 0.18.5, copie locale
 async function readSheet(file) {
@@ -46,6 +46,7 @@ export default {
 
       <section class="card"><h2 class="sec" style="margin-top:0">cet appareil</h2>
         <label class="chk"><input type="checkbox" data-act="workDevice" ${local.get('workDevice', false) ? 'checked' : ''}> c'est mon ordi de travail : cacher l'espace personal</label>
+        <div class="filters" style="margin-top:10px"><span class="muted" style="align-self:center;padding:0 8px">apparence</span>${[['auto', 'auto (comme l’appareil)'], ['hell', 'clair'], ['dunkel', 'sombre']].map(([k, l]) => `<button class="${local.get('theme', 'auto') === k ? 'on' : ''}" data-act="setTheme" data-v="${k}">${l}</button>`).join('')}</div>
         <p class="muted" style="font-size:.88rem">ce réglage ne concerne que cet appareil.</p></section>
 
       <form class="card" data-form="targets"><h2 class="sec" style="margin-top:0">objectifs de temps</h2>
@@ -84,6 +85,7 @@ export default {
     bgDel(el, ctx) { const b = { ...(db.single('bg') || {}) }; delete b[el.dataset.sp]; db.putSingle('bg', b); ctx.render(); },
     syncNow(el, ctx) { db.sync().then(() => { toast(db.status.error ? 'erreur de synchro : ' + db.status.error : 'synchronisé ✿'); ctx.render(); }); },
     logout(el, ctx) { if (confirm('te déconnecter de cet appareil ?')) db.logout().then(() => location.reload()); },
+    setTheme(el, ctx) { local.set('theme', el.dataset.v); applyTheme(); ctx.render(); },
     workDevice(el, ctx) { local.set('workDevice', el.checked); ctx.render(); },
     backup() { download(`centrale-sauvegarde-${iso(today())}.json`, db.exportAll(), 'application/json'); },
   },

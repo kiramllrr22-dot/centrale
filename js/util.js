@@ -63,3 +63,9 @@ export function toast(msg, ms = 3200) {
   t.textContent = msg; t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
 }
+
+// thème clair / sombre (par appareil) : auto suit le système
+export function applyTheme() {
+  const t = local.get('theme', 'auto'), dark = t === 'dunkel' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
