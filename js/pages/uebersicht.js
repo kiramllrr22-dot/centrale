@@ -5,7 +5,7 @@ import * as db from '../db.js';
 import { isSsm } from './finanzen.js';
 import { esc, pad, fmt, daysTo, hhmm, local, iso, today, addDays, mondayOf, todayIso } from '../util.js';
 import { plantSVG, calendar } from '../widgets.js';
-import { taskRow, todayList } from './aufgaben.js';
+import aufgabenPage, { taskRow, todayList } from './aufgaben.js';
 
 const ui = { month: null, bilanz: null };
 
@@ -78,7 +78,11 @@ export default {
     </div>
     <h2 class="sec">heute</h2>${todays.map(taskRow).join('') ? `<div class="group">${todays.map(taskRow).join('')}</div>` : '<p class="muted">nichts mehr für heute ✿</p>'}`;
   },
+  forms: { saveTask: aufgabenPage.forms.saveTask },
+  edits: aufgabenPage.edits,
+  inputs: aufgabenPage.inputs,
   actions: {
+    ...aufgabenPage.actions,
     bilanz(el, ctx) { ui.bilanz = el.dataset.v === '1'; ctx.render(); },
     goto(el, ctx) { ctx.go('work', el.dataset.pg); },
     termView(el, ctx) { local.set('termView', el.dataset.v); ctx.render(); },
