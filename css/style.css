@@ -506,3 +506,8 @@ tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-
 .sz-item.is-race { font-weight: 600; } .sz-item.past { opacity: .5; }
 .sz-busy { font-size: .75rem; color: #C0587E; text-align: right; }
 @media (max-width: 600px) { .sz-item { grid-template-columns: 90px 1fr; } .sz-item .tag, .sz-busy { grid-column: 2; } }
+.szr { display: grid; grid-template-columns: 54px 1fr auto; gap: 14px; align-items: center; margin: 8px 0; padding: 10px 14px; border-radius: 12px; border-left: 6px solid var(--c); background: color-mix(in srgb, var(--c) 12%, white); }
+.szr.past { opacity: .5; }
+.szr-day { text-align: center; line-height: 1; } .szr-day b { display: block; font-size: 1.6rem; color: var(--c); } .szr-day span { font-size: .78rem; color: var(--gris); }
+.szr-name { font-size: 1.05rem; font-weight: 600; }
+.szr-ms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .szr-ms span { font-size: .75rem; padding: 2px 8px; border-radius: 99px; background: #fff; color: var(--gris); border: 1px solid var(--ligne); } .szr-ms span.done { text-decoration: line-through; opacity: .6; }
