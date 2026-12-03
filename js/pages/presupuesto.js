@@ -30,6 +30,7 @@ function seed() {
   M.saveSettings({ perso: { ...(s.perso || {}), seeded: true } });
 }
 // saldo d'une hucha à la fin du mois `upto` (inclus) ; sans upto = tout
+export const saldoHucha = h => saldo(h);
 function saldo(h, upto = '9999-12') {
   return (+h.inicial || 0) + db.all('presmes').filter(m => m.ym <= upto).reduce((a, m) => a + (+m.ahorro?.[h.id] || 0), 0);
 }

@@ -72,7 +72,7 @@ function plazoRow(p) {
 function calendarioPage() {
   const m = ui.month || new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const items = [...plazos().filter(p => !p.done).map(p => ({ date: p.date, label: p.titulo, color: '#9A86C9' })),
-    ...pendientes().filter(f => f.vence).map(f => ({ date: f.vence, label: f.titulo, color: '#D98DAE' }))];
+    ...pendientes().filter(f => f.vence).map(f => ({ date: f.vence, label: f.titulo, color: '#D98DAE' })), ...db.all('btarea').filter(t => !t.done && t.due).map(t => ({ date: t.due, label: 'boda · ' + t.titulo, color: '#E8B98A' }))];
   const done = plazos().filter(p => p.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
   return `<h1 class="title">calendario & plazos</h1><p class="subtitle">plazos (violeta) y facturas (rosa). tus citas siguen en timetree.</p>
     <div class="card">${calendar(m, items, 'es')}</div>

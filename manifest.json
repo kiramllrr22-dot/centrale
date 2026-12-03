@@ -8,6 +8,7 @@
   "theme_color": "#FAF8F9",
   "shortcuts": [
     { "name": "+ gasto", "url": "./?go=gasto" },
+    { "name": "+ idea", "url": "./?go=idea" },
     { "name": "+ notiz", "url": "./?go=notiz" },
     { "name": "timer", "url": "./?go=timer" },
     { "name": "+ aufgabe", "url": "./?go=aufgabe" }

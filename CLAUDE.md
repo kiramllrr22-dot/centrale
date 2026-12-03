@@ -23,7 +23,7 @@
 |---|---|---|
 | workspace (datasport) | allemand | übersicht · events · saison · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · ssm-meetings · prios & updates |
 | académique (mémoire nid-du-crô) | français | aperçu · dernière version · fil rouge · frise & to-do |
-| personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · casa · nutrición & deporte (p6) |
+| personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · casa · ideas · boda · nutrición & deporte (p6) |
 
 - **focus** : verrouille les autres espaces, pendant 25/50/90 min ou sans limite.
 - sur l'ordi de travail, l'espace personal est masqué par défaut (à faire en phase 1).
@@ -68,7 +68,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - aufgaben : ✎ sur chaque tâche = formulaire complet (titre, projekt, date, prio, wiederholung, vor ort ; `saveTask`). übersicht réutilise toutes les actions de aufgaben (▶ timer, ✓, ✎).
 
 ## bloc-notes (tous les espaces)
-- bouton ✎ en haut : kind `notiz` { space, text, copied, created } ; entrée = ajouter ; « tout copier » (liste numérotée à coller à claude) marque les notes copiées ; « vider les notes copiées ».
+- bouton ✎ en haut : kind `notiz` { space, text, copied, created } ; date jj|mm affichée, et (jj.mm.aaaa) dans le texte copié ; entrée = ajouter ; « tout copier » (liste numérotée à coller à claude) marque les notes copiées ; « vider les notes copiées ».
 
 ## académique (phase 4, en français)
 - `js/pages/akad.js` (5 pages : apercu, version, filrouge, frise, refs). réglages `settings.acad` { soutenance, depot (vide = soutenance − 21 j), objectif (vide = dépôt − 14 j), rdv:[{date,label}], link, maxPages 70, signs 2000, chap:{titre: statut} } — saisis par kira dans « frise & to-do ».
@@ -108,6 +108,8 @@ une course est saisie une seule fois. tout s'y rattache :
 - presupuesto (`js/pages/presupuesto.js`), « d'abord l'épargne » : ingreso (= `nettoMonat` de finanzen : ausbezahlt, sinon estimé) − fijos (factures récurrentes, équivalent mensuel) − grandes gastos du mois − ahorro = à dépenser, réparti par jour → budget par semaine (semaines lun–dim coupées au mois). kinds `hucha` { nombre, color, objetivo, fecha, inicial, orden } (affichées « alcancías » — espagnol du venezuela ; créées par kira à volonté ; imprevistos, impuestos, viaje, boda au départ), `presmes` { ym, ahorro:{huchaId: montant (négatif = retrait)}, grandes:[{t, m}] }, `gasto` { date, monto, cat, nota } (saisie rapide). suggestion par hucha = (objectif − solde) / mois restants. vues mois / année (‹ › pour changer), camemberts + courbes svg (`lineChart`). pas de comptes bancaires.
 - `tools/timeline.html` : l'artefact « orga · timeline » de kira tel quel (grille/liste/cartes/to do, semaine a/b, pdf). un petit pont remplace sa base : clés localStorage `horaire-kira*` ↔ objet unique `timeline` (db.js `SINGLE.timeline`). bouton « reprendre mes données » tant que la base est vide (fichier `timeline-import.json`, jamais dans le dépôt). affiché dans la page timeline (iframe) et en grand.
 - casa (`js/pages/casa.js`) : kind `cosa` { nombre, cuarto, prioridad 1|2|3, precio, link, estado idea|buscando|comprado, nota, compradoEl } ; « comprado » ajoute une ligne `{ t: 'casa · …', m, cosa }` aux grandes gastos du mois (presmes), retirée si on revient en arrière.
+- ideas (`js/pages/ideas.js`) : kind `idea` { titulo, link, img (jpeg 800 px), nota, tipo (libre, liste de base + créés), tiempo 1h|medio|dia|varios, material:[{t, ok}], para (regalo), estado idea|quiero|curso|hecho, foto (résultat), created } ; grille de cartes, détail, filtres por hacer / regalos (groupés par personne) / hechas + temps + type ; coller une capture avec ctrl+v ; raccourci `?go=idea`.
+- boda (`js/pages/boda.js`, **tout en espagnol, et kira veut qu'on lui parle de la boda en espagnol**) : `settings.boda` { fecha (défaut 2027-04-24), total (plus tard), adminLink } ; kinds `btarea` { titulo, due, done } (lista modelo `PLANTILLA` = jours avant la boda, groupée par étape), `bpartida` { nombre, previsto, real, nota, orden } (édition directe dans le tableau, partidas modelo), `bprov` { nombre, servicio, contacto, presupuesto, sena, saldoFecha, estado contactar|contactado|reservado|pagado, nota } ; alcancía « boda » affichée (`saldoHucha` de presupuesto) ; tâches boda aussi dans calendario. accès de dan : plus tard.
 - medikinet retiré ; chiffrement côté client pas fait (données protégées par la connexion + rls) — à rediscuter si besoin. nutrition & sport : à définir avec kira (p6).
 
 ## données et confidentialité

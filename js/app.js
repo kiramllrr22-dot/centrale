@@ -18,6 +18,8 @@ import { apercuPage, versionPage, filrougePage, frisePage, refsPage } from './pa
 import { resumenPage, timelinePage, facturasP, calendarioP } from './pages/perso.js';
 import presupuestoP from './pages/presupuesto.js';
 import casa from './pages/casa.js';
+import ideas from './pages/ideas.js';
+import boda from './pages/boda.js';
 import ssm from './pages/ssm.js';
 import saison from './pages/saison.js';
 
@@ -30,9 +32,9 @@ const SPACES = {
     ['apercu', 'aperçu'], ['version', 'dernière version'], ['filrouge', 'fil rouge'], ['frise', 'frise & to-do'], ['refs', 'références']] },
   perso: { label: 'personal', lang: 'es', color: '#D98DAE', pages: [
     ['resumen', 'resumen'], ['timeline', 'timeline'], ['facturas', 'facturas'], ['calendario', 'calendario & plazos'],
-    ['presupuesto', 'presupuesto'], ['casa', 'casa'], ['salud', 'nutrición & deporte', 6]] },
+    ['presupuesto', 'presupuesto'], ['casa', 'casa'], ['ideas', 'ideas'], ['boda', 'boda'], ['salud', 'nutrición & deporte', 6]] },
 };
-const PAGES = { uebersicht, ssm, saison, casa, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
+const PAGES = { uebersicht, ssm, saison, casa, ideas, boda, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
 const SOON = {
   finanzen: ['einsätze & pauschalen aus den events (rolle → betrag automatisch)', 'tarife trainee bis 31.07.26 / junior ab 01.08.26', 'kuchendiagramme pro monat & jahr, vergleich mit 100 %-lohn', 'spesen : ticket fotografieren → formular .xlsx herunterladen'],
   durchfuehrung: ['ein blatt pro event, aus einer vorlage erzeugt', 'füllt sich automatisch mit „vor ort“-punkten und aufgaben', 'pdf für den einsatz'],
@@ -174,7 +176,7 @@ function openNotes() {
   const list = () => db.all('notiz').filter(n => n.space === sp).sort((a, b) => (a.created || '').localeCompare(b.created || ''));
   const draw = () => {
     $('#notesTitle').textContent = 'bloc-notes · ' + SPACES[sp].label;
-    $('#notesList').innerHTML = list().map(n => `<div class="note-row ${n.copied ? 'copied' : ''}"><span>${esc(n.text).replace(/\n/g, '<br>')}</span><button class="ico" data-nid="${n.id}" aria-label="supprimer">×</button></div>`).join('') || '<p class="muted">rien pour l’instant.</p>';
+    $('#notesList').innerHTML = list().map(n => `<div class="note-row ${n.copied ? 'copied' : ''}"><small class="num muted note-date">${(n.created || '').slice(8, 10)}|${(n.created || '').slice(5, 7)}</small><span>${esc(n.text).replace(/\n/g, '<br>')}</span><button class="ico" data-nid="${n.id}" aria-label="supprimer">×</button></div>`).join('') || '<p class="muted">rien pour l’instant.</p>';
   };
   const add = () => { const t = ta.value.trim(); if (!t) return; db.put('notiz', { space: sp, text: t, copied: false, created: new Date().toISOString() }); ta.value = ''; draw(); };
   $('#notesForm').onsubmit = e => { e.preventDefault(); add(); };
@@ -182,7 +184,7 @@ function openNotes() {
   $('#notesList').onclick = e => { const b = e.target.closest('[data-nid]'); if (b) { db.del(b.dataset.nid); draw(); } };
   $('#notesCopy').onclick = async () => {
     const L = list(); if (!L.length) return;
-    const txt = `notes tide · ${SPACES[sp].label} · ${new Date().toLocaleDateString('fr-CH')}\n` + L.map((n, i) => `${i + 1}. ${n.text}`).join('\n');
+    const txt = `notes tide · ${SPACES[sp].label} · ${new Date().toLocaleDateString('fr-CH')}\n` + L.map((n, i) => `${i + 1}. (${(n.created || '').slice(0, 10).split('-').reverse().join('.')}) ${n.text}`).join('\n');
     try { await navigator.clipboard.writeText(txt); } catch (e) { prompt('copie ce texte :', txt); }
     L.forEach(n => db.put('notiz', { ...n, copied: true })); toast('notes copiées ✿'); draw();
   };
@@ -214,7 +216,7 @@ function start() { $('#login').hidden = true; $('#app').hidden = false; shortcut
 function shortcut() {
   const go = new URLSearchParams(location.search).get('go'); if (!go) return;
   history.replaceState(null, '', location.pathname);
-  const to = { gasto: ['perso', 'presupuesto', '[data-form=gastoAdd] [name=monto]'], timer: ['work', 'zeit', null], aufgabe: ['work', 'aufgaben', '[data-form] [name=title]'] }[go];
+  const to = { idea: ['perso', 'ideas', '[data-form=iSave] [name=titulo]'], gasto: ['perso', 'presupuesto', '[data-form=gastoAdd] [name=monto]'], timer: ['work', 'zeit', null], aufgabe: ['work', 'aufgaben', '[data-form] [name=title]'] }[go];
   if (go === 'notiz') return setTimeout(openNotes, 300);
   if (!to) return;
   nav.space = to[0]; nav.page[to[0]] = to[1]; local.set('nav', nav);
