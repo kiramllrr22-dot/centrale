@@ -561,15 +561,21 @@ abbr.gl { text-decoration: underline dotted var(--acc); text-underline-offset: 3
 
 /* ---------- mode sombre (html[data-theme=dark], réglé par appareil dans ⚙) ---------- */
 html[data-theme=dark] {
-  --fond: #1E1B23; --surface: #28242E; --encre: #ECE7F1; --gris: #A59EAE; --ligne: #3A3442; --ligne-douce: #312C38;
-  --vert-pale: #24352B; --rouge-pale: #3B2629; --jaune-pale: #3A3322; --ombre: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  --fond: #17151C; --surface: #23202A; --encre: #F2EEF6; --gris: #BEB7C8; --ligne: #3D3747; --ligne-douce: #2E2936;
+  --vert-pale: #1F3327; --rouge-pale: #3E2428; --jaune-pale: #3A3220; --ombre: 0 1px 2px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.3);
   color-scheme: dark;
 }
-html[data-theme=dark] body { --acc-pale: #2C3550; --acc-doux: #252A38; }
-html[data-theme=dark] body[data-space="acad"] { --acc-pale: #352D4A; --acc-doux: #2A2536; }
-html[data-theme=dark] body[data-space="perso"] { --acc-pale: #4A2D3B; --acc-doux: #33252D; }
-html[data-theme=dark] #bgLayer .waves { opacity: .35; }
-html[data-theme=dark] .wk-code pre { background: #1A1720; }
+html[data-theme=dark] body { --acc: #9DB8EA; --acc-fonce: #C3D4F5; --acc-pale: #2D3854; --acc-doux: #222838; }
+html[data-theme=dark] body[data-space="acad"] { --acc: #B9A7E6; --acc-fonce: #D8CCF5; --acc-pale: #3A3152; --acc-doux: #28233A; }
+html[data-theme=dark] body[data-space="perso"] { --acc: #EBA7C6; --acc-fonce: #F5CDE0; --acc-pale: #4E2E3E; --acc-doux: #33242D; }
+html[data-theme=dark] ::placeholder { color: #8F889A; }
+html[data-theme=dark] .btn.primary, html[data-theme=dark] .filters button.on, html[data-theme=dark] .page-tab.on { color: #17151C; font-weight: 600; }
+html[data-theme=dark] #bgLayer .waves { opacity: .3; }
+html[data-theme=dark] .wk-code pre { background: #141218; }
 html[data-theme=dark] img { opacity: .92; }
-html[data-theme=dark] .chip.st-umgesetzt { background: #24352B; } html[data-theme=dark] .chip.st-umsetzung { background: #3A3322; } html[data-theme=dark] .chip.st-neu, html[data-theme=dark] .chip.regalo { background: #4A2D3B; }
-html[data-theme=dark] body { --acc-fonce: color-mix(in srgb, var(--acc) 75%, white); }
+html[data-theme=dark] .chip { color: var(--encre); }
+html[data-theme=dark] .chip.st-umgesetzt { background: #1F3327; } html[data-theme=dark] .chip.st-umsetzung { background: #3A3220; } html[data-theme=dark] .chip.st-neu, html[data-theme=dark] .chip.regalo { background: #4E2E3E; }
+html[data-theme=dark] .zk-block { color: var(--encre); }
+html[data-theme=dark] h1.title { color: var(--acc-fonce); }
+html[data-theme=dark] .warn { color: #F0A0A6; }
+html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool circle[fill="#fff"] { fill: #23202A; }
