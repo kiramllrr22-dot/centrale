@@ -68,7 +68,8 @@ function weekCalendar(monday, days, wh) {
     const untimed = dayE.filter(e => !(e.von && e.bis));
     const blocks = dayE.filter(e => e.von && e.bis).sort((p, q) => p.von.localeCompare(q.von)).map(e => {
       const s = mins(e.von), f = mins(e.bis) < s ? 1440 : mins(e.bis), c = colorOf(e), p = M.projectOf(e);
-      return `<button class="zk-block" data-act="editEntry" data-id="${e.id}" style="top:${y(s)}px;height:${Math.max(16, y(f) - y(s) - 2)}px;--c:${c}" title="${esc(e.von)}–${esc(e.bis)} · ${esc(p ? shortOdoo(p) : 'zu klassieren')} · ${esc(shortTask(e.task))}${e.desc && e.desc !== '/' ? ' · ' + esc(e.desc) : ''}">
+      const hpx = Math.max(18, y(f) - y(s) - 2), size = hpx < 34 ? 'xs' : hpx < 52 ? 'sm' : '';
+      return `<button class="zk-block ${size}" data-act="editEntry" data-id="${e.id}" style="top:${y(s)}px;height:${hpx}px;--c:${c}" title="${esc(e.von)}–${esc(e.bis)} · ${esc(p ? shortOdoo(p) : 'zu klassieren')} · ${esc(shortTask(e.task))}${e.desc && e.desc !== '/' ? ' · ' + esc(e.desc) : ''}">
         <b>${esc(p ? shortOdoo(p) : '⚠ zu klassieren')}</b><span>${esc(shortTask(e.task))}</span><small>${esc(e.von)}–${esc(e.bis)}</small></button>`;
     }).join('');
     const ok = h >= st.dayTarget - 0.01;
