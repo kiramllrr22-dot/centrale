@@ -1,7 +1,7 @@
 // tide (dépôt « centrale ») — coquille : espaces, navigation, focus, connexion, rendu des pages
 import * as db from './db.js';
 import * as M from './model.js';
-import { $, esc, local, toast } from './util.js';
+import { $, esc, local, toast, applyTheme } from './util.js';
 import uebersicht from './pages/uebersicht.js';
 import events from './pages/events.js';
 import aufgaben from './pages/aufgaben.js';
@@ -212,6 +212,7 @@ function showLogin(msg = '') {
     finally { f.querySelector('button').disabled = false; }
   };
 }
+applyTheme(); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 function start() { $('#login').hidden = true; $('#app').hidden = false; shortcut(); render(); db.sync(); }
 // raccourcis : ?go=gasto | notiz | timer | aufgabe (icône de l'app, ou raccourci ios « ouvrir l'url »)
 function shortcut() {

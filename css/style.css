@@ -43,7 +43,7 @@ button { cursor: pointer; }
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .logo {
-  width: 40px; height: 40px; border-radius: 11px; background: #fff; border: 1.5px solid var(--acc);
+  width: 40px; height: 40px; border-radius: 11px; background: var(--surface); border: 1.5px solid var(--acc);
   display: grid; place-items: center; transition: border-color .2s;
 }
 .logo img { width: 30px; height: 30px; display: block; }
@@ -292,7 +292,7 @@ details summary { cursor: pointer; color: var(--acc-fonce); margin: 6px 0; }
 }
 @media print {
   .top, .pages, .no-print, .add, .focus-banner, .task .ico { display: none !important; }
-  body { background: #fff; }
+  body { background: var(--surface); }
   .group { break-inside: avoid; box-shadow: none; }
 }
 
@@ -499,21 +499,21 @@ tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--acc-
 .zk-col.today .zk-head { border-color: var(--acc); } .zk-col.sel .zk-head { background: var(--acc-pale); }
 .zk-body { position: relative; }
 .zk-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ligne-douce); }
-.zk-block { position: absolute; left: 2px; right: 2px; border: none; border-left: 4px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 22%, white); text-align: left; padding: 3px 6px; overflow: hidden; font: inherit; font-size: .74rem; line-height: 1.25; cursor: pointer; display: flex; flex-direction: column; color: var(--encre); }
+.zk-block { position: absolute; left: 2px; right: 2px; border: none; border-left: 4px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 22%, var(--surface)); text-align: left; padding: 3px 6px; overflow: hidden; font: inherit; font-size: .74rem; line-height: 1.25; cursor: pointer; display: flex; flex-direction: column; color: var(--encre); }
 .zk-block b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .zk-block span, .zk-block small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .zk-block small { color: var(--gris); }
 .zk-untimed { display: flex; flex-direction: column; gap: 3px; }
-.zk-untimed button { border: none; border-left: 4px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 14%, white); font: inherit; font-size: .72rem; text-align: left; padding: 2px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zk-untimed button { border: none; border-left: 4px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 14%, var(--surface)); font: inherit; font-size: .72rem; text-align: left; padding: 2px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .task-edit { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px 52px; background: var(--acc-pale); border-top: 1px solid var(--ligne-douce); }
 .sz-month { margin-bottom: 12px; }
 .sz-item { display: grid; grid-template-columns: 120px 1fr auto 100px; gap: 10px; align-items: center; padding: 6px 2px; border-top: 1px solid var(--ligne-douce); font-size: .92rem; }
 .sz-item.is-race { font-weight: 600; } .sz-item.past { opacity: .5; }
 .sz-busy { font-size: .75rem; color: #C0587E; text-align: right; }
 @media (max-width: 600px) { .sz-item { grid-template-columns: 90px 1fr; } .sz-item .tag, .sz-busy { grid-column: 2; } }
-.szr { display: grid; grid-template-columns: 54px 1fr auto; gap: 14px; align-items: center; margin: 8px 0; padding: 10px 14px; border-radius: 12px; border-left: 6px solid var(--c); background: color-mix(in srgb, var(--c) 12%, white); }
+.szr { display: grid; grid-template-columns: 54px 1fr auto; gap: 14px; align-items: center; margin: 8px 0; padding: 10px 14px; border-radius: 12px; border-left: 6px solid var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface)); }
 .szr.past { opacity: .5; }
 .szr-day { text-align: center; line-height: 1; } .szr-day b { display: block; font-size: 1.6rem; color: var(--c); } .szr-day span { font-size: .78rem; color: var(--gris); }
 .szr-name { font-size: 1.05rem; font-weight: 600; }
-.szr-ms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .szr-ms span { font-size: .75rem; padding: 2px 8px; border-radius: 99px; background: #fff; color: var(--gris); border: 1px solid var(--ligne); } .szr-ms span.done { text-decoration: line-through; opacity: .6; }
+.szr-ms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .szr-ms span { font-size: .75rem; padding: 2px 8px; border-radius: 99px; background: var(--surface); color: var(--gris); border: 1px solid var(--ligne); } .szr-ms span.done { text-decoration: line-through; opacity: .6; }
 /* fond */
 #bgLayer { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 #bgLayer i { position: absolute; inset: 0; }
@@ -558,3 +558,18 @@ input.plain { border: 1px solid transparent; background: transparent; width: 100
 abbr.gl { text-decoration: underline dotted var(--acc); text-underline-offset: 3px; cursor: help; }
 .chip.st-umgesetzt { background: #E3F3E8; } .chip.st-umsetzung { background: #FDF1DC; } .chip.st-neu { background: #FCE4EC; }
 .wk-meet .title { font-size: 1.4rem; }
+
+/* ---------- mode sombre (html[data-theme=dark], réglé par appareil dans ⚙) ---------- */
+html[data-theme=dark] {
+  --fond: #1E1B23; --surface: #28242E; --encre: #ECE7F1; --gris: #A59EAE; --ligne: #3A3442; --ligne-douce: #312C38;
+  --vert-pale: #24352B; --rouge-pale: #3B2629; --jaune-pale: #3A3322; --ombre: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+html[data-theme=dark] body { --acc-pale: #2C3550; --acc-doux: #252A38; }
+html[data-theme=dark] body[data-space="acad"] { --acc-pale: #352D4A; --acc-doux: #2A2536; }
+html[data-theme=dark] body[data-space="perso"] { --acc-pale: #4A2D3B; --acc-doux: #33252D; }
+html[data-theme=dark] #bgLayer .waves { opacity: .35; }
+html[data-theme=dark] .wk-code pre { background: #1A1720; }
+html[data-theme=dark] img { opacity: .92; }
+html[data-theme=dark] .chip.st-umgesetzt { background: #24352B; } html[data-theme=dark] .chip.st-umsetzung { background: #3A3322; } html[data-theme=dark] .chip.st-neu, html[data-theme=dark] .chip.regalo { background: #4A2D3B; }
+html[data-theme=dark] body { --acc-fonce: color-mix(in srgb, var(--acc) 75%, white); }
