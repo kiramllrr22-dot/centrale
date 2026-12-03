@@ -53,6 +53,12 @@ export default {
         <label>heures par jour<input type="text" name="day" value="${hhmm(st.dayTarget)}"></label></div>
         <button class="btn primary" style="margin-top:10px">enregistrer</button></form>
 
+      <section class="card"><h2 class="sec" style="margin-top:0">fond <small>lignes ou photo, par espace</small></h2>
+        <p class="muted" style="font-size:.9rem">sans photo : fines lignes ondulées à la couleur de l'espace. la photo est réduite (1600 px) et synchronisée sur tes appareils.</p>
+        ${[['work', 'workspace'], ['acad', 'académique'], ['perso', 'personal']].map(([k, l]) => { const b = (db.single('bg') || {})[k] || {}; return `<div class="ah-row">
+          <span style="width:110px">${l}</span>${b.img ? `<img src="${b.img}" alt="" style="width:64px;height:40px;object-fit:cover;border-radius:6px">` : '<span class="muted" style="font-size:.85rem">lignes</span>'}
+          <label class="btn small file">photo …<input type="file" accept="image/*" data-change="bgPhoto" data-sp="${k}" hidden></label>
+          ${b.img ? `<select data-change="bgVeil" data-sp="${k}" aria-label="voile">${[['leicht', 'voile léger'], ['mittel', 'voile moyen'], ['stark', 'voile fort']].map(([v, t]) => `<option value="${v}" ${(b.veil || 'mittel') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="btn small" data-act="bgDel" data-sp="${k}">enlever</button>` : ''}</div>`; }).join('')}</section>
       <section class="card"><h2 class="sec" style="margin-top:0">nach dem rennen <small>für alle meine rennen</small></h2>
         <p class="muted" style="font-size:.9rem">une ligne par tâche : jours après la course | titre. ces tâches sont créées automatiquement pour chaque course à venir (sans doublon). ligne vide = rien.</p>
         <form data-form="nachSave"><textarea name="t" rows="5" style="width:100%">${esc((st.nachRennen ?? M.NACH_DEFAULT).map(x => `${x.offset} | ${x.title}`).join('\n'))}</textarea>
@@ -75,6 +81,7 @@ export default {
     </div>`;
   },
   actions: {
+    bgDel(el, ctx) { const b = { ...(db.single('bg') || {}) }; delete b[el.dataset.sp]; db.putSingle('bg', b); ctx.render(); },
     syncNow(el, ctx) { db.sync().then(() => { toast(db.status.error ? 'erreur de synchro : ' + db.status.error : 'synchronisé ✿'); ctx.render(); }); },
     logout(el, ctx) { if (confirm('te déconnecter de cet appareil ?')) db.logout().then(() => location.reload()); },
     workDevice(el, ctx) { local.set('workDevice', el.checked); ctx.render(); },
@@ -91,7 +98,18 @@ export default {
       M.saveSettings({ weekTarget: w, dayTarget: d }); toast('enregistré'); ctx.render();
     },
   },
+  changes: {
+    bgVeil(el, ctx) { const b = { ...(db.single('bg') || {}) }, sp = el.dataset.sp; b[sp] = { ...(b[sp] || {}), veil: el.value }; db.putSingle('bg', b); ctx.render(); },
+  },
   files: {
+    async bgPhoto(file, ctx, _f, el) {
+      const sp = el?.dataset.sp || 'work';
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const b = { ...(db.single('bg') || {}) }; b[sp] = { ...(b[sp] || {}), img: c.toDataURL('image/jpeg', .78) };
+      db.putSingle('bg', b); toast('photo enregistrée ✿'); ctx.render();
+    },
     async importProjects(file, ctx) {
       try {
         const rows = await readSheet(file);
