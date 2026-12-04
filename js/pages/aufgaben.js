@@ -1,4 +1,5 @@
 import * as db from '../db.js';
+import * as A from '../arbeit.js';
 import * as M from '../model.js';
 import { $, esc, pad, fmt, daysTo, iso, addDays, today, todayIso, shortOdoo, INTERN, EVENT_COLORS } from '../util.js';
 import { projectSelect, readProject, projFilter } from './zeit.js';
@@ -84,11 +85,14 @@ export default {
         <label class="chk"><input type="checkbox" name="vorOrt"> vor ort</label>
         <button class="btn primary">hinzufügen</button></div>
     </form>
+    <details class="card wt-box no-print" ${A.waits().length ? 'open' : ''}><summary><h2 class="sec" style="margin:0;display:inline">wartet auf <small>${A.waits().length} offen${A.dueWaits().length ? ` · <b class="warn">${A.dueWaits().length} nachfassen</b>` : ''}</small></h2></summary>
+      ${A.waitForm()}${A.waits().map(w => A.waitRow(w)).join('') || '<p class="muted">niemand, auf den du wartest ✿</p>'}</details>
     <div class="filters no-print">${FILTERS.map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="taskFilter" data-f="${k}">${l}</button>`).join('')}</div>
     ${html || `<p class="muted empty">${all.length ? 'keine aufgaben in diesem filter.' : 'noch keine aufgaben. schreib oben deine erste ✿'}</p>`}
     <div class="no-print" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="printDay">tagesliste drucken / pdf</button><button class="btn small" data-act="clearDone">erledigte aufräumen</button></div>`;
   },
   actions: {
+    ...A.actions,
     taskFilter(el, ctx) { ui.filter = el.dataset.f; ctx.render(); },
     dueQuick(el) { el.form.due.value = iso(addDays(today(), +el.dataset.n)); },
     checkTask(el, ctx) { M.toggleTask(db.get(el.dataset.id)); ctx.render(); },
@@ -107,6 +111,7 @@ export default {
     printDay(el, ctx) { ui.filter = 'heute'; ctx.render(); setTimeout(() => window.print(), 50); },
   },
   forms: {
+    ...A.forms,
     saveTask(form, ctx) {
       const v = Object.fromEntries(new FormData(form)), t = db.get(form.dataset.id); if (!t || !v.title.trim()) return;
       db.put('task', { ...t, title: v.title.trim(), ...readProject(v.proj), prio: v.prio, rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt });

@@ -7,6 +7,7 @@ import * as db from '../db.js';
 import * as M from '../model.js';
 import { esc, fmt, todayIso, toast, local } from '../util.js';
 import ssm from './ssm.js';
+import * as A from '../arbeit.js';
 const DOMAINS = ['onreg', 'emm', 'gruppen', 'startplatzbörse', 'zahlung', 'benachrichtigungen', 'myds', 'website', 'rr14', 'racemap', 'rapidmail', 'rankinghub', 'printcenter', 'odoo', 'intern'];
 const STATUS = ['neu', 'einsetzbar', 'workaround', 'geplant', 'info'];
 const TYPES = { funktion: 'funktionen', tipp: 'tipps', intern: 'intern' };
@@ -252,8 +253,8 @@ function seed() {
 
 function render() {
   seed();
-  if (!['neu', 'funktion', 'tipp', 'intern', 'glossar', 'meetings'].includes(ui.tab)) ui.tab = 'neu';
-  const TABS = [['neu', 'was ist neu'], ['funktion', 'funktionen'], ['tipp', 'tipps'], ['intern', 'intern'], ['glossar', 'glossar'], ['meetings', 'ssm-meetings']];
+  if (!['neu', 'funktion', 'tipp', 'intern', 'glossar', 'mails', 'meetings'].includes(ui.tab)) ui.tab = 'neu';
+  const TABS = [['neu', 'was ist neu'], ['funktion', 'funktionen'], ['tipp', 'tipps'], ['intern', 'intern'], ['glossar', 'glossar'], ['mails', 'mailvorlagen'], ['meetings', 'ssm-meetings']];
   const doms = [...new Set([...DOMAINS, ...fiches().map(p => p.domain).filter(Boolean), ...gloss().map(g => g.domain).filter(Boolean)])];
   const unread = t => fiches().filter(p => p.unread && typOf(p) === t).length;
   const showDom = ['funktion', 'tipp', 'intern', 'glossar'].includes(ui.tab) && !ui.q && !ui.open;
@@ -262,7 +263,7 @@ function render() {
     <div class="filters">${TABS.map(([k, l]) => `<button class="${ui.tab === k && !ui.q ? 'on' : ''}" data-act="wTab" data-v="${k}">${l}${TYPES[k] && unread(k) ? ` <b class="dot-n">${unread(k)}</b>` : ''}</button>`).join('')}</div>
     ${showDom ? `<div class="filters"><button class="${!ui.dom ? 'on' : ''}" data-act="wDom" data-v="">alle bereiche</button>${doms.filter(d => (ui.tab === 'glossar' ? gloss() : fiches().filter(p => typOf(p) === ui.tab)).some(x => x.domain === d)).map(d => `<button class="${ui.dom === d ? 'on' : ''}" data-act="wDom" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div>` : ''}
     <datalist id="wDoms">${doms.map(d => `<option value="${esc(d)}">`).join('')}</datalist>
-    ${ui.q.length > 1 ? searchResults(ui.q) : ui.tab === 'neu' ? (ui.open && db.get(ui.open) ? ficheView(db.get(ui.open)) : neuTab()) : TYPES[ui.tab] ? listTab(ui.tab) : ui.tab === 'glossar' ? glossarTab() : `<div class="wk-meet">${ssm.render()}</div>`}`;
+    ${ui.q.length > 1 ? searchResults(ui.q) : ui.tab === 'neu' ? (ui.open && db.get(ui.open) ? ficheView(db.get(ui.open)) : neuTab()) : TYPES[ui.tab] ? listTab(ui.tab) : ui.tab === 'glossar' ? glossarTab() : ui.tab === 'mails' ? A.mailTab() : `<div class="wk-meet">${ssm.render()}</div>`}`;
 }
 
 const go = (tab, ctx) => { ui.tab = tab; local.set('wikiTab', tab); ctx.render(); };
@@ -271,6 +272,7 @@ export default {
   render,
   actions: {
     ...ssm.actions,
+    ...A.actions,
     wTab(el, ctx) { ui.q = ''; ui.open = null; ui.edit = null; ui.dom = ''; go(el.dataset.v, ctx); },
     wDom(el, ctx) { ui.dom = el.dataset.v; ctx.render(); },
     wOpen(el, ctx) { const p = db.get(el.dataset.id); if (!p) return; if (p.unread) db.put('wseite', { ...p, unread: false }); ui.open = p.id; ui.edit = null; if (ui.q) { ui.q = ''; } ctx.render(); window.scrollTo(0, 0); },
@@ -297,6 +299,7 @@ export default {
   },
   forms: {
     ...ssm.forms,
+    ...A.forms,
     wPaste(f, ctx) { const raw = f.raw.value.trim(); if (!raw) return; ui.draft = makeDraft(raw); ctx.render(); },
     wSaveDraft(f, ctx) { const n = saveDraft(f); ui.draft = null; toast(`${n} fiche(s) aktualisiert`); ctx.render(); },
     wNewSeite(f, ctx) { const id = db.put('wseite', { title: f.title.value.trim(), domain: f.domain.value.trim().toLowerCase() || 'intern', status: f.dataset.typ === 'funktion' ? 'neu' : 'info', typ: f.dataset.typ, body: '', links: [], updated: todayIso() }); ui.open = id; ui.edit = id; ctx.render(); },
