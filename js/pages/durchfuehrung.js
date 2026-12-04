@@ -1,6 +1,7 @@
 // durchführung : une fiche par course. checklists (vorlage privée dans la base), points « vor ort »
 // de l'event, de la série et des aufgaben, mails, protokoll, notizen. outils terrain : tools/werkzeuge.html
 import * as db from '../db.js';
+import { idCard } from '../arbeit.js';
 import * as M from '../model.js';
 import { $, esc, fmt, daysTo, todayIso, toast, uuid } from '../util.js';
 import { editor as prEditor, readEditor as prRead, copyActions, forEvent } from './protokolle.js';
@@ -42,7 +43,7 @@ function checklist(ev, s, key) {
 function vorOrtBox(ev) {
   const se = ev.serie && db.get(ev.serie);
   const tasks = M.tasks().filter(t => t.event === ev.id && t.vorOrt);
-  return `<div class="card df-vo"><h2 class="sec" style="margin-top:0">vor ort beachten</h2>
+  return `<div class="card df-vo"><h2 class="sec" style="margin-top:0">vor ort beachten</h2>${idCard(ev)}
     ${ev.notes ? `<p class="notes">⚑ ${esc(ev.notes)}</p>` : ''}${se?.notes ? `<p class="notes">⚑ serie ${esc(se.name)} : ${esc(se.notes)}</p>` : ''}
     ${tasks.map(t => `<div class="df-item ${M.isDone(t) ? 'done' : ''}"><label class="chk"><input type="checkbox" data-act="dfTask" data-id="${t.id}" ${M.isDone(t) ? 'checked' : ''}> <span>${esc(t.title)}</span></label></div>`).join('')}
     ${!ev.notes && !se?.notes && !tasks.length ? '<p class="muted">nichts besonderes. tipp : in den aufgaben « vor ort » ankreuzen oder im event « vor ort beachten » ausfüllen.</p>' : ''}

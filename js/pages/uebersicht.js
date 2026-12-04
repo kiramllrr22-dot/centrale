@@ -6,6 +6,7 @@ import { isSsm } from './finanzen.js';
 import { esc, pad, fmt, daysTo, hhmm, local, iso, today, addDays, mondayOf, todayIso } from '../util.js';
 import { plantSVG, calendar } from '../widgets.js';
 import aufgabenPage, { taskRow, todayList } from './aufgaben.js';
+import * as A from '../arbeit.js';
 
 const ui = { month: null, bilanz: null };
 
@@ -32,6 +33,8 @@ function bilanz() {
       ${M.ueberSaldo() != null ? line(true, `überstunden-saldo ${(M.ueberSaldo() < 0 ? '−' : '+') + hhmm(Math.abs(M.ueberSaldo()))}`) : ''}
       ${line(true, `${pad(doneW)} aufgaben erledigt`)}
       ${line(!late.length, late.length ? `${late.length} aufgaben überfällig` : 'nichts überfällig', late.length ? ' <button class="btn small" data-act="goto" data-pg="aufgaben">aufgaben</button>' : '')}
+      ${A.prioThisWeek() ? line(A.prioThisWeek().items.every(x => x.done), `prioritäten : ${A.prioThisWeek().items.filter(x => x.done).length}/${A.prioThisWeek().items.length} erledigt`) : line(false, 'keine prioritäten festgelegt')}
+      ${line(!A.waits().length, A.waits().length ? `wartet noch auf ${A.waits().length} antwort(en)` : 'auf niemanden mehr am warten')}
       ${line(!meet.length, meet.length ? `${meet.length} offene punkte aus meetings` : 'keine offenen meeting-punkte')}
     </ul></div>
     <div><h3 class="sub" style="margin-top:0">nächste woche · ${fmt(nm0)} – ${fmt(nm1)}</h3>
@@ -63,6 +66,7 @@ export default {
     const showB = ui.bilanz ?? [5, 6, 0].includes(new Date().getDay());
     return `<h1 class="title">übersicht</h1><p class="subtitle">was heute zählt ${showB ? '' : '· <button class="btn small" data-act="bilanz" data-v="1">wochenbilanz</button>'}</p>
     ${showB ? bilanz() : ''}
+    ${A.prioCard()}
     <div class="grid">
       <div class="card"><div class="stat num">${pad(todays.length)}</div><div class="stat-label">aufgaben heute / überfällig</div></div>
       <div class="card"><div class="stat num">${hhmm(weekH)}</div><div class="stat-label">diese woche · ziel ${hhmm(st.weekTarget)}</div></div>
@@ -76,13 +80,15 @@ export default {
       <div class="card plant-card"><h2 class="sec" style="margin-top:0;width:100%">deine pflanze</h2>${plantSVG(weekH / st.weekTarget)}
         <div class="muted">${Math.round(weekH / st.weekTarget * 100)} % der woche</div></div>
     </div>
+    ${A.dueWaits().length ? `<h2 class="sec">heute nachfassen <small>${A.dueWaits().length}</small></h2>${A.dueWaits().map(w => A.waitRow(w)).join('')}` : ''}
     <h2 class="sec">heute</h2>${todays.map(taskRow).join('') ? `<div class="group">${todays.map(taskRow).join('')}</div>` : '<p class="muted">nichts mehr für heute ✿</p>'}`;
   },
-  forms: { saveTask: aufgabenPage.forms.saveTask },
+  forms: { saveTask: aufgabenPage.forms.saveTask, ...A.forms },
   edits: aufgabenPage.edits,
   inputs: aufgabenPage.inputs,
   actions: {
     ...aufgabenPage.actions,
+    ...A.actions,
     bilanz(el, ctx) { ui.bilanz = el.dataset.v === '1'; ctx.render(); },
     goto(el, ctx) { ctx.go('work', el.dataset.pg); },
     termView(el, ctx) { local.set('termView', el.dataset.v); ctx.render(); },
