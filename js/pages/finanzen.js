@@ -248,14 +248,14 @@ function saveCfgFrom(form) {
 }
 
 // pour presupuesto (personal) : net du mois — versé si saisi, sinon estimé
-/* ---------- carte des einsätze : leaflet + openstreetmap, lieux géocodés une fois (nominatim) et gardés dans settings.geo ---------- */
+/* ---------- carte des einsätze : contour de la suisse en svg (natural earth, simplifié), lieux géocodés une fois (nominatim) et gardés dans settings.geo ---------- */
 const ROLE_COL = { EL: '#7E9FD6', AU: '#7E9FD6', ZM: '#9A86C9', TM: '#D98DAE', AM: '#B8B2BE' };
 const CC = { D: 'de', I: 'it', F: 'fr', AND: 'ad', A: 'at', CH: 'ch' };
-let leaflet = null, geoBusy = false;
-const loadLeaflet = () => leaflet || (leaflet = new Promise((ok, ko) => {
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l);
-  const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload = () => ok(window.L); sc.onerror = ko; document.head.appendChild(sc);
-}));
+const CH_PATH = 'M311.7 98.6L311.4 101.8L309.2 105.1L309.9 108.1L309.2 110.6L307.7 112.3L307.7 114.8L306.2 116.9L306.5 119.7L307.7 121.1L310.7 121.4L312.1 122.6L312.6 124.6L312.6 127.2L311.9 129.7L309.9 131.4L305.0 130.2L302.5 130.4L300.8 129.9L299.6 128.5L296.6 127.5L296.9 124.3L295.6 122.3L293.9 122.3L287.3 124.1L285.5 128.5L283.6 130.9L282.8 134.6L282.6 136.6L283.6 138.3L282.6 140.3L285.5 142.5L288.7 143.0L290.2 144.7L289.7 146.9L287.7 148.8L287.0 151.2L287.7 154.0L290.7 156.9L291.4 158.7L290.7 160.6L288.7 162.0L285.8 163.0L283.6 163.0L283.6 160.8L282.8 158.9L280.1 156.6L278.6 153.0L278.6 151.0L276.4 148.3L273.7 147.8L270.7 148.3L266.3 150.6L264.8 151.2L262.1 150.0L260.6 150.8L260.6 153.0L259.7 155.4L250.5 155.7L248.8 155.2L247.6 154.2L245.4 149.3L243.1 147.9L242.7 145.4L242.2 135.8L240.4 136.1L239.2 138.0L236.2 136.5L234.8 134.8L231.6 135.3L230.3 136.5L229.1 138.8L228.6 141.4L230.1 143.4L230.1 145.6L231.1 150.6L230.6 154.0L228.6 158.2L227.6 162.0L226.1 163.6L224.7 164.7L223.9 166.7L218.5 171.2L217.0 173.1L217.0 176.6L216.3 178.8L214.1 179.7L212.3 181.0L213.3 185.8L211.1 187.8L211.8 189.7L212.8 192.4L215.0 193.0L216.5 195.1L214.6 200.1L212.3 203.0L210.4 202.5L208.1 201.5L205.4 202.3L205.9 199.6L206.2 196.7L205.2 194.0L204.0 191.8L203.0 189.7L198.5 187.1L196.3 186.6L197.8 183.1L199.8 180.7L200.8 178.3L199.0 176.0L196.1 175.6L194.3 175.1L192.9 174.3L191.4 175.5L187.0 173.6L185.0 172.8L180.5 166.2L178.6 164.2L176.9 163.3L175.1 162.5L173.6 161.5L172.7 157.4L172.9 154.9L174.1 149.6L174.4 146.8L174.4 143.7L173.9 141.5L171.2 139.8L167.2 140.7L165.5 141.7L164.0 143.2L164.0 145.2L163.1 147.9L160.3 149.6L156.9 154.0L155.4 155.0L152.5 155.7L151.0 156.4L149.7 157.7L148.8 159.6L150.5 161.5L152.7 165.3L152.7 169.0L151.2 172.3L148.3 175.0L146.3 175.3L145.1 177.0L144.8 179.2L144.6 182.1L143.6 183.7L142.4 185.4L136.7 186.8L135.0 189.1L133.5 191.0L133.0 193.0L130.5 193.2L128.8 193.2L125.3 192.0L123.6 192.4L121.4 190.0L119.4 188.3L112.3 186.6L110.6 188.3L108.3 189.5L106.4 190.5L102.2 193.4L100.0 194.2L95.0 193.7L92.1 195.2L87.9 196.9L85.9 197.4L83.7 197.4L81.5 196.9L80.0 195.9L76.8 192.5L76.1 190.7L74.8 186.8L69.4 180.2L67.9 179.5L66.4 180.5L65.0 179.7L65.2 177.3L65.7 175.3L65.2 172.8L59.8 171.6L59.8 166.3L61.0 162.8L63.5 158.1L62.0 155.4L59.5 152.7L58.3 150.5L60.3 147.1L60.8 144.6L60.0 142.5L48.9 139.3L44.3 139.3L39.8 140.2L34.2 144.2L31.9 144.7L29.5 144.9L27.5 145.6L25.3 147.4L23.3 150.1L21.8 152.2L21.8 154.5L22.3 156.6L23.1 158.2L25.3 158.4L26.0 160.9L24.3 163.0L19.9 165.8L16.4 170.1L14.2 171.1L12.0 170.1L8.8 170.2L5.6 170.9L4.1 171.9L4.8 169.7L5.6 167.9L4.3 166.3L4.1 163.8L5.6 162.8L9.8 160.8L11.5 160.8L13.0 160.4L13.2 157.7L13.7 154.9L14.9 151.8L16.2 149.1L15.2 146.4L11.0 143.2L11.2 141.0L11.0 139.0L12.0 137.0L14.4 132.9L16.9 129.9L15.2 128.0L15.9 125.5L25.0 117.0L30.0 114.3L32.4 111.6L34.7 110.5L36.1 108.9L36.4 106.4L35.4 104.7L36.6 101.0L37.4 99.3L37.4 96.8L36.4 94.9L37.1 90.5L40.6 88.7L47.7 86.3L52.4 82.9L53.9 80.6L53.1 78.7L54.1 77.2L56.3 75.8L57.8 74.7L59.8 72.1L64.2 68.2L65.7 65.9L67.7 63.9L72.4 60.5L72.1 57.9L72.4 55.9L73.8 54.6L75.8 53.0L77.8 52.0L77.5 50.0L75.6 48.1L66.2 49.7L67.4 46.8L70.1 44.4L72.1 42.1L74.1 40.5L74.3 38.5L73.6 36.2L75.3 35.3L77.3 35.7L79.0 36.0L82.5 35.3L83.9 35.7L85.9 36.3L87.6 36.2L86.4 39.0L88.4 41.6L90.4 42.1L91.6 43.3L94.5 42.1L96.5 41.7L98.5 41.7L101.2 41.9L103.2 41.2L104.4 39.4L103.9 37.2L105.6 36.2L107.4 36.8L108.6 35.7L107.8 33.8L109.6 33.3L108.6 30.9L111.1 28.7L113.0 27.4L115.5 26.5L118.9 25.5L120.4 25.4L119.7 27.9L117.2 28.6L119.7 29.9L122.1 30.6L125.1 29.9L127.8 29.4L130.3 27.4L131.5 25.5L136.7 26.2L137.7 28.6L146.5 28.9L149.7 28.2L151.0 26.9L152.2 25.9L153.7 25.0L155.4 24.2L159.6 22.8L162.8 23.3L164.3 24.8L165.5 26.2L168.0 26.9L172.4 26.9L174.4 26.5L175.4 24.3L177.3 23.0L179.6 22.8L181.3 25.2L183.0 25.7L183.5 23.5L183.5 21.1L185.0 21.8L185.2 19.4L183.5 18.9L179.3 19.3L177.3 20.5L175.1 21.0L173.6 20.3L171.9 18.9L170.4 18.4L170.4 15.7L172.9 13.4L174.1 10.7L175.4 8.6L176.9 8.3L180.5 7.6L180.8 5.4L183.8 4.9L185.0 6.3L185.2 8.8L187.0 8.8L187.2 6.6L188.7 6.3L189.9 8.3L191.1 9.3L192.6 9.3L191.9 12.0L192.6 14.2L196.6 15.6L196.6 12.9L198.3 13.0L200.5 14.2L202.2 15.9L201.0 16.9L202.2 17.9L204.2 19.4L205.7 19.8L208.4 19.6L210.9 18.8L212.1 17.6L221.0 17.9L224.7 17.9L225.6 19.4L228.4 19.4L230.8 19.9L249.8 31.6L250.3 34.0L252.3 37.0L254.7 38.0L256.7 39.9L256.7 44.1L253.2 48.8L252.8 51.5L250.0 55.1L247.8 58.8L246.8 60.6L245.6 64.0L245.4 67.4L246.6 70.4L247.3 72.1L247.3 74.2L245.6 76.7L244.9 78.5L246.3 79.0L250.5 79.7L252.0 79.4L256.9 79.2L271.0 83.4L271.7 85.1L271.2 89.0L271.2 91.0L273.7 93.6L281.1 95.9L283.8 98.5L285.3 99.3L288.2 100.3L289.7 100.3L291.4 99.8L294.4 98.3L295.4 96.6L295.6 94.4L296.9 92.7L299.1 92.9L300.8 92.7L302.0 88.5L303.8 86.6L305.7 85.5L307.7 86.5L309.2 88.8L311.4 90.5L312.4 93.1L311.7 96.4L311.7 98.6Z';
+const KX = Math.cos(46.8 * Math.PI / 180) * 100, proj = ([lat, lon]) => [(lon - 5.9) * KX, (47.85 - lat) * 100];
+const VB = [-30, -35, 382, 275]; // marge autour de la suisse (forêt-noire, lac de constance, tessin…)
+const inView = ([x, y]) => x >= VB[0] && y >= VB[1] && x <= VB[0] + VB[2] && y <= VB[1] + VB[3];
+let geoBusy = false;
 const placeOf = e => (e.ort || M.evById(e.event)?.ort || '').trim();
 async function geocode(ort) {
   const m = ort.match(/\(([A-Z]{1,3})\)\s*$/), q = ort.replace(/\([^)]*\)/g, '').replace(/\s+(SZ|ZH|BE|VD|VS|GE|GR|AG|SG|LU|TI|FR|NE)$/, ', $1').trim();
@@ -265,28 +265,33 @@ async function geocode(ort) {
 async function drawMap(list) {
   const el = document.getElementById('einsatzMap'); if (!el) return;
   const info = document.getElementById('einsatzMapInfo');
-  let L; try { L = await loadLeaflet(); } catch { if (info) info.textContent = 'karte nicht verfügbar (offline ?)'; return; }
-  if (!document.body.contains(el) || el._map) return;
-  const map = L.map(el, { scrollWheelZoom: false }).setView([46.8, 8.2], 7); el._map = map;
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© openstreetmap' }).addTo(map);
   const by = {}; let noPlace = 0;
   list.forEach(e => { const o = placeOf(e); if (!o) { noPlace++; return; } (by[o] = by[o] || []).push(e); });
-  const geo = { ...(M.settings().geo || {}) }, pts = [];
-  const add = (o, c) => {
-    const E = by[o], roles = {}; E.forEach(e => roles[e.rolle] = (roles[e.rolle] || 0) + 1);
-    const main = Object.entries(roles).sort((a, b) => b[1] - a[1])[0][0], races = [...new Set(E.map(evName))];
-    L.circleMarker(c, { radius: 6 + 3 * Math.sqrt(E.length), color: ROLE_COL[main] || '#7E9FD6', fillColor: ROLE_COL[main] || '#7E9FD6', fillOpacity: .55, weight: 2 }).addTo(map)
-      .bindPopup(`<b>${esc(o)}</b><br>${E.length} tag${E.length > 1 ? 'e' : ''} · ${Object.entries(roles).map(([k, n]) => `${n}× ${k.toLowerCase()}`).join(', ')}<br>${races.map(esc).join('<br>')}`);
-    pts.push(c);
-    if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 9 }); else map.setView(c, 9);
-  };
+  const geo = { ...(M.settings().geo || {}) };
   const todo = Object.keys(by).filter(o => !(o in geo));
-  Object.keys(by).filter(o => geo[o]).forEach(o => add(o, geo[o]));
-  const say = () => { if (info) info.textContent = `${Object.keys(by).length} orte · ${list.length} einsatztage${noPlace ? ` · ${noPlace} ohne ort` : ''}${todo.length ? ` · suche orte … (${todo.length})` : ''} · punktgrösse = anzahl tage · farbe = häufigste rolle (blau el · violett zm · rosa tm · grau am)`; };
-  say();
+  const detail = o => {
+    const E = by[o], roles = {}; E.forEach(e => roles[e.rolle] = (roles[e.rolle] || 0) + 1);
+    return { E, roles, main: Object.entries(roles).sort((a, b) => b[1] - a[1])[0][0], races: [...new Set(E.map(evName))] };
+  };
+  const txt = o => { const d = detail(o); return `${o} · ${d.E.length} tag${d.E.length > 1 ? 'e' : ''} · ${Object.entries(d.roles).map(([k, n]) => `${n}× ${k.toLowerCase()}`).join(', ')} · ${d.races.join(', ')}`; };
+  const draw = () => {
+    if (!document.body.contains(el)) return;
+    const pts = Object.keys(by).filter(o => geo[o]).map(o => ({ o, p: proj(geo[o]), d: detail(o) }));
+    const inside = pts.filter(x => inView(x.p)).sort((a, b) => b.d.E.length - a.d.E.length), out = pts.filter(x => !inView(x.p));
+    el.innerHTML = `<svg viewBox="${VB.join(' ')}" role="img" aria-label="karte der einsätze">
+      <path d="${CH_PATH}" class="ch-land"/>
+      ${inside.map(x => { const c = ROLE_COL[x.d.main] || '#7E9FD6', r = 4 + 2.2 * Math.sqrt(x.d.E.length);
+        return `<circle cx="${x.p[0].toFixed(1)}" cy="${x.p[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" fill-opacity=".6" stroke="${c}" stroke-width="1.2" data-o="${esc(x.o)}"><title>${esc(txt(x.o))}</title></circle>`; }).join('')}
+    </svg>
+    ${out.length ? `<div class="emap-aus">im ausland : ${out.map(x => `<span class="chip" data-o="${esc(x.o)}" style="border-color:${ROLE_COL[x.d.main] || '#7E9FD6'}">${esc(x.o.replace(/\s*\([^)]*\)/g, ''))} · ${x.d.E.length}</span>`).join(' ')}</div>` : ''}
+    <p class="emap-sel meta"></p>`;
+    el.querySelectorAll('[data-o]').forEach(n => n.onclick = () => { el.querySelector('.emap-sel').textContent = txt(n.dataset.o); });
+  };
+  const say = () => { if (info) info.textContent = `${Object.keys(by).length} orte · ${list.length} einsatztage${noPlace ? ` · ${noPlace} ohne ort` : ''}${todo.length ? ` · suche orte … (${todo.length})` : ''} · punktgrösse = anzahl tage · farbe = häufigste rolle (blau el · violett zm · rosa tm · grau am) · punkt antippen = details`; };
+  draw(); say();
   if (geoBusy || !todo.length) return; geoBusy = true;
   while (todo.length) {
-    const o = todo.shift(), c = await geocode(o); geo[o] = c; if (c && document.body.contains(el)) add(o, c); say();
+    const o = todo.shift(); geo[o] = await geocode(o); draw(); say();
     if (todo.length) await new Promise(r => setTimeout(r, 1100));
   }
   M.saveSettings({ geo }); geoBusy = false; say();
