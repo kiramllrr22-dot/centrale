@@ -12,7 +12,7 @@ const chf = n => (Math.round(n * 100) / 100).toLocaleString('de-CH', { minimumFr
 const chf0 = n => Math.round(n).toLocaleString('de-CH');
 
 /* ---------- réglages finance ---------- */
-const DEF = { salaries: [], rates: [], deductions: { ahv: 0, alv: 0, nbu: 0, bvgFix: 0 }, anreise: 0, payDay: 26 };
+const DEF = { salaries: [], rates: [], deductions: { ahv: 0, alv: 0, nbu: 0, bvgFix: 0 }, anreise: 0, payDay: 26, cutDay: 20 };
 export const fin = () => ({ ...DEF, ...(M.settings().finance || {}) });
 const saveFin = patch => M.saveSettings({ finance: { ...fin(), ...patch } });
 const inRange = (row, date) => (!row.from || date >= row.from) && (!row.to || date <= row.to);
@@ -30,10 +30,12 @@ export function betrag(e) {
 }
 // jour de paie : le 26, avancé au vendredi si week-end
 function payday(y, m) { const d = new Date(y, m, fin().payDay || 26); const w = d.getDay(); if (w === 6) d.setDate(d.getDate() - 1); if (w === 0) d.setDate(d.getDate() - 2); return iso(d); }
+// stichtag = « abrechnung vom … » de la feuille des pauschalen : saisi par mois (fin().cut), sinon le `cutDay` du mois (défaut 20)
+export const stichtag = (y, m) => fin().cut?.[`${y}-${pad(m + 1)}`] || iso(new Date(y, m, fin().cutDay || 20));
 export function lohnmonat(e) {
   if (e.payMonth) return e.payMonth;
   const d = parseIso(e.date), y = d.getFullYear(), m = d.getMonth();
-  const n = e.date <= payday(y, m) ? new Date(y, m, 1) : new Date(y, m + 1, 1);
+  const n = e.date <= stichtag(y, m) ? new Date(y, m, 1) : new Date(y, m + 1, 1);
   return `${n.getFullYear()}-${pad(n.getMonth() + 1)}`;
 }
 function fixlohn(ym) {
@@ -82,6 +84,8 @@ function paidRow(r) {
   const v = fin().paid?.[r.ym], diff = v != null ? v - netto(r.brutto) : null;
   return `<tr class="b"><td>ausbezahlt <small class="muted">(netto laut lohnabrechnung)</small></td><td class="num">
     <form data-form="savePaid" data-ym="${r.ym}" class="paid-form"><input type="number" step="0.05" name="paid" value="${v ?? ''}" placeholder="betrag" aria-label="ausbezahlt"><button class="btn small">ok</button></form></td></tr>
+    <tr><td>abrechnung vom <small class="muted">(datum auf der pauschalen-abrechnung · einsätze bis zu diesem tag)</small></td><td class="num">
+    <form data-form="saveCut" data-ym="${r.ym}" class="paid-form"><input type="date" name="cut" value="${esc(fin().cut?.[r.ym] || '')}" placeholder="${stichtag(+r.ym.slice(0, 4), +r.ym.slice(5) - 1)}" aria-label="abrechnung vom"><button class="btn small">ok</button></form></td></tr>
     ${diff != null ? `<tr><td>differenz zur schätzung</td><td class="num" ${Math.abs(diff) > 50 ? 'style="color:#C0587E;font-weight:600"' : ''}>${diff >= 0 ? '+' : '−'}${chf(Math.abs(diff))}</td></tr>` : ''}`;
 }
 function monthDetail(r) {
@@ -136,7 +140,7 @@ function config() {
     </table></div><button type="button" class="btn small" data-act="addSal">+ lohnperiode</button>
     <h3 class="sub">abzüge & weiteres</h3>
     <div class="fgrid"><label>ahv %${num('ahv', f.deductions.ahv)}</label><label>alv %${num('alv', f.deductions.alv)}</label><label>nbu %${num('nbu', f.deductions.nbu)}</label><label>bvg fix chf${num('bvgFix', f.deductions.bvgFix)}</label>
-      <label>anreisepauschale chf${num('anreise', f.anreise)}</label><label>zahltag (tag im monat)${num('payDay', f.payDay, 1)}</label></div>
+      <label>anreisepauschale chf${num('anreise', f.anreise)}</label><label>zahltag (tag im monat)${num('payDay', f.payDay, 1)}</label><label>stichtag pauschalen (tag, wenn kein « abrechnung vom »)${num('cutDay', f.cutDay ?? 20, 1)}</label></div>
     <div class="dlg-actions"><button class="btn primary">speichern</button></div>
     <details style="margin-top:12px"><summary>konfiguration einfügen (von claude)</summary>
       <textarea data-input="cfgPaste" rows="4" placeholder="{ … }"></textarea><button type="button" class="btn small" data-act="applyCfg" style="margin-top:6px">übernehmen</button></details>
@@ -210,6 +214,7 @@ export default {
       days.forEach((d, i) => db.put('einsatz', { ...(i ? {} : base), event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: d, rolle: v.rolle, dauer: v.dauer, anreise: i === 0 && !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null }));
       ui.edit = null; toast(days.length > 1 ? `${days.length} einsatztage gespeichert` : 'gespeichert'); ctx.render();
     },
+    saveCut(form, ctx) { const cut = { ...(fin().cut || {}) }; if (form.cut.value) cut[form.dataset.ym] = form.cut.value; else delete cut[form.dataset.ym]; saveFin({ cut }); toast('stichtag gespeichert'); ctx.render(); },
     savePaid(form, ctx) {
       const v = form.paid.value, paid = { ...(fin().paid || {}) };
       if (v === '') delete paid[form.dataset.ym]; else paid[form.dataset.ym] = +v;
@@ -231,7 +236,7 @@ function saveCfgFrom(form) {
   });
   const salaries = f.salaries.map((s, i) => ({ label: g(`s${i}label`), from: g(`s${i}from`), to: g(`s${i}to`), year100: +g(`s${i}year100`) || 0, grade: +g(`s${i}grade`) || 0 }));
   const n = k => +g(k) || 0;
-  saveFin({ rates, salaries, deductions: { ahv: n('ahv'), alv: n('alv'), nbu: n('nbu'), bvgFix: n('bvgFix') }, anreise: n('anreise'), payDay: n('payDay') || 26 });
+  saveFin({ rates, salaries, deductions: { ahv: n('ahv'), alv: n('alv'), nbu: n('nbu'), bvgFix: n('bvgFix') }, anreise: n('anreise'), payDay: n('payDay') || 26, cutDay: n('cutDay') || 20 });
 }
 
 // pour presupuesto (personal) : net du mois — versé si saisi, sinon estimé
