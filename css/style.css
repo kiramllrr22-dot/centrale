@@ -326,8 +326,9 @@ details summary { cursor: pointer; color: var(--acc-fonce); margin: 6px 0; }
 .fin-cfg th { font-weight: 400; color: var(--gris); text-align: left; padding: 4px; }
 .fin-cfg td { padding: 3px; }
 .fin-cfg input { border: 1px solid var(--ligne); border-radius: 8px; padding: 5px 6px; width: 100%; min-width: 70px; font-size: 14px; }
-.fin-cfg td.pair { display: flex; gap: 3px; min-width: 120px; }
-.fin-cfg td.pair input { min-width: 52px; }
+.fin-cfg td.pair { white-space: nowrap; }
+.fin-cfg td.pair input { width: 58px; min-width: 0; display: inline-block; margin-right: 3px; }
+.fin-cfg td.pair input + input { opacity: .75; }
 input[type=number], input[type=month] { border: 1px solid var(--ligne); border-radius: 12px; padding: 9px 12px; background: var(--surface); min-width: 0; font-size: 16px; }
 @media (max-width: 600px) { .fin-bars { gap: 3px; height: 180px; } .fin-pct { font-size: .6rem; } }
 
