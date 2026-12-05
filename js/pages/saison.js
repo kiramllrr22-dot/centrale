@@ -5,7 +5,7 @@ import { esc, fmt, iso, todayIso, parseIso, addDays, mondayOf, pad, local } from
 const MON = ['jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'];
 const ui = { start: null, view: local.get('saisonView', 'liste'), termine: local.get('saisonTermine', false) };
 const WT = ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'];
-const startMonth = () => ui.start || (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+const startMonth = () => ui.start || new Date(new Date().getFullYear(), 0, 1); // une année civile entière (jan–déc)
 const shape = l => /stnr/i.test(l) ? 'sq' : /onreg|anmeldung/i.test(l) ? 'tri' : 'dot';
 
 function render() {
@@ -37,10 +37,10 @@ function render() {
         return `<div class="sz-item ${x.d < t ? 'past' : ''}"><span class="num muted">${WT[dd.getDay()]} ${fmt(x.d)}</span><span><b style="color:${x.v.color}">●</b> ${esc(x.v.name)}</span><span class="tag">${esc(x.l)}</span>${busyW.has(wk) ? '<span class="sz-busy">volle woche</span>' : '<span></span>'}</div>`; }).join('')}</div>`; }).join('');
   const toggle = `${ui.view === 'liste' ? `<label class="chk" style="margin-left:auto"><input type="checkbox" data-change="sTermine" ${ui.termine ? 'checked' : ''}> termine als eigene zeilen</label>` : ''}<span class="filters" style="margin:0 0 0 ${ui.view === 'liste' ? '12px' : 'auto'}"><button class="${ui.view === 'liste' ? 'on' : ''}" data-act="sView" data-v="liste">liste</button><button class="${ui.view === 'frise' ? 'on' : ''}" data-act="sView" data-v="frise">zeitstrahl</button></span>`;
   if (ui.view === 'liste') return `<h1 class="title">saison</h1><p class="subtitle">${pad(evs.length)} rennen · alle termine monat für monat</p>
-    <div class="weeknav"><button class="btn small" data-act="sMove" data-n="-3" aria-label="früher">‹</button><b>${MON[s.getMonth()]} ${s.getFullYear()} – ${MON[(s.getMonth() + 11) % 12]} ${new Date(e - 1).getFullYear()}</b><button class="btn small" data-act="sMove" data-n="3" aria-label="später">›</button>${ui.start ? '<button class="btn small" data-act="sToday">heute</button>' : ''}${toggle}</div>
+    <div class="weeknav"><button class="btn small" data-act="sMove" data-n="-12" aria-label="früher">‹</button><b>${s.getFullYear()}</b><button class="btn small" data-act="sMove" data-n="12" aria-label="später">›</button>${s.getFullYear() !== new Date().getFullYear() ? '<button class="btn small" data-act="sToday">heute</button>' : ''}${toggle}</div>
     ${liste || '<p class="muted">keine rennen in diesem zeitraum.</p>'}`;
   return `<h1 class="title">saison</h1><p class="subtitle">${pad(evs.length)} rennen · ■ stnr-prod · ▲ onreg / anmeldung · ● andere termine</p>
-    <div class="weeknav"><button class="btn small" data-act="sMove" data-n="-3" aria-label="früher">‹</button><b>${MON[s.getMonth()]} ${s.getFullYear()} – ${MON[(s.getMonth() + 11) % 12]} ${new Date(e - 1).getFullYear()}</b><button class="btn small" data-act="sMove" data-n="3" aria-label="später">›</button>${ui.start ? '<button class="btn small" data-act="sToday">heute</button>' : ''}${toggle}</div>
+    <div class="weeknav"><button class="btn small" data-act="sMove" data-n="-12" aria-label="früher">‹</button><b>${s.getFullYear()}</b><button class="btn small" data-act="sMove" data-n="12" aria-label="später">›</button>${s.getFullYear() !== new Date().getFullYear() ? '<button class="btn small" data-act="sToday">heute</button>' : ''}${toggle}</div>
     <div class="card saison">
       <div class="sz-row sz-head"><span></span><div class="sz-track">${months.map(m => `<span style="left:${pos(iso(m))}%">${MON[m.getMonth()]}</span>`).join('')}</div></div>
       <div class="sz-row"><span class="muted">belastung</span><div class="sz-track">${weeks.map(w => `<i class="sz-load" style="left:${pos(w)}%;width:${700 / span}%;opacity:${Math.min(1, (load[w] || 0) / max) * .9 + .05}" title="woche ${fmt(w)} · ${load[w] || 0}"></i>`).join('')}</div></div>
