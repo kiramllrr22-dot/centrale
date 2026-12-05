@@ -122,10 +122,12 @@ export default {
           db.all('einsatz').filter(e => e.event === moved.id && e.date === x.alt).forEach(e => db.put('einsatz', { ...e, date: x.date }));
         }
         const serie = x.serie ? db.all('serie').find(s => norm(s.name).includes(norm(x.serie)))?.id || null : null;
-        if (old) { db.put('event', { ...old, serie: old.serie || serie, ort: old.ort || x.ort || '', notes: old.notes ? (x.notes && !old.notes.includes(x.notes.slice(0, 40)) ? old.notes + '\n\n' + x.notes : old.notes) : (x.notes || '') }); ids[x.k] = old.id; c.m++; return; }
+        const coll = x.mine === false ? { mine: false, kollege: x.kollege || '' } : {};
+        if (old && x.mine === false) db.all('einsatz').filter(e => e.event === old.id).forEach(e => db.del(e.id)); // course rendue à un·e collègue
+        if (old) { db.put('event', { ...old, ...coll, serie: old.serie || serie, ort: old.ort || x.ort || '', notes: old.notes ? (x.notes && !old.notes.includes(x.notes.slice(0, 40)) ? old.notes + '\n\n' + x.notes : old.notes) : (x.notes || '') }); ids[x.k] = old.id; c.m++; return; }
         const y = x.date.slice(0, 4), odoo = projs.find(p => p.endsWith(y) && w.filter(v => norm(p).includes(v)).length >= Math.min(2, w.length)) || '';
         const color = EVENT_COLORS.find(k => !used.has(k)) || EVENT_COLORS[c.e % EVENT_COLORS.length]; used.add(color);
-        ids[x.k] = db.put('event', { name: x.name, ort: x.ort || '', date: x.date, rolle: 'EL', color, odoo, ms: [{ label: 'vor ort', date: x.date }], notes: x.notes || '', mine: true, serie, links: [], kontakte: [] }); c.e++;
+        ids[x.k] = db.put('event', { name: x.name, ort: x.ort || '', date: x.date, rolle: 'EL', color, odoo, ms: [{ label: 'vor ort', date: x.date }], notes: x.notes || '', mine: true, serie, ...coll, links: [], kontakte: [] }); c.e++;
       });
       (J.tasks || []).forEach(t => {
         const ev = ids[t.event]; if (!ev) return;
