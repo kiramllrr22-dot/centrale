@@ -1,7 +1,7 @@
 // réglages (en français) : compte, cet appareil, objectifs, listes odoo, sauvegarde
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { esc, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS, hhmm, parseDuration, applyTheme } from '../util.js';
+import { esc, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS, hhmm, parseDuration, applyTheme, EVENT_COLORS } from '../util.js';
 
 const XLSX_URL = '../lib/xlsx.mjs'; // sheetjs 0.18.5, copie locale
 async function readSheet(file) {
@@ -78,7 +78,9 @@ export default {
       <section class="card"><h2 class="sec" style="margin-top:0">sauvegarde</h2>
         <p class="muted" style="font-size:.9rem">un fichier avec toutes tes données, à garder de temps en temps (en plus de la synchro).</p>
         <div class="add-row"><button class="btn" data-act="backup">télécharger une sauvegarde</button>
-        <label class="btn file">restaurer une sauvegarde<input type="file" accept=".json" data-change="restore" hidden></label></div></section>
+        <label class="btn file">restaurer une sauvegarde<input type="file" accept=".json" data-change="restore" hidden></label></div>
+        <p class="muted" style="font-size:.9rem;margin-top:12px">import d'un ancien outil (fichier <i>tide-import.json</i> préparé par claude) : ajoute sans doublons, ne remplace rien.</p>
+        <div class="add-row"><label class="btn file">importer (ancien outil)<input type="file" accept=".json" data-change="tideImport" hidden></label></div></section>
     </div>`;
   },
   actions: {
@@ -104,6 +106,28 @@ export default {
     bgVeil(el, ctx) { const b = { ...(db.single('bg') || {}) }, sp = el.dataset.sp; b[sp] = { ...(b[sp] || {}), veil: el.value }; db.putSingle('bg', b); ctx.render(); },
   },
   files: {
+    async tideImport(file, ctx) {
+      let J; try { J = JSON.parse(await file.text()); } catch { return toast('fichier illisible'); }
+      if (J?.type !== 'tide-import') return toast('ce n’est pas un fichier tide-import.json');
+      const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const words = x => norm(x).split(/[^a-z0-9]+/).filter(w => w.length > 3);
+      const ids = {}, c = { e: 0, m: 0, t: 0, w: 0 }, projs = M.odooProjects();
+      const used = new Set(M.events().map(e => e.color));
+      (J.events || []).forEach(x => {
+        const w = words(x.name), old = M.events().find(e => e.date === x.date && words(e.name).some(y => w.some(v => v.slice(0, 5) === y.slice(0, 5))));
+        if (old) { db.put('event', { ...old, ort: old.ort || x.ort || '', notes: old.notes ? (x.notes && !old.notes.includes(x.notes.slice(0, 40)) ? old.notes + '\n\n' + x.notes : old.notes) : (x.notes || '') }); ids[x.k] = old.id; c.m++; return; }
+        const y = x.date.slice(0, 4), odoo = projs.find(p => p.endsWith(y) && w.filter(v => norm(p).includes(v)).length >= Math.min(2, w.length)) || '';
+        const color = EVENT_COLORS.find(k => !used.has(k)) || EVENT_COLORS[c.e % EVENT_COLORS.length]; used.add(color);
+        ids[x.k] = db.put('event', { name: x.name, ort: x.ort || '', date: x.date, rolle: 'EL', color, odoo, ms: [{ label: 'vor ort', date: x.date }], notes: x.notes || '', mine: true, links: [], kontakte: [] }); c.e++;
+      });
+      (J.tasks || []).forEach(t => {
+        const ev = ids[t.event]; if (!ev) return;
+        if (M.tasks().some(x => x.event === ev && norm(x.title) === norm(t.title))) return;
+        db.put('task', { title: t.title, event: ev, project: db.get(ev)?.odoo || '', due: t.due || null, prio: 'normal', rec: null, vorOrt: false, done: false, nr: M.nextNr(), created: iso(today()) }); c.t++;
+      });
+      (J.wiki || []).forEach(x => { if (db.all('wseite').some(p => norm(p.title) === norm(x.title))) return; db.put('wseite', { ...x, updated: iso(today()), unread: false }); c.w++; });
+      toast(`importé : ${c.e} events (+ ${c.m} déjà là, complétés) · ${c.t} aufgaben · ${c.w} fiches wiki`, 6000); ctx.render();
+    },
     async bgPhoto(file, ctx, _f, el) {
       const sp = el?.dataset.sp || 'work';
       let img;

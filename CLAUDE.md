@@ -127,6 +127,9 @@ une course est saisie une seule fois. tout s'y rattache :
 - boda (`js/pages/boda.js`, **tout en espagnol, et kira veut qu'on lui parle de la boda en espagnol**) : `settings.boda` { fecha (défaut 2027-04-24), total (plus tard), adminLink } ; kinds `btarea` { titulo, due, done } (lista modelo `PLANTILLA` = jours avant la boda, groupée par étape), `bpartida` { nombre, previsto, real, nota, orden } (édition directe dans le tableau, partidas modelo), `bprov` { nombre, servicio, contacto, presupuesto, sena, saldoFecha, estado contactar|contactado|reservado|pagado, nota } ; alcancía « boda » affichée (`saldoHucha` de presupuesto) ; tâches boda aussi dans calendario. accès de dan : plus tard.
 - medikinet retiré ; chiffrement côté client pas fait (données protégées par la connexion + rls) — à rediscuter si besoin. nutrition & sport : à définir avec kira (p6).
 
+## import d'anciens outils
+- ⚙ sauvegarde → « importer (ancien outil) » : fichier `tide-import.json` { type: 'tide-import', events:[{k, name, ort, date, notes}], tasks:[{event: k, title, due}], wiki:[fiches wseite] } préparé par claude ; sans doublons (event = même date + un mot commun sur 5 lettres → complété, pas recréé ; tâche = même titre dans l'event ; fiche = même titre) ; projet odoo deviné (année + mots du nom). fait le 05|12|26 depuis « mes événements » (9 courses, 20 aufgaben futures, fiche wiki « nützliche links » sans mots de passe). fichier jamais dans le dépôt.
+
 ## données et confidentialité
 - site public sur github pages, **aucune donnée personnelle dans le code** (tarifs, listes odoo, réglages → base de données).
 - données dans supabase (europe), accès par connexion de kira uniquement (row level security).
