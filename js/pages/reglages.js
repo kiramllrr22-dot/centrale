@@ -114,11 +114,18 @@ export default {
       const ids = {}, c = { e: 0, m: 0, t: 0, w: 0 }, projs = M.odooProjects();
       const used = new Set(M.events().map(e => e.color));
       (J.events || []).forEach(x => {
-        const w = words(x.name), old = M.events().find(e => e.date === x.date && words(e.name).some(y => w.some(v => v.slice(0, 5) === y.slice(0, 5))));
-        if (old) { db.put('event', { ...old, ort: old.ort || x.ort || '', notes: old.notes ? (x.notes && !old.notes.includes(x.notes.slice(0, 40)) ? old.notes + '\n\n' + x.notes : old.notes) : (x.notes || '') }); ids[x.k] = old.id; c.m++; return; }
+        const w = words(x.name), same = e => words(e.name).some(y => w.some(v => v.slice(0, 5) === y.slice(0, 5)));
+        let old = M.events().find(e => e.date === x.date && same(e));
+        const moved = !old && x.alt && M.events().find(e => e.date === x.alt && same(e)); // date changée : on déplace l'event et ses einsätze
+        if (moved) {
+          old = { ...moved, date: x.date, ms: (moved.ms || []).map(m => m.date === x.alt ? { ...m, date: x.date } : m) };
+          db.all('einsatz').filter(e => e.event === moved.id && e.date === x.alt).forEach(e => db.put('einsatz', { ...e, date: x.date }));
+        }
+        const serie = x.serie ? db.all('serie').find(s => norm(s.name).includes(norm(x.serie)))?.id || null : null;
+        if (old) { db.put('event', { ...old, serie: old.serie || serie, ort: old.ort || x.ort || '', notes: old.notes ? (x.notes && !old.notes.includes(x.notes.slice(0, 40)) ? old.notes + '\n\n' + x.notes : old.notes) : (x.notes || '') }); ids[x.k] = old.id; c.m++; return; }
         const y = x.date.slice(0, 4), odoo = projs.find(p => p.endsWith(y) && w.filter(v => norm(p).includes(v)).length >= Math.min(2, w.length)) || '';
         const color = EVENT_COLORS.find(k => !used.has(k)) || EVENT_COLORS[c.e % EVENT_COLORS.length]; used.add(color);
-        ids[x.k] = db.put('event', { name: x.name, ort: x.ort || '', date: x.date, rolle: 'EL', color, odoo, ms: [{ label: 'vor ort', date: x.date }], notes: x.notes || '', mine: true, links: [], kontakte: [] }); c.e++;
+        ids[x.k] = db.put('event', { name: x.name, ort: x.ort || '', date: x.date, rolle: 'EL', color, odoo, ms: [{ label: 'vor ort', date: x.date }], notes: x.notes || '', mine: true, serie, links: [], kontakte: [] }); c.e++;
       });
       (J.tasks || []).forEach(t => {
         const ev = ids[t.event]; if (!ev) return;
@@ -128,6 +135,8 @@ export default {
       (J.einsaetze || []).forEach(x => {
         const w = words(x.name), ev = x.event ? ids[x.event] : M.events().find(e => (e.date === x.date || (e.dateEnd && e.date <= x.date && x.date <= e.dateEnd) || (x.first && e.date === x.first)) && words(e.name).some(y => w.some(v => v.slice(0, 5) === y.slice(0, 5))))?.id;
         if (db.all('einsatz').some(e => e.date === x.date && (ev ? e.event === ev : words(e.name || '').some(y => w.includes(y))))) return;
+        const loose = ev && db.all('einsatz').find(e => e.date === x.date && !e.event && words(e.name || '').some(y => w.some(v => v.slice(0, 5) === y.slice(0, 5))));
+        if (loose) { db.put('einsatz', { ...loose, event: ev, name: '' }); return; } // einsatz déjà saisi sans event → rattaché
         db.put('einsatz', { event: ev || null, name: ev ? '' : x.name, ort: x.ort || '', date: x.date, rolle: x.rolle, dauer: x.dauer || 'ganz', anreise: !!x.anreise, feiertag: !!x.feiertag, payMonth: null, betragFix: x.betragFix ?? null }); c.x = (c.x || 0) + 1;
       });
       (J.wiki || []).forEach(x => { if (db.all('wseite').some(p => norm(p.title) === norm(x.title))) return; db.put('wseite', { ...x, updated: iso(today()), unread: false }); c.w++; });
