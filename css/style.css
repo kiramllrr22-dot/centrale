@@ -605,3 +605,5 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
 .wt-box summary { cursor: pointer; list-style: none; } .wt-box { margin-bottom: 12px; }
 .prio-card { margin-bottom: 14px; border-top: 3px solid var(--acc); } .prio-card .add-row { margin: 6px 0; }
 .mv { margin-bottom: 10px; } .mv .wk-news-h b { flex: 1; }
+.emap { height: 380px; border-radius: 12px; overflow: hidden; border: 1px solid var(--ligne); background: var(--fond); }
+.emap .leaflet-popup-content { font-family: Charter, Georgia, serif; text-transform: lowercase; }

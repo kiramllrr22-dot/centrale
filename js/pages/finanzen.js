@@ -154,6 +154,8 @@ export default {
     const f = fin(), rows = monthRows(ui.year), all = einsaetze().filter(e => lohnmonat(e).startsWith(ui.year + '-'));
     const totalP = rows.reduce((a, r) => a + r.p, 0), withL = rows.filter(r => r.L && r.ym <= todayIso().slice(0, 7));
     const avg = withL.length ? withL.reduce((a, r) => a + r.pct, 0) / withL.length : null;
+    const avgB = withL.length ? withL.reduce((a, r) => a + r.brutto, 0) / withL.length : null;
+    const avgN = withL.length ? withL.reduce((a, r) => a + (f.paid?.[r.ym] ?? netto(r.brutto)), 0) / withL.length : null;
     const byRole = {}, byEvent = {};
     all.forEach(e => { const b = betrag(e); byRole[e.rolle] = (byRole[e.rolle] || 0) + b; byEvent[evName(e)] = (byEvent[evName(e)] || 0) + b; });
     const evColor = n => M.events().find(v => v.name === n)?.color;
@@ -166,7 +168,8 @@ export default {
     <div class="grid">
       <div class="card"><div class="stat num">${chf0(totalP)}</div><div class="stat-label">pauschalen ${ui.year} (chf)</div></div>
       <div class="card"><div class="stat num">${pad(all.length)}</div><div class="stat-label">einsatztage</div></div>
-      <div class="card"><div class="stat num">${avg ? Math.round(avg * 100) + ' %' : '—'}</div><div class="stat-label">ø vom 100 %-lohn</div></div>
+      <div class="card"><div class="stat num">${avg ? Math.round(avg * 100) + ' %' : '—'}</div><div class="stat-label">ø vom 100 %-lohn${withL.length ? ` · ${withL.length} monate` : ''}</div></div>
+      <div class="card"><div class="stat num">${avgB ? chf0(avgB) : '—'}</div><div class="stat-label">ø brutto / monat${avgN ? ` · netto ≈ ${chf0(avgN)}` : ''}</div></div>
       <div class="card"><div class="stat num">${chf0(Object.entries(f.paid || {}).filter(([k]) => k.startsWith(ui.year + '-')).reduce((a, [, x]) => a + x, 0))}</div><div class="stat-label">ausbezahlt ${ui.year} (chf netto)</div></div>
     </div>
     <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">monate <small>klick auf einen monat für details</small></h2>${bars(rows)}</div>
@@ -177,6 +180,9 @@ export default {
     </div>
     ${suggestions.length ? `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">events ohne einsatz <small>${suggestions.length}</small></h2>
       ${suggestions.map(v => `<div class="term"><span class="num muted">${fmt(v.date)}${v.dateEnd && v.dateEnd > v.date ? '–' + fmt(v.dateEnd) : ''}</span><span>${esc(v.name)} · ${esc(v.rolle || '')}</span><button class="btn small" data-act="fromEvent" data-id="${v.id}">+ einsatz</button></div>`).join('')}</div>` : ''}
+    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">wo ich im einsatz war <small>${ui.year}</small></h2>
+      <div id="einsatzMap" class="emap"></div><p class="meta" id="einsatzMapInfo"></p></div>
+    ${(setTimeout(() => drawMap(einsaetze().filter(e => e.date.startsWith(ui.year + ''))), 0), '')}
     <h2 class="sec">einsätze ${ui.year}</h2>
     ${form()}
     ${einsatzTable('als ssm · meine events', all.filter(isSsm), 'noch keine einsätze bei deinen events.')}
@@ -242,6 +248,50 @@ function saveCfgFrom(form) {
 }
 
 // pour presupuesto (personal) : net du mois — versé si saisi, sinon estimé
+/* ---------- carte des einsätze : leaflet + openstreetmap, lieux géocodés une fois (nominatim) et gardés dans settings.geo ---------- */
+const ROLE_COL = { EL: '#7E9FD6', AU: '#7E9FD6', ZM: '#9A86C9', TM: '#D98DAE', AM: '#B8B2BE' };
+const CC = { D: 'de', I: 'it', F: 'fr', AND: 'ad', A: 'at', CH: 'ch' };
+let leaflet = null, geoBusy = false;
+const loadLeaflet = () => leaflet || (leaflet = new Promise((ok, ko) => {
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l);
+  const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload = () => ok(window.L); sc.onerror = ko; document.head.appendChild(sc);
+}));
+const placeOf = e => (e.ort || M.evById(e.event)?.ort || '').trim();
+async function geocode(ort) {
+  const m = ort.match(/\(([A-Z]{1,3})\)\s*$/), q = ort.replace(/\([^)]*\)/g, '').replace(/\s+(SZ|ZH|BE|VD|VS|GE|GR|AG|SG|LU|TI|FR|NE)$/, ', $1').trim();
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=de&countrycodes=${m ? CC[m[1]] || 'ch' : 'ch,de,fr,it,at,ad'}&q=${encodeURIComponent(q)}`;
+  try { const j = await (await fetch(url)).json(); return j[0] ? [+j[0].lat, +j[0].lon] : null; } catch { return null; }
+}
+async function drawMap(list) {
+  const el = document.getElementById('einsatzMap'); if (!el) return;
+  const info = document.getElementById('einsatzMapInfo');
+  let L; try { L = await loadLeaflet(); } catch { if (info) info.textContent = 'karte nicht verfügbar (offline ?)'; return; }
+  if (!document.body.contains(el) || el._map) return;
+  const map = L.map(el, { scrollWheelZoom: false }).setView([46.8, 8.2], 7); el._map = map;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© openstreetmap' }).addTo(map);
+  const by = {}; let noPlace = 0;
+  list.forEach(e => { const o = placeOf(e); if (!o) { noPlace++; return; } (by[o] = by[o] || []).push(e); });
+  const geo = { ...(M.settings().geo || {}) }, pts = [];
+  const add = (o, c) => {
+    const E = by[o], roles = {}; E.forEach(e => roles[e.rolle] = (roles[e.rolle] || 0) + 1);
+    const main = Object.entries(roles).sort((a, b) => b[1] - a[1])[0][0], races = [...new Set(E.map(evName))];
+    L.circleMarker(c, { radius: 6 + 3 * Math.sqrt(E.length), color: ROLE_COL[main] || '#7E9FD6', fillColor: ROLE_COL[main] || '#7E9FD6', fillOpacity: .55, weight: 2 }).addTo(map)
+      .bindPopup(`<b>${esc(o)}</b><br>${E.length} tag${E.length > 1 ? 'e' : ''} · ${Object.entries(roles).map(([k, n]) => `${n}× ${k.toLowerCase()}`).join(', ')}<br>${races.map(esc).join('<br>')}`);
+    pts.push(c);
+    if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 9 }); else map.setView(c, 9);
+  };
+  const todo = Object.keys(by).filter(o => !(o in geo));
+  Object.keys(by).filter(o => geo[o]).forEach(o => add(o, geo[o]));
+  const say = () => { if (info) info.textContent = `${Object.keys(by).length} orte · ${list.length} einsatztage${noPlace ? ` · ${noPlace} ohne ort` : ''}${todo.length ? ` · suche orte … (${todo.length})` : ''} · punktgrösse = anzahl tage · farbe = häufigste rolle (blau el · violett zm · rosa tm · grau am)`; };
+  say();
+  if (geoBusy || !todo.length) return; geoBusy = true;
+  while (todo.length) {
+    const o = todo.shift(), c = await geocode(o); geo[o] = c; if (c && document.body.contains(el)) add(o, c); say();
+    if (todo.length) await new Promise(r => setTimeout(r, 1100));
+  }
+  M.saveSettings({ geo }); geoBusy = false; say();
+}
+
 export function nettoMonat(ym) {
   const paid = fin().paid?.[ym];
   if (paid != null) return { v: paid, real: true };
