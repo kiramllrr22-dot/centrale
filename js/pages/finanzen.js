@@ -23,6 +23,7 @@ const daysBetween = (a, b) => { const out = [], d = parseIso(a), e = parseIso(b 
 const wd = date => parseIso(date).getDay(); // 0 = so
 export const isPauschalTag = e => e.feiertag || [5, 6, 0].includes(wd(e.date));
 export function betrag(e) {
+  if (e.betragFix != null && e.betragFix !== '') return +e.betragFix; // montant réel de la feuille d'abrechnung
   const f = fin(), row = f.rates.find(r => inRange(r, e.date));
   if (!row || !isPauschalTag(e)) return 0;
   const r = row[e.rolle] || row[e.rolle === 'AU' ? 'EL' : 'TM'] || [0, 0];
@@ -62,7 +63,7 @@ function einsatzTable(title, list, empty) {
   return `<h3 class="sub">${title} <small class="muted">${pad(list.length)} · chf ${chf0(list.reduce((a, e) => a + betrag(e), 0))}</small></h3>
   <div class="card" style="padding:6px 10px;overflow-x:auto">${list.length ? `<table class="entries"><tr><th>datum</th><th>event</th><th>rolle</th><th>dauer</th><th>lohnmonat</th><th>betrag</th><th></th></tr>
     ${list.map(e => `<tr><td class="num">${fmt(e.date)}</td><td>${esc(evName(e))}${e.ort ? ' · ' + esc(e.ort) : ''}</td><td>${esc(e.rolle)}</td><td>${e.dauer === 'halb' ? '½ tag' : 'ganzer tag'}${e.anreise ? ' + anreise' : ''}</td><td>${MONATE[+lohnmonat(e).slice(5) - 1]}</td>
-      <td class="num">${isPauschalTag(e) ? chf0(betrag(e)) : '<span class="warn" title="mo–do : stunden statt pauschale">stunden</span>'}</td>
+      <td class="num">${isPauschalTag(e) || (e.betragFix != null && e.betragFix !== '') ? chf0(betrag(e)) : '<span class="warn" title="mo–do : stunden statt pauschale">stunden</span>'}</td>
       <td style="white-space:nowrap"><button class="ico" data-act="editEinsatz" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEinsatz" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`).join('')}</table>` : `<p class="muted">${empty}</p>`}</div>`;
 }
 
@@ -117,6 +118,7 @@ function form() {
       <label>rolle<select name="rolle">${ROLLEN.map(r => `<option ${e?.rolle === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
       <label>dauer<select name="dauer"><option value="ganz">ganzer tag</option><option value="halb" ${e?.dauer === 'halb' ? 'selected' : ''}>halber tag (anreise nach 13 uhr)</option></select></label>
       <label>lohnmonat (leer = automatisch)<input type="month" name="payMonth" value="${esc(e?.payMonth || '')}"></label>
+      <label>betrag laut abrechnung (leer = tarif)<input type="number" step="0.05" name="betragFix" value="${e?.betragFix ?? ''}" placeholder="z.b. 600"></label>
     </div>
     <div class="add-row" style="margin-top:8px">
       <label class="chk"><input type="checkbox" name="anreise" ${e?.anreise ? 'checked' : ''}> anreise am vorabend (ab 17 uhr)</label>
@@ -211,7 +213,7 @@ export default {
       if (!v.event && !v.name.trim()) return toast('event wählen oder namen eingeben');
       const base = ui.edit ? db.get(ui.edit) : {};
       const days = ui.edit ? [v.date] : daysBetween(v.date, v.dateEnd);
-      days.forEach((d, i) => db.put('einsatz', { ...(i ? {} : base), event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: d, rolle: v.rolle, dauer: v.dauer, anreise: i === 0 && !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null }));
+      days.forEach((d, i) => db.put('einsatz', { ...(i ? {} : base), event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: d, rolle: v.rolle, dauer: v.dauer, anreise: i === 0 && !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null, betragFix: i === 0 && v.betragFix !== '' && v.betragFix != null ? +v.betragFix : null }));
       ui.edit = null; toast(days.length > 1 ? `${days.length} einsatztage gespeichert` : 'gespeichert'); ctx.render();
     },
     saveCut(form, ctx) { const cut = { ...(fin().cut || {}) }; if (form.cut.value) cut[form.dataset.ym] = form.cut.value; else delete cut[form.dataset.ym]; saveFin({ cut }); toast('stichtag gespeichert'); ctx.render(); },
