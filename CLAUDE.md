@@ -128,7 +128,7 @@ une course est saisie une seule fois. tout s'y rattache :
 - medikinet retiré ; chiffrement côté client pas fait (données protégées par la connexion + rls) — à rediscuter si besoin. nutrition & sport : à définir avec kira (p6).
 
 ## import d'anciens outils
-- ⚙ sauvegarde → « importer (ancien outil) » : fichier `tide-import.json` { type: 'tide-import', events:[{k, name, ort, date, notes}], tasks:[{event: k, title, due}], wiki:[fiches wseite] } préparé par claude ; sans doublons (event = même date + un mot commun sur 5 lettres → complété, pas recréé ; tâche = même titre dans l'event ; fiche = même titre) ; projet odoo deviné (année + mots du nom). fait le 05|12|26 depuis « mes événements » (9 courses, 20 aufgaben futures, fiche wiki « nützliche links » sans mots de passe). fichier jamais dans le dépôt.
+- ⚙ sauvegarde → « importer (ancien outil) » : fichier `tide-import.json` { type: 'tide-import', events:[{k, name, ort, date, notes}], tasks:[{event: k, title, due}], wiki:[fiches wseite] } préparé par claude ; sans doublons (event = même date + un mot commun sur 5 lettres → complété, pas recréé ; tâche = même titre dans l'event ; fiche = même titre) ; projet odoo deviné (année + mots du nom). + einsaetze:[{name, ort, date, rolle, dauer, anreise, feiertag, first?}] (rattachés à l’event de même date si trouvé, sans doublon date+event/nom). fait le 05|12|26 depuis « mes événements » (9 courses, 20 aufgaben futures, fiche wiki « nützliche links » sans mots de passe) + 33 jours d’einsatz tirés du dossier outlook « einsatz tm | zm | el » (mars 2026 – févr. 2027). fichier jamais dans le dépôt.
 
 ## données et confidentialité
 - site public sur github pages, **aucune donnée personnelle dans le code** (tarifs, listes odoo, réglages → base de données).
