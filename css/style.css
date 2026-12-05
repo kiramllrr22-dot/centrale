@@ -610,3 +610,6 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
 .emap circle { cursor: pointer; }
 .emap-aus { margin-top: .4rem; font-size: .9em; }
 .emap-aus .chip { cursor: pointer; border: 1.5px solid; }
+
+.szr.kolleg { opacity: .55; }
+.szr.kolleg .szr-name { font-weight: 400; }
