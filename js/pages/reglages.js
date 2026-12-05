@@ -125,8 +125,13 @@ export default {
         if (M.tasks().some(x => x.event === ev && norm(x.title) === norm(t.title))) return;
         db.put('task', { title: t.title, event: ev, project: db.get(ev)?.odoo || '', due: t.due || null, prio: 'normal', rec: null, vorOrt: false, done: false, nr: M.nextNr(), created: iso(today()) }); c.t++;
       });
+      (J.einsaetze || []).forEach(x => {
+        const w = words(x.name), ev = x.event ? ids[x.event] : M.events().find(e => (e.date === x.date || (e.dateEnd && e.date <= x.date && x.date <= e.dateEnd) || (x.first && e.date === x.first)) && words(e.name).some(y => w.some(v => v.slice(0, 5) === y.slice(0, 5))))?.id;
+        if (db.all('einsatz').some(e => e.date === x.date && (ev ? e.event === ev : words(e.name || '').some(y => w.includes(y))))) return;
+        db.put('einsatz', { event: ev || null, name: ev ? '' : x.name, ort: x.ort || '', date: x.date, rolle: x.rolle, dauer: x.dauer || 'ganz', anreise: !!x.anreise, feiertag: !!x.feiertag, payMonth: null }); c.x = (c.x || 0) + 1;
+      });
       (J.wiki || []).forEach(x => { if (db.all('wseite').some(p => norm(p.title) === norm(x.title))) return; db.put('wseite', { ...x, updated: iso(today()), unread: false }); c.w++; });
-      toast(`importé : ${c.e} events (+ ${c.m} déjà là, complétés) · ${c.t} aufgaben · ${c.w} fiches wiki`, 6000); ctx.render();
+      toast(`importé : ${c.e} events (+ ${c.m} déjà là, complétés) · ${c.t} aufgaben · ${c.x || 0} einsätze · ${c.w} fiches wiki`, 6000); ctx.render();
     },
     async bgPhoto(file, ctx, _f, el) {
       const sp = el?.dataset.sp || 'work';
