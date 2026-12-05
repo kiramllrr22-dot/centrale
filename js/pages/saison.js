@@ -24,12 +24,15 @@ function render() {
   // vue liste : mois par mois, toutes les dates (courses + termine) dans l'ordre
   const items = [];
   evs.forEach(v => { if (v.date >= from && v.date <= to) items.push({ d: v.date, v, l: 'rennen', race: true }); (v.ms || []).forEach(m => { if (m.date && m.date >= from && m.date <= to) items.push({ d: m.date, v, l: m.label }); }); });
+  // courses rendues à un·e collègue : visibles en gris dans la liste, sans compter dans la charge
+  M.events().filter(v => !M.isMine(v) && v.date >= from && v.date <= to).forEach(v => items.push({ d: v.date, v, l: 'rennen', race: true, kolleg: true }));
   items.sort((a, b) => a.d.localeCompare(b.d) || (b.race ? 1 : 0) - (a.race ? 1 : 0));
   const busyW = new Set(busy);
   const liste = months.map(m => { const ym = iso(m).slice(0, 7), L = items.filter(x => x.d.startsWith(ym)); if (!L.some(x => x.race || ui.termine)) return '';
-    return `<div class="card sz-month"><h2 class="sec" style="margin-top:0">${MON[m.getMonth()]} ${m.getFullYear()} <small>${L.filter(x => x.race).length} rennen</small></h2>
+    return `<div class="card sz-month"><h2 class="sec" style="margin-top:0">${MON[m.getMonth()]} ${m.getFullYear()} <small>${L.filter(x => x.race && !x.kolleg).length} rennen</small></h2>
       ${L.filter(x => x.race || ui.termine).map(x => { const wk = iso(mondayOf(parseIso(x.d))), dd = parseIso(x.d);
         if (x.race) { const ms = (x.v.ms || []).filter(m => m.date).sort((a, b) => a.date.localeCompare(b.date));
+          if (x.kolleg) return `<div class="szr kolleg" style="--c:#B8B2BE"><div class="szr-day"><b>${dd.getDate()}</b><span>${WT[dd.getDay()]}</span></div><div><div class="szr-name">${esc(x.v.name)} <small class="muted">· macht ${esc(x.v.kollege || 'kollege')}</small></div></div><span></span></div>`;
           return `<div class="szr ${x.d < t ? 'past' : ''}" style="--c:${x.v.color}"><div class="szr-day"><b>${dd.getDate()}</b><span>${WT[dd.getDay()]}</span></div>
             <div><div class="szr-name">${esc(x.v.name)}${x.v.ort ? ` <small class="muted">· ${esc(x.v.ort)}</small>` : ''}</div>
             ${!ui.termine && ms.length ? `<div class="szr-ms">${ms.map(m => `<span class="${m.date < t ? 'done' : ''}">${esc(m.label)} ${fmt(m.date).slice(0, 5)}</span>`).join('')}</div>` : ''}</div>
