@@ -87,7 +87,7 @@ function paidRow(r) {
     <form data-form="savePaid" data-ym="${r.ym}" class="paid-form"><input type="number" step="0.05" name="paid" value="${v ?? ''}" placeholder="betrag" aria-label="ausbezahlt"><button class="btn small">ok</button></form></td></tr>
     <tr><td>abrechnung vom <small class="muted">(datum auf der pauschalen-abrechnung · einsätze bis zu diesem tag)</small></td><td class="num">
     <form data-form="saveCut" data-ym="${r.ym}" class="paid-form"><input type="date" name="cut" value="${esc(fin().cut?.[r.ym] || '')}" placeholder="${stichtag(+r.ym.slice(0, 4), +r.ym.slice(5) - 1)}" aria-label="abrechnung vom"><button class="btn small">ok</button></form></td></tr>
-    ${diff != null ? `<tr><td>differenz zur schätzung</td><td class="num" ${Math.abs(diff) > 50 ? 'style="color:#C0587E;font-weight:600"' : ''}>${diff >= 0 ? '+' : '−'}${chf(Math.abs(diff))}</td></tr>` : ''}`;
+    ${diff != null ? `<tr><td>differenz zur schätzung</td><td class="num" ${Math.abs(diff) > 50 ? 'style="color:#C0587E;font-weight:600"' : ''}>${Math.abs(diff) < 5 ? '0 ✓' : (diff >= 0 ? '+' : '−') + chf(Math.abs(diff))}</td></tr>` : ''}`;
 }
 function monthDetail(r) {
   if (!r) return '';
