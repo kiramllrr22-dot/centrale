@@ -2,7 +2,7 @@
 // qui génère les tâches de chaque course. les courses de collègues restent visibles, sans compter pour moi.
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { $, esc, pad, fmt, daysTo, iso, addDays, parseIso, shortOdoo, EVENT_COLORS, ROLES, toast } from '../util.js';
+import { $, esc, pad, fmt, daysTo, iso, addDays, parseIso, shortOdoo, EVENT_COLORS, ROLES, toast, rolleTxt } from '../util.js';
 
 const ui = { open: null, edit: null, addRace: false };
 const blank = () => ({ name: '', color: EVENT_COLORS[(M.series().length + 2) % EVENT_COLORS.length], odoo: '', notes: '', tasks: [{ title: 'onreg konfigurieren', offset: -28, vorOrt: false }, { title: 'stnr-datei prüfen', offset: -10, vorOrt: false }, { title: 'startlisten prüfen', offset: -2, vorOrt: false }, { title: 'zeitmessung aufbauen', offset: 0, vorOrt: true }, { title: 'ranglisten kontrollieren', offset: 1, vorOrt: false }], ms: [{ label: 'onreg schluss', offset: -5 }, { label: 'stnr-prod', offset: -10 }, { label: 'vor ort', offset: 0 }] });
@@ -68,12 +68,12 @@ function detail(s) {
       const past = r.date && daysTo(r.date) < 0;
       return `<div class="race ${M.isMine(r) ? '' : 'other'} ${past ? 'past' : ''}" style="--gc:${s.color}">
         <div class="race-date num">${r.date ? fmt(r.date) : '—'}</div><div class="race-name">${esc(r.name)}${r.ort ? ' · ' + esc(r.ort) : ''}</div>
-        <div class="race-meta">${M.isMine(r) ? `${esc(r.rolle || '')} · ${pad(done)}/${pad(open + done)} aufgaben` : `<span class="tag">${esc(r.kollege || 'kolleg·in')}</span>`}</div>
+        <div class="race-meta">${M.isMine(r) ? `${esc(rolleTxt(r))} · ${pad(done)}/${pad(open + done)} aufgaben` : `<span class="tag">${esc(r.kollege || 'kolleg·in')}</span>`}</div>
         ${M.isMine(r) ? `<button class="btn small" data-act="applyTpl" data-id="${r.id}" title="fehlende aufgaben aus der vorlage ergänzen">vorlage ↻</button>` : ''}</div>`;
     }).join('') || '<p class="muted">noch keine rennen.</p>'}</div>
     ${ui.addRace ? `<form class="card add" data-form="addRace">
       <div class="fgrid"><label>name<input type="text" name="name" value="${esc(s.name)} ${pad(races.length + 1)}" required></label><label>ort<input type="text" name="ort"></label>
-        <label>datum<input type="date" name="date" required></label><label>meine rolle<select name="rolle">${ROLES.map(r => `<option>${r}</option>`).join('')}</select></label>
+        <label>datum<input type="date" name="date" required></label><label>meine rolle<select name="rolle">${ROLES.map(r => `<option>${r}</option>`).join('')}</select></label><label>vor ort (wer, bei ssm)<input type="text" name="vorOrtWer" placeholder="name"></label>
         <label class="wide">odoo-projekt<input type="text" name="odoo" list="odooList3"><datalist id="odooList3">${M.odooProjects().map(p => `<option value="${esc(p)}">${esc(shortOdoo(p))}</option>`).join('')}</datalist></label></div>
       <div class="add-row" style="margin-top:8px"><label class="chk"><input type="radio" name="who" value="me" checked> ich bin zuständig</label><label class="chk"><input type="radio" name="who" value="other"> kolleg·in : <input type="text" name="kollege" placeholder="name" style="max-width:140px"></label></div>
       <div class="dlg-actions"><button type="button" class="btn" data-act="cancelRace">abbrechen</button><button class="btn primary">rennen anlegen</button></div></form>`
@@ -118,7 +118,7 @@ export default {
     },
     addRace(form, ctx) {
       const v = Object.fromEntries(new FormData(form)), s = db.get(ui.open), mine = v.who !== 'other';
-      const id = db.put('event', { name: v.name.trim(), ort: v.ort.trim(), date: v.date, rolle: mine ? v.rolle : '', color: s.color, odoo: v.odoo.trim(), serie: s.id, mine, kollege: mine ? '' : v.kollege.trim(), ms: [], notes: '' });
+      const id = db.put('event', { name: v.name.trim(), ort: v.ort.trim(), date: v.date, rolle: mine ? v.rolle : '', vorOrtWer: mine && v.rolle === 'SSM' ? (v.vorOrtWer || '').trim() : '', color: s.color, odoo: v.odoo.trim(), serie: s.id, mine, kollege: mine ? '' : v.kollege.trim(), ms: [], notes: '' });
       const n = mine ? applyTemplate(s, db.get(id)) : 0;
       ui.addRace = false; toast(mine ? `rennen angelegt · ${n} aufgaben erstellt` : 'rennen angelegt (kolleg·in)'); ctx.render();
     },

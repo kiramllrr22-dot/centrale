@@ -1,6 +1,6 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { $, esc, pad, fmt, daysTo, shortOdoo, EVENT_COLORS, ROLES, MS_PRESETS } from '../util.js';
+import { $, esc, pad, fmt, daysTo, shortOdoo, EVENT_COLORS, ROLES, MS_PRESETS, rolleTxt } from '../util.js';
 import * as A from '../arbeit.js';
 
 const ui = { draft: null, past: false, q: '' };
@@ -13,7 +13,7 @@ function blank() {
 // relit le formulaire dans le brouillon (pour ne rien perdre en ajoutant une ligne)
 function collect(form) {
   const d = ui.draft;
-  ['name', 'ort', 'date', 'dateEnd', 'rolle', 'odoo', 'notes', 'kollege'].forEach(k => d[k] = form[k].value.trim());
+  ['name', 'ort', 'date', 'dateEnd', 'rolle', 'odoo', 'notes', 'kollege', 'vorOrtWer'].forEach(k => d[k] = (form[k]?.value || '').trim());
   d.serie = form.serie.value || null; d.mine = form.who.value !== 'other';
   d.color = form.color.value || d.color;
   A.collectId(form, d);
@@ -30,6 +30,7 @@ function editor() {
       <label>datum (von)<input type="date" name="date" value="${esc(d.date)}"></label>
       <label>bis (mehrtägig)<input type="date" name="dateEnd" value="${esc(d.dateEnd || '')}"></label>
       <label>meine rolle<select name="rolle">${ROLES.map(r => `<option ${d.rolle === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+      <label>vor ort (wer, bei ssm)<input type="text" name="vorOrtWer" value="${esc(d.vorOrtWer || '')}" placeholder="name"></label>
       <label class="wide">odoo-projekt<input type="text" name="odoo" list="odooList" value="${esc(d.odoo)}" placeholder="${projects.length ? 'tippen zum suchen …' : 'zuerst die odoo-liste in den réglages importieren'}">
         <datalist id="odooList">${projects.map(p => `<option value="${esc(p)}">${esc(shortOdoo(p))}</option>`).join('')}</datalist></label>
     </div>
@@ -61,7 +62,7 @@ export default {
       const open = tasks.filter(t => t.event === e.id && !M.isDone(t)).length;
       return `<div class="card ev ${M.isMine(e) ? '' : 'other'}" style="--gc:${e.color}"><div class="bar"></div><div>
         <div class="ev-name">${esc(e.name)}${e.ort ? ' · ' + esc(e.ort) : ''}${e.serie && db.get(e.serie) ? ` <span class="tag">${esc(db.get(e.serie).name)}</span>` : ''}${M.isMine(e) ? '' : ` <span class="tag jaune">${esc(e.kollege || 'kolleg·in')}</span>`}</div>
-        <div class="odoo">${!M.isMine(e) ? 'zuständig : ' + esc(e.kollege || 'kolleg·in') + (e.odoo ? ' · odoo : ' + esc(shortOdoo(e.odoo)) : '') : `${e.odoo ? 'odoo : ' + esc(shortOdoo(e.odoo)) : '<span class="warn">kein odoo-projekt</span>'} · rolle ${esc(e.rolle)} · ${pad(open)} offene aufgaben`}</div>
+        <div class="odoo">${!M.isMine(e) ? 'zuständig : ' + esc(e.kollege || 'kolleg·in') + (e.odoo ? ' · odoo : ' + esc(shortOdoo(e.odoo)) : '') : `${e.odoo ? 'odoo : ' + esc(shortOdoo(e.odoo)) : '<span class="warn">kein odoo-projekt</span>'} · rolle ${esc(rolleTxt(e))} · ${pad(open)} offene aufgaben`}</div>
         <div class="milestones">${(e.ms || []).filter(m => m.date).sort((a, b) => a.date.localeCompare(b.date)).map(m => `<span class="ms ${daysTo(m.date) < 0 ? 'past' : m === nextMs ? 'next' : ''}">${esc(m.label)} · ${fmt(m.date)}</span>`).join('')}</div>
         ${e.notes ? `<div class="notes">⚑ ${esc(e.notes)}</div>` : ''}
         ${A.idCard(e)}${A.waitPanel(e)}${A.mailPanel(e)}
