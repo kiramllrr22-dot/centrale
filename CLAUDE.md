@@ -30,6 +30,7 @@
 - sur l'ordi de travail, l'espace personal est masqué par défaut (à faire en phase 1).
 
 ## principe central : l'event
+- page events : filtres alle · ich vor ort · nur ssm · kolleg·innen (+ recherche, vergangene).
 une course est saisie une seule fois. tout s'y rattache :
 - dates clés (anmeldung offen, onreg schluss, stnr-prod, startlisten, vor ort…)
 - aufgaben (avec drapeau « vor ort »)
