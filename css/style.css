@@ -365,7 +365,7 @@ input[type=number], input[type=month] { border: 1px solid var(--ligne); border-r
 .df-sec { margin-bottom: 10px; padding: 10px 16px; }
 .df-sec summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; padding: 4px 0; }
 .df-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-top: 1px solid var(--ligne-douce); }
-.df-item .chk { flex: 1; color: var(--encre); align-items: flex-start; }
+.df-item .chk { flex: 1; min-width: 0; color: var(--encre); align-items: flex-start; white-space: normal; }
 .df-item .chk input { margin-top: 4px; }
 .df-item.done span { text-decoration: line-through; color: var(--gris); }
 .code { border: 1px solid var(--acc); background: var(--acc-pale); color: var(--acc-fonce); border-radius: 8px; padding: 2px 8px; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; text-transform: none; }
