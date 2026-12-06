@@ -1,9 +1,9 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { $, esc, pad, fmt, daysTo, shortOdoo, EVENT_COLORS, ROLES, MS_PRESETS, rolleTxt, rolleSelect } from '../util.js';
+import { $, esc, pad, fmt, daysTo, shortOdoo, EVENT_COLORS, ROLES, MS_PRESETS, rolleTxt, rolleSelect, vorOrtIch } from '../util.js';
 import * as A from '../arbeit.js';
 
-const ui = { draft: null, past: false, q: '' };
+const ui = { draft: null, past: false, q: '', filt: 'alle' };
 
 const EMPTY_LINKS = () => ['emm', 'onreg', 'rr14', 'racemap'].map(t => ({ t, url: '' }));
 function blank() {
@@ -51,11 +51,13 @@ function editor() {
 export default {
   render() {
     const list = M.events().filter(e => (ui.past ? true : !e.date || daysTo(e.date) >= -1))
+      .filter(e => ui.filt === 'vorort' ? (M.isMine(e) ? vorOrtIch(e) : db.all('einsatz').some(x => x.event === e.id)) : ui.filt === 'ssm' ? M.isMine(e) && !vorOrtIch(e) : ui.filt === 'kollege' ? !M.isMine(e) : true)
       .filter(e => !ui.q || (e.name + ' ' + e.ort + ' ' + (e.odoo || '')).toLowerCase().includes(ui.q.toLowerCase()));
     const tasks = M.tasks();
     return `<h1 class="title">events</h1><p class="subtitle">alle rennen mit ihren wichtigen terminen</p>
     ${ui.draft ? editor() : `<div class="toolbar"><button class="btn primary" data-act="newEvent">+ neues event</button>
       <input type="search" data-input="evSearch" value="${esc(ui.q)}" placeholder="suchen …" aria-label="suchen">
+      <span class="filters">${[['alle', 'alle'], ['vorort', 'ich vor ort'], ['ssm', 'nur ssm'], ['kollege', 'kolleg·innen']].map(([k, l]) => `<button class="${ui.filt === k ? 'on' : ''}" data-act="evFilt" data-f="${k}">${l}</button>`).join('')}</span>
       <label class="chk"><input type="checkbox" data-act="togglePast" ${ui.past ? 'checked' : ''}> vergangene</label></div>`}
     ${list.map(e => {
       const nextMs = (e.ms || []).find(m => m.date && daysTo(m.date) >= 0);
@@ -81,6 +83,7 @@ export default {
     ktAdd(el, ctx) { collect(el.form); ui.draft.kontakte = [...(ui.draft.kontakte || []), { name: '', rolle: '', tel: '', mail: '' }]; ctx.render(); },
     ktDel(el, ctx) { collect(el.form); ui.draft.kontakte.splice(+el.dataset.i, 1); ctx.render(); },
     ...A.actions,
+    evFilt(el, ctx) { ui.filt = el.dataset.f; ctx.render(); },
     togglePast(el, ctx) { ui.past = el.checked; ctx.render(); },
     delEvent(el, ctx) {
       const e = db.get(el.dataset.id);
