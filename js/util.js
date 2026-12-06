@@ -40,7 +40,9 @@ export const DEFAULT_TASKS = ['SSM: Vorbereitungsarbeiten', 'SSM: Onreg Konfig',
 export const shortTask = t => String(t || '').replace(/^SSM:\s*/, '').replace(' (SSM)', '');
 
 export const EVENT_COLORS = ['#7E9FD6', '#D98DAE', '#9A86C9', '#9FD8D8', '#E8B98A', '#8FCBA0', '#E6C36A', '#B39DDB', '#F2A7A7', '#86B6C9'];
-export const ROLES = ['EL', 'ZM', 'TM', 'AM', 'andere'];
+export const ROLES = ['EL', 'SSM', 'ZM', 'TM', 'AM', 'andere'];
+// ssm = zuständig, aber nicht vor ort (vorOrtWer = wer vor ort ist)
+export const rolleTxt = e => e?.rolle === 'SSM' ? 'ssm' + (e.vorOrtWer ? ' · vor ort : ' + e.vorOrtWer : ' · nicht vor ort') : (e?.rolle || '');
 export const MS_PRESETS = ['anmeldung offen', 'onreg schluss', 'stnr-prod', 'startlisten', 'vor ort', 'nachbearbeitung', 'abrechnung'];
 
 /* ---------- petit stockage local par appareil (non synchronisé) ---------- */

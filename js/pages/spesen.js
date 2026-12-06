@@ -24,6 +24,9 @@ const loadExcel = () => excelP ||= new Promise((res, rej) => { const s = documen
 const b64ToBuf = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
 const bufToB64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
 
+// ligne du formulaire où va un ticket (même ordre que buildXlsx)
+const zeileOf = (s, list) => { const rows = list.filter(x => !x.ohneBeleg && x.kategorie === s.kategorie), i = rows.indexOf(s); return i < 0 || i > 21 ? null : (s.kategorie === 'diverse' ? 12 : 11) + i; };
+
 async function buildXlsx() {
   const v = db.single('vorlage'); if (!v.b64) throw new Error('vorlage fehlt');
   const ExcelJS = await loadExcel(), wb = new ExcelJS.Workbook();
@@ -61,6 +64,20 @@ async function buildXlsx() {
   ob.forEach((s, i) => { const r = 37 + i; z.getCell('A' + r).value = [s.lieferant, s.anlass].filter(Boolean).join(' · ');
     if (s.currency === 'EUR') { z.getCell('C' + r).value = +s.betrag; obE += +s.betrag; } else { z.getCell('E' + r).value = +s.betrag; obC += +s.betrag; } });
   res(z, 'C40', obE); res(z, 'E40', obC);
+  // feuille d'aide : chaque ticket avec sa photo et l'endroit où il va (blatt + zeile)
+  const bl = list.filter(s => s.beleg && !s.ohneBeleg);
+  if (bl.length) {
+    const h = wb.addWorksheet('Belege (Hilfe)');
+    h.columns = [{ header: 'Nr', width: 5 }, { header: 'Blatt', width: 14 }, { header: 'Zeile', width: 7 }, { header: 'Datum', width: 11 }, { header: 'Lieferant', width: 22 }, { header: 'Betrag', width: 11 }, { header: 'Beleg', width: 30 }];
+    h.getRow(1).font = { bold: true };
+    bl.forEach((s, i) => {
+      const r = i + 2, sheet = KATS.find(k => k[0] === s.kategorie)?.[2] || '';
+      h.addRow([i + 1, sheet, zeileOf(s, list) ?? '—', de(s.date), s.lieferant || '', `${(+s.betrag).toFixed(2)} ${s.currency}`]);
+      h.getRow(r).height = 165; h.getRow(r).alignment = { vertical: 'top' };
+      const img = wb.addImage({ base64: s.beleg, extension: 'jpeg' });
+      h.addImage(img, { tl: { col: 6, row: r - 1 }, ext: { width: 160, height: 215 } });
+    });
+  }
   wb.calcProperties.fullCalcOnLoad = true;
   const buf = await wb.xlsx.writeBuffer();
   return { buf, over, tooMany: kms().length > 4 || list.filter(s => s.ohneBeleg).length > 3 };
@@ -88,7 +105,7 @@ function draftForm() {
 function printView(list) {
   return `<div class="print-belege"><h1 class="title">belege ${esc(ui.month)}</h1>${KATS.map(([k, l]) => {
     const rows = list.filter(s => s.kategorie === k && s.beleg && !s.ohneBeleg);
-    return rows.length ? `<h2 class="sec">${l}</h2><div class="beleg-grid">${rows.map(s => `<figure><img src="${s.beleg}" alt=""><figcaption>${fmt(s.date)} · ${esc(s.lieferant)} · ${chf(s.betrag)} ${s.currency}</figcaption></figure>`).join('')}</div>` : '';
+    return rows.length ? `<h2 class="sec">${l}</h2><div class="beleg-grid">${rows.map(s => `<figure><img src="${s.beleg}" alt=""><figcaption><b>${l.split(' ')[0]} · zeile ${zeileOf(s, list) ?? '—'}</b><br>${fmt(s.date)} · ${esc(s.lieferant)} · ${chf(s.betrag)} ${s.currency}</figcaption></figure>`).join('')}</div>` : '';
   }).join('')}<p class="no-print"><button class="btn" data-act="closePrint">zurück</button></p></div>`;
 }
 
