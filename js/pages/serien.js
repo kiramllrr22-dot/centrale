@@ -2,7 +2,7 @@
 // qui génère les tâches de chaque course. les courses de collègues restent visibles, sans compter pour moi.
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { $, esc, pad, fmt, daysTo, iso, addDays, parseIso, shortOdoo, EVENT_COLORS, ROLES, toast, rolleTxt } from '../util.js';
+import { $, esc, pad, fmt, daysTo, iso, addDays, parseIso, shortOdoo, EVENT_COLORS, ROLES, toast, rolleTxt, rolleSelect } from '../util.js';
 
 const ui = { open: null, edit: null, addRace: false };
 const blank = () => ({ name: '', color: EVENT_COLORS[(M.series().length + 2) % EVENT_COLORS.length], odoo: '', notes: '', tasks: [{ title: 'onreg konfigurieren', offset: -28, vorOrt: false }, { title: 'stnr-datei prüfen', offset: -10, vorOrt: false }, { title: 'startlisten prüfen', offset: -2, vorOrt: false }, { title: 'zeitmessung aufbauen', offset: 0, vorOrt: true }, { title: 'ranglisten kontrollieren', offset: 1, vorOrt: false }], ms: [{ label: 'onreg schluss', offset: -5 }, { label: 'stnr-prod', offset: -10 }, { label: 'vor ort', offset: 0 }] });
@@ -73,7 +73,7 @@ function detail(s) {
     }).join('') || '<p class="muted">noch keine rennen.</p>'}</div>
     ${ui.addRace ? `<form class="card add" data-form="addRace">
       <div class="fgrid"><label>name<input type="text" name="name" value="${esc(s.name)} ${pad(races.length + 1)}" required></label><label>ort<input type="text" name="ort"></label>
-        <label>datum<input type="date" name="date" required></label><label>meine rolle<select name="rolle">${ROLES.map(r => `<option>${r}</option>`).join('')}</select></label><label>vor ort (wer, bei ssm)<input type="text" name="vorOrtWer" placeholder="name"></label>
+        <label>datum<input type="date" name="date" required></label>${rolleSelect('EL')}<label>sonst vor ort (wer)<input type="text" name="vorOrtWer" placeholder="name"></label>
         <label class="wide">odoo-projekt<input type="text" name="odoo" list="odooList3"><datalist id="odooList3">${M.odooProjects().map(p => `<option value="${esc(p)}">${esc(shortOdoo(p))}</option>`).join('')}</datalist></label></div>
       <div class="add-row" style="margin-top:8px"><label class="chk"><input type="radio" name="who" value="me" checked> ich bin zuständig</label><label class="chk"><input type="radio" name="who" value="other"> kolleg·in : <input type="text" name="kollege" placeholder="name" style="max-width:140px"></label></div>
       <div class="dlg-actions"><button type="button" class="btn" data-act="cancelRace">abbrechen</button><button class="btn primary">rennen anlegen</button></div></form>`
