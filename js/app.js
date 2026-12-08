@@ -227,6 +227,7 @@ function shortcut() {
 }
 
 (async () => {
+  await db.ready; // copie locale (indexeddb) chargée avant le premier affichage
   if (!db.configured) return start();
   try {
     const user = await db.init();

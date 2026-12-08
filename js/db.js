@@ -5,7 +5,27 @@ import { uuid } from './util.js';
 
 const KEY = 'centrale.db.v1';
 let cache = { items: {}, lastPull: null, queue: [] };
-try { const raw = localStorage.getItem(KEY); if (raw) cache = { ...cache, ...JSON.parse(raw) }; } catch { }
+
+// copie locale dans indexeddb (beaucoup plus de place que localStorage, ~5 mo, trop petit avec les photos).
+// l'ancienne copie localStorage est reprise une fois puis effacée.
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('centrale', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbDo = (mode, fn) => idb().then(d => new Promise((res, rej) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }));
+let useIdb = true;
+export const ready = (async () => {
+  try {
+    const v = await idbDo('readonly', st => st.get(KEY));
+    if (v) cache = { ...cache, ...v };
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      if (!v) cache = { ...cache, ...JSON.parse(raw) };
+      await idbDo('readwrite', st => st.put(cache, KEY));
+      localStorage.removeItem(KEY);
+    }
+  } catch {
+    useIdb = false;
+    try { const raw = localStorage.getItem(KEY); if (raw) cache = { ...cache, ...JSON.parse(raw) }; } catch { }
+  }
+})();
 
 export const configured = !!(SUPABASE_URL && SUPABASE_KEY);
 export let sb = null;
@@ -13,10 +33,15 @@ let listeners = [], pushT = null;
 export const status = { online: navigator.onLine, syncing: false, lastSync: null, error: null, user: null, remoteVersion: 0 };
 
 let warned = false;
+let persistT = null;
 function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify(cache)); }
-  catch { if (!warned) { warned = true; document.dispatchEvent(new CustomEvent('centrale:toast', { detail: 'mémoire de l’appareil pleine : les données restent en ligne, mais enlève des photos (fond, idées, tickets) pour que tout marche hors ligne' })); } }
+  if (useIdb) { clearTimeout(persistT); persistT = setTimeout(() => idbDo('readwrite', st => st.put(cache, KEY)).catch(fail), 150); return; }
+  try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { fail(); }
 }
+function fail() {
+  { if (!warned) { warned = true; document.dispatchEvent(new CustomEvent('centrale:toast', { detail: 'mémoire de l’appareil pleine : les données restent en ligne, mais enlève des photos (fond, idées, tickets) pour que tout marche hors ligne' })); } }
+}
+addEventListener('pagehide', () => { if (persistT) { clearTimeout(persistT); persistT = null; idbDo('readwrite', st => st.put(cache, KEY)).catch(() => { }); } });
 function emit() { listeners.forEach(f => f()); }
 export const onChange = f => listeners.push(f);
 
