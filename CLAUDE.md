@@ -143,7 +143,7 @@ une course est saisie une seule fois. tout s'y rattache :
 ### fichiers
 - `index.html` (coquille + écran de connexion), `css/style.css`, `manifest.json`, `sw.js` (hors ligne, réseau d'abord), `icons/`
 - `js/config.js` : url + clé publique supabase (vide = mode local)
-- `js/db.js` : copie locale + synchro (table `items` : id uuid, user_id, kind, data jsonb, deleted, updated_at ; rls « seulement moi »). `all(kind)`, `get`, `put`, `del`, `single/putSingle` (settings, timer)
+- `js/db.js` : copie locale dans **indexeddb** (base `centrale`, store `kv`, clé `centrale.db.v1` ; `db.ready` attendu dans app.js avant le 1er affichage ; ancienne copie localStorage reprise puis effacée, depuis 08|12|26 car localStorage ~5 mo était plein avec les photos ; repli localStorage si indexeddb indisponible) + synchro (table `items` : id uuid, user_id, kind, data jsonb, deleted, updated_at ; rls « seulement moi »). `all(kind)`, `get`, `put`, `del`, `single/putSingle` (settings, timer)
 - `js/model.js` : règles (tâches récurrentes, projet odoo d'une entrée, timer, heures de la semaine)
 - `js/util.js`, `js/widgets.js` (plante, camembert, anneau, calendrier)
 - `js/pages/*.js` : chaque page exporte `{ render, actions, forms, changes, inputs, files, edits }` ; les éléments html portent `data-act`, `data-form`, `data-input`, `data-change` (fichier → `files[nom](file, ctx, files, input)` ; autre → `changes[nom](el, ctx)`)
