@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import * as A from '../arbeit.js';
 import * as M from '../model.js';
-import { $, esc, pad, fmt, daysTo, iso, addDays, today, todayIso, shortOdoo, INTERN, EVENT_COLORS } from '../util.js';
+import { $, esc, pad, fmt, daysTo, iso, addDays, today, todayIso, shortOdoo, INTERN, EVENT_COLORS, parseIso, mondayOf, local } from '../util.js';
 import { projectSelect, readProject, projFilter } from './zeit.js';
 
 // couleur stable pour un projet odoo sans event
@@ -11,7 +11,56 @@ const evOf = t => M.evById(t.event) || M.eventForProject(t.project);
 const groupKey = t => evOf(t)?.id || (M.serieForProject(t.project) ? 's:' + M.serieForProject(t.project).id : null) || (t.project && t.project !== INTERN ? 'p:' + t.project : null);
 
 const FILTERS = [['alle', 'alle'], ['heute', 'heute'], ['woche', 'diese woche'], ['dringend', 'dringend'], ['ueberfaellig', 'überfällig'], ['someday', 'someday'], ['erledigt', 'erledigt']];
-const ui = { filter: 'alle', editing: null, full: null };
+const ui = { filter: 'alle', editing: null, full: null, view: local.get('tkView', 'jetzt') };
+
+/* ---------- vue « jetzt » : les tâches lointaines dorment jusqu'à X jours avant leur date ---------- */
+const H = () => +(M.settings().taskHorizon || 14);
+const showFrom = t => t.due ? iso(addDays(parseIso(t.due), -(t.lead ?? H()))) : null; // jour où elle apparaît
+const awake = t => !t.due || showFrom(t) <= todayIso();
+const groupOf = t => { const ev = evOf(t), se = !ev && M.serieForProject(t.project);
+  return ev ? { name: ev.name, color: ev.color } : se ? { name: se.name, color: se.color } : t.project && t.project !== INTERN ? { name: shortOdoo(t.project), color: projColor(t.project) } : { name: 'intern', color: '#B8B2BE' }; };
+// ligne compacte : coche, titre, pastille de la course, boutons au survol
+function rowC(t) {
+  const g = groupOf(t), done = M.isDone(t);
+  const title = ui.editing === t.id ? `<input type="text" class="ttl-edit" data-edit="${t.id}" value="${esc(t.title)}" aria-label="titel">`
+    : `<span class="ttl" data-act="editTask" data-id="${t.id}" title="${esc(t.title)}">${esc(t.title)}</span>`;
+  return `<div class="task tk-c ${done ? 'done' : ''}" style="--gc:${g.color}"><button class="check" data-act="checkTask" data-id="${t.id}" aria-label="erledigt"></button>${title}
+    ${t.vorOrt ? '<span class="tag jaune">vor ort</span>' : ''}${t.prio === 'dringend' ? '<span class="tag rouge">!</span>' : ''}<span class="pill-ev" style="--pc:${g.color}">${esc(g.name)}</span>
+    <span class="tk-acts"><button class="ico" data-act="taskWait" data-id="${t.id}" title="ich warte auf jemanden" aria-label="wartet auf">⏳</button><button class="ico" data-act="fullTask" data-id="${t.id}" title="bearbeiten" aria-label="bearbeiten">✎</button><button class="ico" data-act="playTask" data-id="${t.id}" title="timer starten" aria-label="timer starten">▶</button><button class="ico" data-act="delTask" data-id="${t.id}" title="löschen" aria-label="löschen">✕</button></span></div>${ui.full === t.id ? taskForm(t) : ''}`;
+}
+function jetzt(all) {
+  const td = todayIso(), sun = iso(addDays(mondayOf(today()), 6)), sun2 = iso(addDays(mondayOf(today()), 13));
+  const open = all.filter(t => !t.rec && !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.prio === 'dringend') - (a.prio === 'dringend') || a.nr - b.nr);
+  const vis = open.filter(awake), sleep = open.filter(t => !awake(t));
+  const B = [['überfällig', t => t.due < td, 'late'], ['heute', t => t.due === td], ['morgen', t => daysTo(t.due) === 1], ['diese woche', t => t.due <= sun], ['nächste woche', t => t.due <= sun2], ['bald', () => true]];
+  const left = new Set(vis.filter(t => t.due)); let main = '';
+  B.forEach(([l, f, cls]) => { const ts = [...left].filter(f); ts.forEach(t => left.delete(t)); if (ts.length) main += `<div class="tk-day ${cls || ''}">${l} · ${ts.length}</div>${ts.map(rowC).join('')}`; });
+  const noDate = vis.filter(t => !t.due), rec = all.filter(t => t.rec), recOpen = rec.filter(t => !M.isDone(t));
+  const doneToday = all.filter(t => !t.rec && t.done && t.doneAt === td);
+  if (noDate.length) main += `<details class="tk-more"><summary>ohne datum · ${noDate.length}</summary>${noDate.map(rowC).join('')}</details>`;
+  if (rec.length) main += `<details class="tk-more" ${recOpen.length ? '' : ''}><summary>↻ wiederkehrend · ${recOpen.length} offen</summary>${rec.map(rowC).join('')}</details>`;
+  if (doneToday.length) main += `<details class="tk-more"><summary>heute erledigt · ${doneToday.length}</summary>${doneToday.map(rowC).join('')}</details>`;
+  // colonne de droite : « später », groupé par course
+  const sg = new Map(); sleep.forEach(t => { const g = groupOf(t), k = g.name; const x = sg.get(k) || { g, n: 0, from: '9' }; x.n++; if (showFrom(t) < x.from) x.from = showFrom(t); sg.set(k, x); });
+  const later = [...sg.values()].sort((a, b) => a.from.localeCompare(b.from));
+  const laterHtml = later.slice(0, 7).map(x => `<div class="tk-sp"><span class="pill-ev" style="--pc:${x.g.color}">${esc(x.g.name)}</span><span>${x.n} ab ${fmt(x.from).slice(0, 5)}</span></div>`).join('')
+    + (later.length > 7 ? `<button class="linkish" data-act="tkView" data-v="rennen">+ ${later.length - 7} weitere rennen ›</button>` : '');
+  return `<div class="tk-grid"><div class="card tk-main">${main || '<p class="muted">nichts zu tun in den nächsten tagen ✿</p>'}</div>
+  <aside class="tk-side">
+    <form class="card tk-add" data-form="addTask"><div class="tk-addrow"><input type="text" name="title" placeholder="+ neue aufgabe …" aria-label="neue aufgabe" required><button class="btn primary small">+</button></div>
+      <details class="tk-opts"><summary>projekt, datum …</summary>
+      <label class="proj-row"><span>projekt</span>${projectSelect('proj', INTERN, null)}</label>
+      <div class="add-row"><select name="prio" aria-label="priorität"><option>normal</option><option>dringend</option></select>
+        <select name="rec" aria-label="wiederholung"><option value="">einmalig</option><option>täglich</option><option>wöchentlich</option></select>
+        <input type="date" name="due" aria-label="fällig am"><button type="button" class="chip" data-act="dueQuick" data-n="0">heute</button><button type="button" class="chip" data-act="dueQuick" data-n="1">morgen</button>
+        <label class="chk"><input type="checkbox" name="vorOrt"> vor ort</label></div></details></form>
+    <details class="card wt-box no-print" ${A.waits().length ? 'open' : ''}><summary><b>wartet auf</b> <small class="muted">${A.waits().length}${A.dueWaits().length ? ` · <b class="warn">${A.dueWaits().length} nachfassen</b>` : ''}</small></summary>
+      ${A.waitForm()}${A.waits().map(w => A.waitRow(w)).join('') || '<p class="muted">niemand, auf den du wartest ✿</p>'}</details>
+    <div class="card"><div class="tk-h"><b>später</b><small class="muted">${sleep.length} schlafen noch</small></div>
+      ${laterHtml || '<p class="muted">nichts ✿</p>'}
+      <label class="meta tk-hz">erscheinen <select data-change="tkHorizon">${[7, 14, 21, 30].map(n => `<option value="${n}" ${H() === n ? 'selected' : ''}>${n}</option>`).join('')}</select> tage vorher</label></div>
+  </aside></div>`;
+}
 
 export function taskRow(t) {
   const ev = evOf(t), done = M.isDone(t), due = M.dueOf(t), dt = !t.rec && t.due ? daysTo(t.due) : null;
@@ -72,8 +121,11 @@ export default {
       if (!ts.length) return '';
       return `<div class="group" style="--gc:${g.color}"><div class="group-head"><span class="name">${esc(g.name)}</span><span class="muted num">${pad(ts.length)} aufgaben</span></div>${ts.map(taskRow).join('')}</div>`;
     }).join('');
-    return `<h1 class="title">aufgaben</h1><p class="subtitle num">${pad(doneToday)}/${pad(todays.length)} heute erledigt</p>
+    const head = `<h1 class="title">aufgaben</h1><p class="subtitle num">${pad(doneToday)}/${pad(todays.length)} heute erledigt</p>
     <div class="progress"><i style="width:${todays.length ? doneToday / todays.length * 100 : 0}%"></i></div>
+    <div class="filters no-print tk-tabs">${[['jetzt', 'jetzt'], ['rennen', 'nach rennen']].map(([k, l]) => `<button class="${ui.view === k ? 'on' : ''}" data-act="tkView" data-v="${k}">${l}</button>`).join('')}</div>`;
+    if (ui.view === 'jetzt') return head + jetzt(all);
+    return `${head}
     <form class="card add" data-form="addTask">
       <input type="text" name="title" placeholder="neue aufgabe …" aria-label="neue aufgabe" required>
       <label class="proj-row"><span>projekt</span>${projectSelect('proj', INTERN, null)}</label>
@@ -94,6 +146,7 @@ export default {
   },
   actions: {
     ...A.actions,
+    tkView(el, ctx) { ui.view = el.dataset.v; local.set('tkView', ui.view); ctx.render(); },
     taskFilter(el, ctx) { ui.filter = el.dataset.f; ctx.render(); },
     dueQuick(el) { el.form.due.value = iso(addDays(today(), +el.dataset.n)); },
     checkTask(el, ctx) { M.toggleTask(db.get(el.dataset.id)); ctx.render(); },
@@ -109,8 +162,9 @@ export default {
       const done = M.tasks().filter(t => !t.rec && t.done);
       if (done.length && confirm(`${done.length} erledigte aufgaben ins archiv löschen ?`)) { done.forEach(t => db.del(t.id)); ctx.render(); }
     },
-    printDay(el, ctx) { ui.filter = 'heute'; ctx.render(); setTimeout(() => window.print(), 50); },
+    printDay(el, ctx) { ui.filter = 'heute'; ui.view = 'rennen'; ctx.render(); setTimeout(() => window.print(), 50); },
   },
+  changes: { tkHorizon(el, ctx) { M.saveSettings({ taskHorizon: +el.value }); ctx.render(); } },
   forms: {
     ...A.forms,
     saveTask(form, ctx) {
