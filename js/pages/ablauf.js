@@ -18,19 +18,19 @@ const TICKS = { onreg: [[-28, 'w−4'], [-21, 'w−3'], [-14, 'w−2'], [-7, 'w�
 
 // étiquettes sans chevauchement : on remplit des « couloirs » au-dessus puis en dessous
 function lanes(items) {
-  const L = [[], [], [], [], [], []], gap = 15; // 6 couloirs : haut1, bas1, haut2, bas2, haut3, bas3
+  const L = [[], [], [], [], [], []], gap = 17; // 6 couloirs : haut1, bas1, haut2, bas2, haut3, bas3
   return items.sort((a, b) => a.x - b.x).map(it => { const k = L.findIndex(l => !l.length || it.x - l[l.length - 1] >= gap); const lane = k < 0 ? 5 : k; L[lane].push(it.x); return { ...it, lane }; });
 }
 function track(name, list) {
   const items = lanes(list.map(({ t, i }) => ({ t, i, x: x(name, pos(t)) })));
   const used = Math.max(0, ...items.map(it => it.lane)), up = Math.ceil((used + 1) / 2), dn = Math.floor((used + 1) / 2) || 1;
-  const H = 44, mid = up * H + 18;
+  const H = 52, mid = up * H + 18;
   return `<div class="ab-track ab-${name}" data-track="${name}" style="height:${mid + dn * H + 20}px;--mid:${mid}px">
     <div class="ab-line"></div>
     ${TICKS[name].map(([d, l]) => `<span class="ab-tick" style="left:${x(name, d)}%">${l}</span>`).join('')}
     ${name === 'rennen' ? `<span class="ab-race" style="left:${x(name, 0)}%" title="race day"></span>` : ''}
     ${items.map(it => { const upS = it.lane % 2 === 0, lv = Math.floor(it.lane / 2) + 1, top = upS ? mid - lv * H : mid + 14 + (lv - 1) * H;
-      return `<span class="ab-stem" style="left:${it.x}%;top:${upS ? top + 30 : mid + 6}px;height:${upS ? mid - top - 30 : top - mid - 6}px"></span>
+      return `<span class="ab-stem" style="left:${it.x}%;top:${upS ? top + 38 : mid + 6}px;height:${upS ? mid - top - 38 : top - mid - 6}px"></span>
       <button class="ab-dot ${ui.sel === it.i ? 'on' : ''} ${it.t.vorOrt ? 'vo' : ''}" style="left:${it.x}%" data-dot="${it.i}" aria-label="${esc(it.t.title)} verschieben"></button>
       <button class="ab-lab ${ui.sel === it.i ? 'on' : ''}" style="left:${it.x}%;top:${top}px" data-act="abPick" data-i="${it.i}"><b>${when(it.t)}</b>${esc(it.t.title)}</button>`; }).join('')}
   </div>`;
