@@ -95,22 +95,57 @@ export function ueberSaldo(upto = iso(addDays(today(), -1))) {
 }
 
 /* ---------- après-course : tâches de suivi pour toutes mes courses ---------- */
-// modèle unique `settings.nachRennen` [{ title, offset }] (jours après le jour de course, ou après dateEnd).
-// appliqué aux courses à venir ou finies depuis moins de 14 jours ; sans doublon (même titre + même event).
-export const NACH_DEFAULT = [{ offset: 1, title: 'ranglisten kontrollieren' }, { offset: 2, title: 'protokoll schreiben' }, { offset: 5, title: 'spesen einreichen' }, { offset: 10, title: 'abrechnung' }];
+// modèle standard de kira pour toutes ses courses (`settings.rennVorlage`), d'après sa frise du 09|12|26.
+// bezug : 'onreg' = date « anmeldung/onreg offen » de la course (partie 1, sautée si pas de date),
+//         'rennen' = jour de course (dateEnd pour les jours après), 'woche' = lundi de la semaine de course + n (1 = mardi).
+// zeigen = jours avant l'échéance où la tâche sort du sommeil (aufgaben « jetzt »). vorOrt = seulement si j'y vais.
+export const STD_VORLAGE = [
+  { bezug: 'onreg', offset: -28, lead: 14, title: 'protokoll, einsatzdoku & debrief der letzten jahre durchlesen' },
+  { bezug: 'onreg', offset: -21, lead: 7, title: 'email an OK (vorlage)' },
+  { bezug: 'onreg', offset: -14, lead: 5, title: 'testen (OK + SSM)' },
+  { bezug: 'onreg', offset: -7, lead: 5, title: 'EO mitteilen' },
+  { bezug: 'onreg', offset: 0, lead: 3, title: 'onreg kontrollieren · startliste prüfen · online prüfen' },
+  { bezug: 'rennen', offset: -90, lead: 14, title: 'EM : material, personal, produktion' },
+  { bezug: 'rennen', offset: -60, lead: 7, title: 'GzD' },
+  { bezug: 'rennen', offset: -30, lead: 14, title: 'race result · einsatzdoku (speaker, rangliste, rennverlauf)' },
+  { bezug: 'rennen', offset: -14, lead: 5, title: 'produktion vorbereiten · rangliste OK ? · welcome mail vorbereiten' },
+  { bezug: 'woche', offset: 1, lead: 3, title: 'aufgebot versenden · produktion' },
+  { bezug: 'woche', offset: 2, lead: 3, title: 'einsatzdoku versenden' },
+  { bezug: 'rennen', offset: -1, lead: 2, title: 'abschlussarbeiten · welcome mail' },
+  { bezug: 'rennen', offset: 0, lead: 2, title: 'durchführung (tools)', vorOrt: true },
+  { bezug: 'rennen', offset: 1, lead: 1, title: 'rangliste kontrollieren' },
+  { bezug: 'rennen', offset: 7, lead: 7, title: 'protokoll · rangliste · EMM report · rechnung · spesen' },
+  { bezug: 'rennen', offset: 14, lead: 7, title: 'feedback → anpassungen fürs nächste jahr' },
+];
+export const NACH_DEFAULT = STD_VORLAGE; // ancien nom
+const ONREG_RE = /(anmeldung|onreg|online).*(offen|öffn|start|auf)|^anmeldung$|^onreg$/i;
+export const onregDate = e => (e.ms || []).find(m => m.date && ONREG_RE.test(m.label || ''))?.date || null;
+export function stdDue(e, t) {
+  const p = d => new Date(d + 'T12:00');
+  if (t.bezug === 'onreg') { const o = onregDate(e); return o ? iso(addDays(p(o), +t.offset || 0)) : null; }
+  if (t.bezug === 'woche') return iso(addDays(mondayOf(p(e.date)), +t.offset || 0));
+  return iso(addDays(p(+t.offset > 0 ? (e.dateEnd || e.date) : e.date), +t.offset || 0));
+}
+// crée les tâches du modèle pour mes courses à venir. chaque titre n'est créé qu'une fois par course
+// (`event.auto` garde la liste) : une tâche supprimée ne revient pas. une échéance déjà passée n'est pas créée.
 export function ensureAfterTasks() {
-  const tpl = settings().nachRennen ?? NACH_DEFAULT; if (!tpl.length) return 0;
-  // seulement les courses des 30 prochains jours (ou finies depuis < 14 j) ; les tâches auto encore ouvertes
-  // d'une course plus lointaine sont retirées : elles reviendront toutes seules un mois avant.
-  const lim = iso(addDays(today(), -14)), horizon = iso(addDays(today(), 30)); let n = 0;
-  tasks().filter(t => t.after && !t.done && t.event).forEach(t => { const e = evById(t.event); if (!e || e.date > horizon) db.del(t.id); });
-  const T = tasks(); let nr = nextNr();
-  myEvents().filter(e => e.date && (e.dateEnd || e.date) >= lim && e.date <= horizon).forEach(e => {
+  const st = settings(), tpl = st.rennVorlage ?? STD_VORLAGE; let n = 0;
+  if (!st.stdMigrated) { tasks().filter(t => t.after && !t.done).forEach(t => db.del(t.id)); saveSettings({ stdMigrated: true }); } // anciennes tâches d'après-course
+  if (!tpl.length) return 0;
+  const td = todayIso(), lim = iso(addDays(today(), -14)); let nr = nextNr();
+  myEvents().filter(e => e.date && (e.dateEnd || e.date) >= lim).forEach(e => {
+    const done = new Set(e.auto || []), add = [];
+    const vor = e.rolle !== 'SSM';
     tpl.forEach(t => {
-      if (T.some(x => x.event === e.id && x.title.toLowerCase() === t.title.toLowerCase())) return;
-      db.put('task', { title: t.title, event: e.id, project: e.odoo || '', due: iso(addDays(new Date((e.dateEnd || e.date) + 'T12:00'), +t.offset || 0)), prio: 'normal', rec: null, vorOrt: false, done: false, nr: nr++, after: true, created: iso(today()) });
+      const key = t.title.toLowerCase(); if (done.has(key) || (t.vorOrt && !vor)) return;
+      const due = stdDue(e, t); if (!due) return; // pas encore de date d'onreg : on réessaiera plus tard
+      add.push(key);
+      if (due < td) return; // déjà passé : on ne crée pas, mais on le note
+      if (tasks().some(x => x.event === e.id && x.title.toLowerCase() === key)) return;
+      db.put('task', { title: t.title, event: e.id, project: e.odoo || '', due, lead: +t.lead || 0, prio: 'normal', rec: null, vorOrt: !!t.vorOrt, done: false, nr: nr++, auto: true, created: td });
       n++;
     });
+    if (add.length) db.put('event', { ...e, auto: [...done, ...add] });
   });
   return n;
 }

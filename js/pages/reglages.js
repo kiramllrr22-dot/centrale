@@ -60,10 +60,10 @@ export default {
           <span style="width:110px">${l}</span>${b.img ? `<img src="${b.img}" alt="" style="width:64px;height:40px;object-fit:cover;border-radius:6px">` : '<span class="muted" style="font-size:.85rem">lignes</span>'}
           <label class="btn small file">photo …<input type="file" accept="image/*" data-change="bgPhoto" data-sp="${k}" hidden></label>
           ${b.img ? `<select data-change="bgVeil" data-sp="${k}" aria-label="voile">${[['leicht', 'voile léger'], ['mittel', 'voile moyen'], ['stark', 'voile fort']].map(([v, t]) => `<option value="${v}" ${(b.veil || 'mittel') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="btn small" data-act="bgDel" data-sp="${k}">enlever</button>` : ''}</div>`; }).join('')}</section>
-      <section class="card"><h2 class="sec" style="margin-top:0">nach dem rennen <small>für alle meine rennen</small></h2>
-        <p class="muted" style="font-size:.9rem">une ligne par tâche : jours après la course | titre. ces tâches sont créées automatiquement pour chaque course à venir (sans doublon). ligne vide = rien.</p>
-        <form data-form="nachSave"><textarea name="t" rows="5" style="width:100%">${esc((st.nachRennen ?? M.NACH_DEFAULT).map(x => `${x.offset} | ${x.title}`).join('\n'))}</textarea>
-        <div class="dlg-actions"><button class="btn primary">enregistrer</button></div></form></section>
+      <section class="card"><h2 class="sec" style="margin-top:0">aufgaben-vorlage <small>für alle meine rennen</small></h2>
+        <p class="muted" style="font-size:.9rem">une ligne par tâche : <b>bezug | tag | zeigen | titel | vor ort</b>. bezug = <i>rennen</i> (jour de course), <i>onreg</i> (date « anmeldung offen » de la course) ou <i>woche</i> (lundi de la semaine de course + tag : 1 = mardi). tag = jours avant (−) ou après (+). zeigen = combien de jours avant la tâche apparaît dans « jetzt ». « vor ort » à la fin = seulement si j'y vais. chaque tâche est créée une seule fois par course ; supprimée, elle ne revient pas.</p>
+        <form data-form="nachSave"><textarea name="t" rows="14" style="width:100%;font-size:.85rem">${esc((st.rennVorlage ?? M.STD_VORLAGE).map(x => `${x.bezug || 'rennen'} | ${x.offset} | ${x.lead ?? ''} | ${x.title}${x.vorOrt ? ' | vor ort' : ''}`).join('\n'))}</textarea>
+        <div class="dlg-actions"><button type="button" class="btn small" data-act="stdReset">modèle de départ</button><button class="btn primary">enregistrer</button></div></form></section>
       <section class="card"><h2 class="sec" style="margin-top:0">odoo <small>${st.odooProjects.length} projets · ${st.odooTasks.length} aufgaben</small></h2>
         <p class="muted" style="font-size:.9rem">dans odoo, exporte la liste des projets (project.project) et celle des aufgaben (project.task), puis choisis les fichiers ici. on garde seulement « Datasport intern » et les projets de 2026 et après.</p>
         <div class="add-row"><label class="btn file">importer les projets<input type="file" accept=".xlsx,.xls,.csv" data-change="importProjects" hidden></label>
@@ -89,12 +89,14 @@ export default {
     logout(el, ctx) { if (confirm('te déconnecter de cet appareil ?')) db.logout().then(() => location.reload()); },
     setTheme(el, ctx) { local.set('theme', el.dataset.v); applyTheme(); ctx.render(); },
     workDevice(el, ctx) { local.set('workDevice', el.checked); ctx.render(); },
+    stdReset(el, ctx) { if (confirm('remettre le modèle de départ ?')) { M.saveSettings({ rennVorlage: null }); ctx.render(); } },
     backup() { download(`centrale-sauvegarde-${iso(today())}.json`, db.exportAll(), 'application/json'); },
   },
   forms: {
     nachSave(form, ctx) {
-      const list = form.t.value.split('\n').map(l => l.split('|')).filter(x => x.length > 1 && x[1].trim()).map(([o, t]) => ({ offset: parseInt(o) || 0, title: t.trim() }));
-      M.saveSettings({ nachRennen: list }); const n = M.ensureAfterTasks(); toast(`gespeichert${n ? ` · ${n} aufgaben erstellt` : ''}`); ctx.render();
+      const list = form.t.value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x.length >= 4 && x[3])
+        .map(([bz, o, ld, t, vo]) => ({ bezug: ['onreg', 'woche'].includes(bz.toLowerCase()) ? bz.toLowerCase() : 'rennen', offset: parseInt(o) || 0, lead: ld === '' ? 14 : parseInt(ld) || 0, title: t, vorOrt: /vor/i.test(vo || '') }));
+      M.saveSettings({ rennVorlage: list }); const n = M.ensureAfterTasks(); toast(`gespeichert${n ? ` · ${n} aufgaben erstellt` : ''}`); ctx.render();
     },
     targets(form, ctx) {
       const w = parseDuration(form.week.value), d = parseDuration(form.day.value);
