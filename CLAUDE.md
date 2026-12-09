@@ -61,7 +61,7 @@ une course est saisie une seule fois. tout s'y rattache :
 ## outils de travail (`js/arbeit.js`, partagé)
 - **carte d'identité** d'une course : event.links [{t, url}] (préréglages emm, onreg, rr14, racemap, ordner…) + event.kontakte [{name, rolle, tel, mail}] — saisis dans le formulaire de l'event, affichés sur la carte de l'event et dans « vor ort » de durchführung (`idCard`). contacts des organisateurs seulement, jamais de participants.
 - **mailvorlagen** : kind `mailvorlage` { title, lang, betreff, text } ; gérées dans wiki → « mailvorlagen » (6 modèles de départ de/fr, `settings.mailSeeded`) ; dans l'event ✉ → choix du modèle, remplissage auto (`fill` : {rennen} {datum} {ort} {anrede} = prénom du 1er contact, {<nom de lien>}, {<termin>} ex. {onreg-schluss}) → copier betreff / text ou mailto outlook. le texte des mails garde ses majuscules.
-- **wartet auf** : kind `warten` { was, wer, event, seit, relance, n, done, doneAt } ; relance par défaut +3 jours ouvrables (`addWork`) ; « nachgefragt » repousse de 3 jours, « erhalten » clôt. section dans aufgaben, « heute nachfassen » dans übersicht, liste sur chaque event (⏳), ligne dans la wochenbilanz.
+- **wartet auf** : kind `warten` { was, wer, event, seit, relance, n, done, doneAt } ; relance par défaut +3 jours ouvrables (`addWork`) ; ⏳ sur chaque aufgabe = formulaire pré-rempli (titre + event) ; le choix d'event inclut les courses des collègues ; « nachgefragt » repousse de 3 jours, « erhalten » clôt. section dans aufgaben, « heute nachfassen » dans übersicht, liste sur chaque event (⏳), ligne dans la wochenbilanz.
 - **3 prioritäten** : `settings.wprio` { week (lundi), items:[{t, event, done}] } ; carte en haut d'übersicht (formulaire tant que la semaine n'en a pas ; reprend les non faites de la semaine d'avant), x/3 dans la wochenbilanz.
 - à faire plus tard (noté par kira) : animations à la coche (a trait partout, b floraison pour les réussites, c vague dans les listes longues).
 
@@ -141,7 +141,7 @@ une course est saisie une seule fois. tout s'y rattache :
 
 ## technique
 ### fichiers
-- `index.html` (coquille + écran de connexion), `css/style.css`, `manifest.json`, `sw.js` (hors ligne, réseau d'abord), `icons/`
+- `index.html` (coquille + écran de connexion), `css/style.css`, `manifest.json`, `sw.js` (fichiers de tide : réseau d'abord avec repli sur le cache après 1,5 s ; libs cdn : cache d'abord ; cache `centrale-vN`, anciens effacés), `icons/`
 - `js/config.js` : url + clé publique supabase (vide = mode local)
 - `js/db.js` : copie locale dans **indexeddb** (base `centrale`, store `kv`, clé `centrale.db.v1` ; `db.ready` attendu dans app.js avant le 1er affichage ; ancienne copie localStorage reprise puis effacée, depuis 08|12|26 car localStorage ~5 mo était plein avec les photos ; repli localStorage si indexeddb indisponible) + synchro (table `items` : id uuid, user_id, kind, data jsonb, deleted, updated_at ; rls « seulement moi »). `all(kind)`, `get`, `put`, `del`, `single/putSingle` (settings, timer)
 - `js/model.js` : règles (tâches récurrentes, projet odoo d'une entrée, timer, heures de la semaine)

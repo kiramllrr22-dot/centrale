@@ -35,7 +35,7 @@ export const status = { online: navigator.onLine, syncing: false, lastSync: null
 let warned = false;
 let persistT = null;
 function persist() {
-  if (useIdb) { clearTimeout(persistT); persistT = setTimeout(() => idbDo('readwrite', st => st.put(cache, KEY)).catch(fail), 150); return; }
+  if (useIdb) { clearTimeout(persistT); persistT = setTimeout(() => idbDo('readwrite', st => st.put(cache, KEY)).catch(fail), 60); return; }
   try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { fail(); }
 }
 function fail() {
@@ -137,10 +137,11 @@ export async function sync() {
       if (data.length) from = data[data.length - 1].updated_at;
       more = data.length === 1000;
     }
+    const moved = cache.lastPull !== from;
     cache.lastPull = from;
     if (changed) status.remoteVersion++;
     status.lastSync = new Date();
-    persist();
+    if (changed || moved || ids.length) persist(); // pas de réécriture de toute la copie locale si rien n'a changé
   } catch (e) {
     status.error = e.message || String(e);
   } finally {

@@ -23,7 +23,7 @@ export function taskRow(t) {
     <button class="check" data-act="checkTask" data-id="${t.id}" aria-label="erledigt"></button>
     <span class="nr num">${pad(t.nr || 0, 3)}</span>${title}
     <span class="meta">${esc(when)}</span>
-    <button class="ico" data-act="fullTask" data-id="${t.id}" title="bearbeiten (datum, projekt …)" aria-label="bearbeiten">✎</button>
+    <button class="ico" data-act="taskWait" data-id="${t.id}" title="ich warte auf jemanden" aria-label="wartet auf">⏳</button><button class="ico" data-act="fullTask" data-id="${t.id}" title="bearbeiten (datum, projekt …)" aria-label="bearbeiten">✎</button>
     <button class="ico" data-act="playTask" data-id="${t.id}" title="timer starten" aria-label="timer starten">▶</button>
     <button class="ico" data-act="delTask" data-id="${t.id}" title="löschen" aria-label="löschen">✕</button></div>${ui.full === t.id ? taskForm(t) : ''}`;
 }

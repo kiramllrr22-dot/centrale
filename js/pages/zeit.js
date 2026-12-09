@@ -66,7 +66,7 @@ function weekCalendar(monday, days, wh) {
   const cols = [...Array(days)].map((_, i) => {
     const d = iso(addDays(monday, i)), dayE = E.filter(e => e.date === d), h = wh[i];
     const untimed = dayE.filter(e => !(e.von && e.bis));
-    const blocks = dayE.filter(e => e.von && e.bis).sort((p, q) => p.von.localeCompare(q.von)).map(e => {
+    const blocks = dayE.filter(e => e.von && e.bis).sort((p, q) => String(p.von).localeCompare(String(q.von))).map(e => {
       const s = mins(e.von), f = mins(e.bis) < s ? 1440 : mins(e.bis), c = colorOf(e), p = M.projectOf(e);
       const hpx = Math.max(18, y(f) - y(s) - 2), size = hpx < 34 ? 'xs' : hpx < 52 ? 'sm' : '';
       return `<button class="zk-block ${size}" data-act="editEntry" data-id="${e.id}" style="top:${y(s)}px;height:${hpx}px;--c:${c}" title="${esc(e.von)}–${esc(e.bis)} · ${esc(p ? shortOdoo(p) : 'zu klassieren')} · ${esc(shortTask(e.task))}${e.desc && e.desc !== '/' ? ' · ' + esc(e.desc) : ''}">
@@ -111,7 +111,7 @@ export default {
     const st = M.settings(), t = M.timer();
     const wh = M.weekHours(monday), total = wh.reduce((a, b) => a + b, 0);
     const days = wh[5] || wh[6] ? 7 : 5, max = Math.max(st.dayTarget + 1, ...wh);
-    const list = M.entries().filter(e => e.date >= m0 && e.date < end && (!ui.day || e.date === ui.day)).sort((a, b) => b.date.localeCompare(a.date) || (b.von || '').localeCompare(a.von || ''));
+    const list = M.entries().filter(e => e.date >= m0 && e.date < end && (!ui.day || e.date === ui.day)).sort((a, b) => b.date.localeCompare(a.date) || String(b.von || '').localeCompare(String(a.von || '')));
     const ed = ui.editEntry ? db.get(ui.editEntry) : null;
     const byProject = new Map(), byTask = new Map();
     list.forEach(e => {

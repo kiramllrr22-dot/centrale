@@ -6,7 +6,7 @@ import * as M from './model.js';
 import { esc, fmt, iso, todayIso, addDays, mondayOf, today, toast } from './util.js';
 
 export const LINK_PRESETS = ['emm', 'onreg', 'rr14', 'racemap', 'ordner', 'website', 'rankinghub'];
-const ui = { mailFor: null, tpl: null, waitFor: null, prioEdit: false, mvEdit: null };
+const ui = { mailFor: null, tpl: null, waitFor: null, prioEdit: false, mvEdit: null, waitPre: null };
 const isoDE = s => s ? s.split('-').reverse().join('.') : '';
 
 /* ---------- carte d'identité ---------- */
@@ -81,8 +81,11 @@ export function waitRow(w, showEv = true) {
     <button class="btn small" data-act="wtNudge" data-id="${w.id}">nachgefragt</button><button class="btn small primary" data-act="wtGot" data-id="${w.id}">erhalten</button><button class="ico" data-act="wtDel" data-id="${w.id}" aria-label="löschen">✕</button></div>`;
 }
 export function waitForm(evId) {
-  return `<form class="add-row wt-form" data-form="wtAdd"><input type="text" name="was" placeholder="was ich erwarte (kategorienliste, logo …)" required style="flex:2 1 220px"><input type="text" name="wer" placeholder="von wem" style="flex:1 1 120px">
-    ${evId ? `<input type="hidden" name="event" value="${evId}">` : `<select name="event" aria-label="event"><option value="">— ohne event —</option>${M.myEvents().filter(e => !e.date || e.date >= todayIso()).map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select>`}
+  const pre = !evId && ui.waitPre || {}; // pré-rempli depuis ⏳ d'une aufgabe
+  // toutes les courses à venir, aussi celles des collègues (on attend parfois leurs retours)
+  const evs = M.events().filter(e => !e.date || e.date >= todayIso()).sort((a, b) => (M.isMine(b) - M.isMine(a)) || (a.date || '').localeCompare(b.date || ''));
+  return `<form class="add-row wt-form" data-form="wtAdd"><input type="text" name="was" placeholder="was ich erwarte (kategorienliste, logo …)" required style="flex:2 1 220px" value="${esc(pre.was || '')}"><input type="text" name="wer" placeholder="von wem" style="flex:1 1 120px" ${pre.was ? 'autofocus' : ''}>
+    ${evId ? `<input type="hidden" name="event" value="${evId}">` : `<select name="event" aria-label="event"><option value="">— ohne event —</option>${evs.map(e => `<option value="${e.id}" ${pre.event === e.id ? 'selected' : ''}>${esc(e.name)}${M.isMine(e) ? '' : ' (' + esc(e.kollege || 'kolleg·in') + ')'}</option>`).join('')}</select>`}
     <label class="meta">nachfassen <input type="date" name="relance" value="${addWork(todayIso(), 3)}"></label><button class="btn primary">+ wartet</button></form>`;
 }
 export function waitPanel(e) {
@@ -108,6 +111,7 @@ export function prioCard() {
 
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('kopiert'); } catch { toast('kopieren nicht möglich'); } };
 export const actions = {
+  taskWait(el, ctx) { const t = db.get(el.dataset.id); ui.waitPre = t ? { was: t.title, event: t.event || null } : null; if (!document.querySelector('.wt-box')) ctx.go('work', 'aufgaben'); else ctx.render(); setTimeout(() => { const f = document.querySelector('.wt-box'); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('input[name=wer]')?.focus(); } }, 50); },
   mailOpen(el, ctx) { ui.mailFor = ui.mailFor === el.dataset.id ? null : el.dataset.id; ctx.render(); },
   mailCopy(el) { const e = db.get(ui.mailFor), t = db.get(ui.tpl) || vorlagen()[0]; if (e && t) copy(fill(el.dataset.w === 'b' ? t.betreff : t.text, e)); },
   waitOpen(el, ctx) { ui.waitFor = ui.waitFor === el.dataset.id ? null : el.dataset.id; ctx.render(); },
@@ -123,7 +127,7 @@ export const actions = {
 };
 export const changes = { mailPick(el, ctx) { ui.tpl = el.value; ctx.render(); } };
 export const forms = {
-  wtAdd(f, ctx) { db.put('warten', { was: f.was.value.trim(), wer: f.wer.value.trim(), event: f.event.value || null, seit: todayIso(), relance: f.relance.value || addWork(todayIso(), 3), done: false }); ui.waitFor = null; ctx.render(); },
+  wtAdd(f, ctx) { db.put('warten', { was: f.was.value.trim(), wer: f.wer.value.trim(), event: f.event.value || null, seit: todayIso(), relance: f.relance.value || addWork(todayIso(), 3), done: false }); ui.waitFor = null; ui.waitPre = null; ctx.render(); },
   prioSave(f, ctx) {
     const old = prioThisWeek();
     const items = [0, 1, 2].map(i => ({ t: f['t' + i].value.trim(), event: f['e' + i].value || null, done: !!old?.items.find(x => x.t === f['t' + i].value.trim())?.done })).filter(x => x.t);
