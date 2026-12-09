@@ -1,5 +1,5 @@
 // ablauf : la frise standard de kira (modèle des tâches de toutes ses courses), affichée et modifiable.
-// deux lignes : avant l'ouverture de l'onreg, puis la course. points déplaçables, clic = modifier.
+// deux lignes : vor der onreg-öffnung, puis la course. points déplaçables, clic = modifier.
 // un changement met à jour les tâches pas encore faites des courses à venir (les tâches faites ne bougent jamais).
 import * as db from '../db.js';
 import * as M from '../model.js';
@@ -36,22 +36,22 @@ function track(name, list) {
   </div>`;
 }
 function editor() {
-  const T = tpl(), t = T[ui.sel]; if (!t) return `<p class="muted ab-hint">clique sur une tâche pour la modifier, ou fais glisser son point sur la ligne.</p>`;
+  const T = tpl(), t = T[ui.sel]; if (!t) return `<p class="muted ab-hint">aufgabe anklicken zum bearbeiten – oder den punkt auf der linie verschieben.</p>`;
   return `<form class="card ab-ed" data-form="abSave">
     <input type="text" name="title" value="${esc(t.title)}" aria-label="titel" required>
-    <label>par rapport à <select name="bezug">${[['onreg', 'onreg offen'], ['rennen', 'race day'], ['woche', 'semaine de course (0 = lundi)']].map(([k, l]) => `<option value="${k}" ${t.bezug === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label>jour <input type="number" name="offset" value="${t.offset}" style="width:80px"></label>
-    <label>apparaît <input type="number" name="lead" value="${t.lead ?? 14}" min="0" style="width:64px"> j avant</label>
-    <label class="chk"><input type="checkbox" name="vorOrt" ${t.vorOrt ? 'checked' : ''}> seulement si j'y vais</label>
-    <div class="dlg-actions"><button type="button" class="btn small" data-act="abDel">supprimer</button><button type="button" class="btn small" data-act="abClose">fermer</button><button class="btn primary small">enregistrer</button></div></form>`;
+    <label>bezug <select name="bezug">${[['onreg', 'onreg offen'], ['rennen', 'race day'], ['woche', 'rennwoche (0 = montag)']].map(([k, l]) => `<option value="${k}" ${t.bezug === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>tag <input type="number" name="offset" value="${t.offset}" style="width:80px"></label>
+    <label>erscheint <input type="number" name="lead" value="${t.lead ?? 14}" min="0" style="width:64px"> tage vorher</label>
+    <label class="chk"><input type="checkbox" name="vorOrt" ${t.vorOrt ? 'checked' : ''}> nur wenn ich vor ort bin</label>
+    <div class="dlg-actions"><button type="button" class="btn small" data-act="abDel">löschen</button><button type="button" class="btn small" data-act="abClose">schliessen</button><button class="btn primary small">speichern</button></div></form>`;
 }
 export function ablauf() {
   const T = tpl().map((t, i) => ({ t, i }));
   return `<div class="ab">
-    <div class="card ab-card"><h3 class="ab-h">avant l'ouverture de l'onreg</h3>${track('onreg', T.filter(o => o.t.bezug === 'onreg'))}</div>
-    <div class="card ab-card"><h3 class="ab-h">la course <small class="ab-leg"><i class="ab-legdot"></i> race day</small></h3>${track('rennen', T.filter(o => o.t.bezug !== 'onreg'))}</div>
+    <div class="card ab-card"><h3 class="ab-h">vor der onreg-öffnung</h3>${track('onreg', T.filter(o => o.t.bezug === 'onreg'))}</div>
+    <div class="card ab-card"><h3 class="ab-h">das rennen <small class="ab-leg"><i class="ab-legdot"></i> race day</small></h3>${track('rennen', T.filter(o => o.t.bezug !== 'onreg'))}</div>
     ${editor()}
-    <div class="ab-add"><button class="btn small" data-act="abAdd" data-b="onreg">+ tâche onreg</button><button class="btn small" data-act="abAdd" data-b="rennen">+ tâche course</button><button class="btn small" data-act="abReset">frise de départ</button></div>
+    <div class="ab-add"><button class="btn small" data-act="abAdd" data-b="onreg">+ aufgabe onreg</button><button class="btn small" data-act="abAdd" data-b="rennen">+ aufgabe rennen</button><button class="btn small" data-act="abReset">ursprüngliche vorlage</button></div>
     <ol class="ab-list">${T.slice().sort((a, b) => (a.t.bezug === 'onreg' ? -1000 : 0) + pos(a.t) - ((b.t.bezug === 'onreg' ? -1000 : 0) + pos(b.t))).map(({ t, i }) => `<li data-act="abPick" data-i="${i}"><b>${t.bezug === 'onreg' ? 'onreg ' : ''}${when(t)}</b> ${esc(t.title)}</li>`).join('')}</ol>
   </div>`;
 }
@@ -86,7 +86,7 @@ export const actions = {
   abClose(el, ctx) { ui.sel = null; ctx.render(); },
   abAdd(el, ctx) { const T = tpl(); T.push({ bezug: el.dataset.b, offset: el.dataset.b === 'onreg' ? -10 : -20, lead: 5, title: 'neue aufgabe' }); M.saveSettings({ rennVorlage: T }); ui.sel = T.length - 1; ctx.render(); },
   abDel(el, ctx) { const T = tpl(), old = T[ui.sel]; if (!old || !confirm(`« ${old.title} » aus der vorlage löschen ? (offene aufgaben der kommenden rennen werden auch gelöscht)`)) return; T.splice(ui.sel, 1); apply(T, old, null); ui.sel = null; ctx.render(); },
-  abReset(el, ctx) { if (confirm('frise de départ remettre ? (les tâches déjà créées restent)')) { M.saveSettings({ rennVorlage: null }); ui.sel = null; ctx.render(); } },
+  abReset(el, ctx) { if (confirm('ursprüngliche vorlage wiederherstellen ? (bereits erstellte aufgaben bleiben)')) { M.saveSettings({ rennVorlage: null }); ui.sel = null; ctx.render(); } },
 };
 export const forms = {
   abSave(form, ctx) {
