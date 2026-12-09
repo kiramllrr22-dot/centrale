@@ -60,13 +60,14 @@ export default {
     const todays = todayList(all);
     const doneToday = todays.filter(M.isDone).length;
     const evs = M.events();
-    const projKeys = [...new Set(all.map(groupKey).filter(k => k && k.startsWith('p:')))];
+    const projKeys = [...new Set(all.map(t => groupKey(t)).filter(k => k && k.startsWith('p:')))];
     const groups = [...evs.map(e => ({ key: e.id, name: `${e.name}${e.date ? ' ' + fmt(e.date) : ''}`, color: e.color })),
       ...M.series().map(x => ({ key: 's:' + x.id, name: x.name + ' · allgemein', color: x.color })),
       ...projKeys.map(k => ({ key: k, name: shortOdoo(k.slice(2)), color: projColor(k.slice(2)) })),
       { key: null, name: 'intern · wiederkehrend', color: '#B8B2BE' }];
+    const gk = new Map(all.map(t => [t.id, groupKey(t)])); // une seule fois par tâche
     const html = groups.map(g => {
-      const ts = all.filter(t => groupKey(t) === g.key && match(t, f))
+      const ts = all.filter(t => gk.get(t.id) === g.key && match(t, f))
         .sort((a, b) => M.isDone(a) - M.isDone(b) || (M.dueOf(a) || '9').localeCompare(M.dueOf(b) || '9') || (a.nr - b.nr));
       if (!ts.length) return '';
       return `<div class="group" style="--gc:${g.color}"><div class="group-head"><span class="name">${esc(g.name)}</span><span class="muted num">${pad(ts.length)} aufgaben</span></div>${ts.map(taskRow).join('')}</div>`;
