@@ -3,6 +3,7 @@ import * as A from '../arbeit.js';
 import * as M from '../model.js';
 import { $, esc, pad, fmt, daysTo, iso, addDays, today, todayIso, shortOdoo, INTERN, EVENT_COLORS, parseIso, mondayOf, local } from '../util.js';
 import { projectSelect, readProject, projFilter } from './zeit.js';
+import * as AB from './ablauf.js';
 
 // couleur stable pour un projet odoo sans event
 const projColor = p => EVENT_COLORS[[...p].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % EVENT_COLORS.length];
@@ -123,8 +124,9 @@ export default {
     }).join('');
     const head = `<h1 class="title">aufgaben</h1><p class="subtitle num">${pad(doneToday)}/${pad(todays.length)} heute erledigt</p>
     <div class="progress"><i style="width:${todays.length ? doneToday / todays.length * 100 : 0}%"></i></div>
-    <div class="filters no-print tk-tabs">${[['jetzt', 'jetzt'], ['rennen', 'nach rennen']].map(([k, l]) => `<button class="${ui.view === k ? 'on' : ''}" data-act="tkView" data-v="${k}">${l}</button>`).join('')}</div>`;
+    <div class="filters no-print tk-tabs">${[['jetzt', 'jetzt'], ['rennen', 'nach rennen'], ['ablauf', 'ablauf']].map(([k, l]) => `<button class="${ui.view === k ? 'on' : ''}" data-act="tkView" data-v="${k}">${l}</button>`).join('')}</div>`;
     if (ui.view === 'jetzt') return head + jetzt(all);
+    if (ui.view === 'ablauf') { setTimeout(() => AB.bindDrag({ render: () => document.dispatchEvent(new CustomEvent('centrale:render')) }), 0); return head + AB.ablauf(); }
     return `${head}
     <form class="card add" data-form="addTask">
       <input type="text" name="title" placeholder="neue aufgabe …" aria-label="neue aufgabe" required>
@@ -146,6 +148,7 @@ export default {
   },
   actions: {
     ...A.actions,
+    ...AB.actions,
     tkView(el, ctx) { ui.view = el.dataset.v; local.set('tkView', ui.view); ctx.render(); },
     taskFilter(el, ctx) { ui.filter = el.dataset.f; ctx.render(); },
     dueQuick(el) { el.form.due.value = iso(addDays(today(), +el.dataset.n)); },
@@ -167,6 +170,7 @@ export default {
   changes: { tkHorizon(el, ctx) { M.saveSettings({ taskHorizon: +el.value }); ctx.render(); } },
   forms: {
     ...A.forms,
+    ...AB.forms,
     saveTask(form, ctx) {
       const v = Object.fromEntries(new FormData(form)), t = db.get(form.dataset.id); if (!t || !v.title.trim()) return;
       db.put('task', { ...t, title: v.title.trim(), ...readProject(v.proj), prio: v.prio, rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt });
