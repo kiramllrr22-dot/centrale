@@ -15,6 +15,7 @@ export const ready = (async () => {
   try {
     const v = await idbDo('readonly', st => st.get(KEY));
     if (v) cache = { ...cache, ...v };
+    dirty();
     const raw = localStorage.getItem(KEY);
     if (raw) {
       if (!v) cache = { ...cache, ...JSON.parse(raw) };
@@ -46,8 +47,12 @@ function emit() { listeners.forEach(f => f()); }
 export const onChange = f => listeners.push(f);
 
 /* ---------- lecture ---------- */
+// index par type, refait seulement après un changement (évite de parcourir toutes les données à chaque appel)
+let byKind = null;
+const dirty = () => { byKind = null; };
 export function all(kind) {
-  return Object.values(cache.items).filter(r => r.kind === kind && !r.deleted).map(r => ({ ...r.data, id: r.id }));
+  if (!byKind) { byKind = {}; for (const r of Object.values(cache.items)) if (!r.deleted) (byKind[r.kind] ||= []).push(r); }
+  return (byKind[kind] || []).map(r => ({ ...r.data, id: r.id }));
 }
 export function get(id) { const r = cache.items[id]; return r && !r.deleted ? { ...r.data, id: r.id } : null; }
 
@@ -68,6 +73,7 @@ export const single = (kind, def = {}) => ({ ...def, ...(get(SINGLE[kind]) || {}
 export const putSingle = (kind, obj) => put(kind, { ...obj, id: SINGLE[kind] });
 
 function queue(id) {
+  dirty();
   if (!cache.queue.includes(id)) cache.queue.push(id);
   persist(); emit();
   clearTimeout(pushT); pushT = setTimeout(sync, 800);
@@ -100,7 +106,7 @@ export async function login(email, password) {
   if (error) throw error;
   status.user = data.user;
   // si l'appareil a changé de compte, on repart de zéro
-  if (cache.owner && cache.owner !== data.user.id) cache = { items: {}, lastPull: null, queue: [] };
+  if (cache.owner && cache.owner !== data.user.id) cache = { items: {}, lastPull: null, queue: [] }; dirty();
   cache.owner = data.user.id; persist();
   await sync(); return data.user;
 }
@@ -139,7 +145,7 @@ export async function sync() {
     }
     const moved = cache.lastPull !== from;
     cache.lastPull = from;
-    if (changed) status.remoteVersion++;
+    if (changed) { status.remoteVersion++; dirty(); }
     status.lastSync = new Date();
     if (changed || moved || ids.length) persist(); // pas de réécriture de toute la copie locale si rien n'a changé
   } catch (e) {
