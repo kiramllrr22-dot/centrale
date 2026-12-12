@@ -2,7 +2,7 @@
 // aucun montant dans le code : tarifs et salaire sont dans les réglages synchronisés (settings.finance).
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { $, esc, pad, fmt, iso, today, todayIso, parseIso, toast } from '../util.js';
+import { $, esc, pad, fmt, iso, today, todayIso, parseIso, toast, hhmm } from '../util.js';
 import { pieCard } from '../widgets.js';
 
 const ROLLEN = ['EL', 'AU', 'ZM', 'TM', 'AM'];
@@ -12,6 +12,8 @@ const chf = n => (Math.round(n * 100) / 100).toLocaleString('de-CH', { minimumFr
 const chf0 = n => Math.round(n).toLocaleString('de-CH');
 
 /* ---------- réglages finance ---------- */
+// « 11h30 », « 11:30 », « 11.5 » → heures décimales (info seulement, ne compte pas dans le lohn ni les überstunden)
+const parseStd = t => { t = String(t || '').trim(); if (!t) return null; const m = t.match(/^(\d+)\s*[h:]\s*(\d{0,2})$/i); const h = m ? +m[1] + (+m[2] || 0) / 60 : parseFloat(t.replace(',', '.')); return h > 0 ? Math.round(h * 100) / 100 : null; };
 const DEF = { salaries: [], rates: [], deductions: { ahv: 0, alv: 0, nbu: 0, bvgFix: 0 }, anreise: 0, payDay: 26, cutDay: 20 };
 export const fin = () => ({ ...DEF, ...(M.settings().finance || {}) });
 const saveFin = patch => M.saveSettings({ finance: { ...fin(), ...patch } });
@@ -62,7 +64,7 @@ export const isSsm = e => !!e.event && M.isMine(M.evById(e.event));
 function einsatzTable(title, list, empty) {
   return `<h3 class="sub">${title} <small class="muted">${pad(list.length)} · chf ${chf0(list.reduce((a, e) => a + betrag(e), 0))}</small></h3>
   <div class="card" style="padding:6px 10px;overflow-x:auto">${list.length ? `<table class="entries"><tr><th>datum</th><th>event</th><th>rolle</th><th>dauer</th><th>lohnmonat</th><th>betrag</th><th></th></tr>
-    ${list.map(e => `<tr><td class="num">${fmt(e.date)}</td><td>${esc(evName(e))}${e.ort ? ' · ' + esc(e.ort) : ''}</td><td>${esc(e.rolle)}</td><td>${e.dauer === 'halb' ? '½ tag' : 'ganzer tag'}${e.anreise ? ' + anreise' : ''}</td><td>${MONATE[+lohnmonat(e).slice(5) - 1]}</td>
+    ${list.map(e => `<tr><td class="num">${fmt(e.date)}</td><td>${esc(evName(e))}${e.ort ? ' · ' + esc(e.ort) : ''}</td><td>${esc(e.rolle)}</td><td>${e.dauer === 'halb' ? '½ tag' : 'ganzer tag'}${e.stunden ? ` · <span class="muted">${hhmm(e.stunden)}</span>` : ''}${e.anreise ? ' + anreise' : ''}</td><td>${MONATE[+lohnmonat(e).slice(5) - 1]}</td>
       <td class="num">${isPauschalTag(e) || (e.betragFix != null && e.betragFix !== '') ? chf0(betrag(e)) : '<span class="warn" title="mo–do : stunden statt pauschale">stunden</span>'}</td>
       <td style="white-space:nowrap"><button class="ico" data-act="editEinsatz" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEinsatz" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`).join('')}</table>` : `<p class="muted">${empty}</p>`}</div>`;
 }
@@ -119,6 +121,7 @@ function form() {
       <label>dauer<select name="dauer"><option value="ganz">ganzer tag</option><option value="halb" ${e?.dauer === 'halb' ? 'selected' : ''}>halber tag (anreise nach 13 uhr)</option></select></label>
       <label>lohnmonat (leer = automatisch)<input type="month" name="payMonth" value="${esc(e?.payMonth || '')}"></label>
       <label>betrag laut abrechnung (leer = tarif)<input type="number" step="0.05" name="betragFix" value="${e?.betragFix ?? ''}" placeholder="z.b. 600"></label>
+      <label>gearbeitete stunden (nur info)<input type="text" name="stunden" value="${e?.stunden ? hhmm(e.stunden) : ''}" placeholder="z.b. 11h30"></label>
     </div>
     <div class="add-row" style="margin-top:8px">
       <label class="chk"><input type="checkbox" name="anreise" ${e?.anreise ? 'checked' : ''}> anreise am vorabend (ab 17 uhr)</label>
@@ -219,7 +222,7 @@ export default {
       if (!v.event && !v.name.trim()) return toast('event wählen oder namen eingeben');
       const base = ui.edit ? db.get(ui.edit) : {};
       const days = ui.edit ? [v.date] : daysBetween(v.date, v.dateEnd);
-      days.forEach((d, i) => db.put('einsatz', { ...(i ? {} : base), event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: d, rolle: v.rolle, dauer: v.dauer, anreise: i === 0 && !!v.anreise, feiertag: !!v.feiertag, payMonth: v.payMonth || null, betragFix: i === 0 && v.betragFix !== '' && v.betragFix != null ? +v.betragFix : null }));
+      days.forEach((d, i) => db.put('einsatz', { ...(i ? {} : base), event: v.event || null, name: v.event ? '' : v.name.trim(), ort: v.ort.trim(), date: d, rolle: v.rolle, dauer: v.dauer, anreise: i === 0 && !!v.anreise, feiertag: !!v.feiertag, stunden: parseStd(v.stunden), payMonth: v.payMonth || null, betragFix: i === 0 && v.betragFix !== '' && v.betragFix != null ? +v.betragFix : null }));
       ui.edit = null; toast(days.length > 1 ? `${days.length} einsatztage gespeichert` : 'gespeichert'); ctx.render();
     },
     saveCut(form, ctx) { const cut = { ...(fin().cut || {}) }; if (form.cut.value) cut[form.dataset.ym] = form.cut.value; else delete cut[form.dataset.ym]; saveFin({ cut }); toast('stichtag gespeichert'); ctx.render(); },

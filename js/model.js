@@ -91,6 +91,9 @@ export function ueberSaldo(upto = iso(addDays(today(), -1))) {
   const worked = {}; entries().forEach(e => { if (e.date >= u.start && e.date <= upto) worked[e.date] = (worked[e.date] || 0) + e.h; });
   let s = +u.uebertrag || 0;
   for (let d = new Date(u.start + 'T12:00'); iso(d) <= upto; d = addDays(d, 1)) s += (worked[iso(d)] || 0) - sollOf(iso(d), abs);
+  // aujourd'hui : on compte déjà ce qui dépasse le soll du jour (ex. un samedi travaillé), sans le retirer tant que la journée n'est pas finie
+  const td = iso(today());
+  if (upto < td) { const w = entries().filter(e => e.date === td).reduce((a, e) => a + e.h, 0); s += Math.max(0, w - sollOf(td, abs)); }
   return s;
 }
 
