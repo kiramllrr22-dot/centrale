@@ -71,14 +71,14 @@ export default {
     <div class="grid">
       <div class="card"><div class="stat num">${pad(todays.length)}</div><div class="stat-label">aufgaben heute / überfällig</div></div>
       <div class="card"><div class="stat num">${hhmm(weekH)}</div><div class="stat-label">diese woche · ziel ${hhmm(st.weekTarget)}</div></div>
-      ${(() => { const u = M.ueberSaldo(); return u == null ? '' : `<div class="card"><div class="stat num" ${u < 0 ? 'style="color:#C0587E"' : ''}>${(u < 0 ? '−' : '+') + hhmm(Math.abs(u))}</div><div class="stat-label">überstunden · ${inTagen(u)}</div></div>`; })()}
+      ${(() => { const u = M.ueberSaldo(); return u == null ? '' : `<div class="card"><div class="stat num" ${u < 0 ? 'style="color:#C0587E"' : ''}>${(u < 0 ? '−' : '+') + hhmm(Math.abs(u))}</div><div class="stat-label">überstunden · ${inTagen(u)}</div>${W.phareSVG(u, M.settings().dayTarget, false)}</div>`; })()}
       <div class="card"><div class="stat num">${pad(next.length)}</div><div class="stat-label">kommende events</div></div>
     </div>
     <div class="grid-2 ${view === 'kalender' ? 'wide' : ''}" style="margin-top:14px">
       <div class="card"><h2 class="sec" style="margin-top:0">${view === 'kalender' ? 'kalender' : 'nächste termine'}
         <span class="toggle"><button class="${view !== 'kalender' ? 'on' : ''}" data-act="termView" data-v="liste">liste</button><button class="${view === 'kalender' ? 'on' : ''}" data-act="termView" data-v="kalender">kalender</button></span></h2>
         ${termine}</div>
-      <div class="card plant-card"><h2 class="sec" style="margin-top:0;width:100%">dein leuchtturm</h2>${W.phareSVG(weekH / st.weekTarget, M.ueberSaldo() || 0, st.dayTarget)}
+      <div class="card plant-card"><h2 class="sec" style="margin-top:0;width:100%">deine pflanze</h2>${plantSVG(weekH / st.weekTarget)}
         <div class="muted">${Math.round(weekH / st.weekTarget * 100)} % der woche</div></div>
     </div>
     ${A.dueWaits().length ? `<h2 class="sec">heute nachfassen <small>${A.dueWaits().length}</small></h2>${A.dueWaits().map(w => A.waitRow(w)).join('')}` : ''}
