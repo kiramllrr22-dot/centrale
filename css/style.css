@@ -674,14 +674,13 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
 /* überstunden · phare */
 .phare { margin: 8px 0 0; } .phare svg { width: 100%; max-width: 360px; display: block; overflow: hidden; }
 .phare figcaption { font-size: .85rem; color: var(--gris); margin-top: 2px; }
-.ph-rays path, .ph-rays { stroke: #7E9FD6; }
-.ph-rays { opacity: .8; }
+.ph-ueber { color: #5B76B0; }
 @media (prefers-reduced-motion: no-preference) {
   .ph-sea path:first-child { animation: phWave 7s ease-in-out infinite alternate; }
   .ph-sea path:last-child { animation: phWave 5s ease-in-out infinite alternate-reverse; }
   .ph-boat { animation: phBob 3.2s ease-in-out infinite; transform-box: fill-box; }
-  .ph-rays { animation: phBlink 4s ease-in-out infinite; }
+  .ph-rays, .ph-glow { animation: phBlink 4s ease-in-out infinite; }
 }
 @keyframes phWave { to { transform: translateX(-20px); } }
 @keyframes phBob { 50% { transform: translateY(1.5px) rotate(-2deg); } }
-@keyframes phBlink { 50% { opacity: .35; } }
+@keyframes phBlink { 50% { opacity: .45; } }
