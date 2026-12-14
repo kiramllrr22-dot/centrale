@@ -65,25 +65,28 @@ export function calendar(month, items, lang = 'de') {
     <div class="cal">${(es ? ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'] : ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so']).map(x => `<div class="cal-wd">${x}</div>`).join('')}${cells.join('')}</div>`;
 }
 
-/* ---------- überstunden : la marée monte au pied du phare ----------
-   l'eau monte avec le solde (plein à 5 jours de travail) ; un bateau par jour entier gagné ; solde ≤ 0 = marée basse (sable). */
-export function phareSVG(saldo, day = 6.8, big = true) {
-  const d = Math.max(0, saldo / day), lvl = Math.min(d, 5) / 5, sea = saldo > 0 ? 130 - lvl * 46 : 134;
-  const boats = Math.floor(d + 1e-6), shown = Math.min(boats, 5);
-  const wave = (y, a, ph) => { let p = `M-40 ${y}`; for (let x = -40; x <= 380; x += 20) p += ` Q${x + 10} ${y + (((x / 20) + ph) % 2 ? a : -a)} ${x + 20} ${y}`; return p + ' L380 160 L-40 160 Z'; };
-  const boat = i => { const x = 34 + i * 38, y = sea - 1; return `<g class="ph-boat" style="animation-delay:${i * .6}s"><path d="M${x - 11} ${y} L${x + 11} ${y} L${x + 7} ${y + 6} L${x - 7} ${y + 6} Z" fill="#4A4E69"/><path d="M${x} ${y - 1} L${x} ${y - 17} L${x + 9} ${y - 3} Z" fill="#D98DAE"/><path d="M${x - 1} ${y - 15} L${x - 1} ${y - 2} L${x - 8} ${y - 3} Z" fill="#F3E9D2"/></g>`; };
-  const msg = boats >= 5 ? 'eine ganze woche gespart' : boats >= 3 ? 'ein langes wochenende gespart' : boats >= 1 ? `${boats === 1 ? 'einen freien tag' : boats + ' freie tage'} verdient` : saldo > 0 ? 'die flut steigt' : 'ebbe';
-  return `<figure class="phare ${big ? 'big' : ''}"><svg viewBox="0 0 320 150" role="img" aria-label="überstunden : ${msg}">
-    <path d="M0 136 Q80 128 160 134 T320 132 L320 150 L0 150 Z" fill="#EFE6D6"/>
-    <path d="M232 150 L238 118 Q252 108 270 112 L292 104 Q306 112 312 150 Z" fill="#C9C4D3"/>
+/* ---------- le phare (remplace la plante) ----------
+   l'eau monte au pied du phare avec les heures de la semaine (p = 0…1) ; à 100 % le phare s'allume.
+   bateaux = jours entiers d'überstunden (saldo / jour), au-delà de 5 : « +n ». couleurs pastel claires. */
+export function phareSVG(p, saldo = 0, day = 6.8) {
+  p = Math.max(0, p || 0); const lit = p >= 1, sea = 138 - Math.min(p, 1) * 58;
+  const boats = saldo > 0 ? Math.floor(saldo / day + 1e-6) : 0, shown = Math.min(boats, 5);
+  const wave = (y, a, ph) => { let d = `M-40 ${y}`; for (let x = -40; x <= 380; x += 20) d += ` Q${x + 10} ${y + (((x / 20) + ph) % 2 ? a : -a)} ${x + 20} ${y}`; return d + ' L380 160 L-40 160 Z'; };
+  const boat = i => { const x = 30 + i * 36, y = sea - 1; return `<g class="ph-boat" style="animation-delay:${i * .6}s"><path d="M${x - 10} ${y} L${x + 10} ${y} L${x + 6} ${y + 6} L${x - 6} ${y + 6} Z" fill="#8A8FB3"/><path d="M${x} ${y - 1} L${x} ${y - 16} L${x + 8} ${y - 3} Z" fill="#E9B3C9"/><path d="M${x - 1} ${y - 14} L${x - 1} ${y - 2} L${x - 7} ${y - 3} Z" fill="#FBF3E1" stroke="#E6DCC6" stroke-width=".5"/></g>`; };
+  const week = lit ? 'woche geschafft – der leuchtturm brennt ✿' : `${Math.round(p * 100)} % der woche`;
+  const ueber = boats >= 5 ? 'eine ganze woche überstunden' : boats >= 3 ? 'ein langes wochenende gespart' : boats >= 1 ? `${boats === 1 ? 'ein freier tag' : boats + ' freie tage'} gespart` : '';
+  return `<figure class="phare"><svg viewBox="0 0 320 150" role="img" aria-label="${week}${ueber ? ' · ' + ueber : ''}">
+    <path d="M0 138 Q80 131 160 136 T320 134 L320 150 L0 150 Z" fill="#F6EFE2"/>
+    ${lit ? '<circle cx="262" cy="35" r="26" fill="#F7E3A1" opacity=".35" class="ph-glow"/>' : ''}
+    <path d="M230 150 L236 120 Q250 110 268 114 L290 106 Q304 114 310 150 Z" fill="#E6E2EE"/>
     <g transform="translate(262 0)">
-      <path d="M-5 30 L5 30 L3 24 L-3 24 Z" fill="#4A4E69"/><circle cx="0" cy="21" r="2" fill="#4A4E69"/>
-      <rect x="-7" y="30" width="14" height="10" rx="1.5" fill="#F3E9D2" stroke="#4A4E69" stroke-width="1.5"/>
-      <path d="M-9 40 L9 40 L12 112 L-12 112 Z" fill="#4A4E69"/><path d="M-10 62 L10 62 L10.8 74 L-10.8 74 Z" fill="#D98DAE"/>
-      <path d="M-9 35 L-40 24 M-9 35 L-42 37 M-9 35 L-40 50" stroke-width="2" stroke-linecap="round" class="ph-rays"/>
+      <path d="M-5 30 L5 30 L3 24 L-3 24 Z" fill="#8A8FB3"/><circle cx="0" cy="21" r="2" fill="#8A8FB3"/>
+      <rect x="-7" y="30" width="14" height="10" rx="1.5" fill="${lit ? '#F7E3A1' : '#FBF3E1'}" stroke="#8A8FB3" stroke-width="1.5"/>
+      <path d="M-9 40 L9 40 L12 114 L-12 114 Z" fill="#8A8FB3"/><path d="M-10 62 L10 62 L10.8 74 L-10.8 74 Z" fill="#E9B3C9"/>
+      ${lit ? '<g class="ph-rays" stroke-width="2.2" stroke-linecap="round"><path d="M-9 35 L-42 23" stroke="#7E9FD6"/><path d="M-9 35 L-44 36" stroke="#9A86C9"/><path d="M-9 35 L-42 49" stroke="#D98DAE"/></g>' : ''}
     </g>
-    ${saldo > 0 ? `<g class="ph-sea"><path d="${wave(sea + 4, 3, 1)}" fill="#7E9FD6" opacity=".35"/><path d="${wave(sea + 8, 2.5, 0)}" fill="#7E9FD6" opacity=".55"/></g>${Array.from({ length: shown }, (_, i) => boat(i)).join('')}`
-      : `<path d="M0 140 Q80 137 160 140 T320 139 L320 150 L0 150 Z" fill="#7E9FD6" opacity=".4"/>`}
-    ${boats > 5 ? `<text x="${34 + 5 * 38}" y="${sea + 2}" font-size="11" fill="#4A4E69">+${boats - 5}</text>` : ''}
-  </svg><figcaption>${msg}</figcaption></figure>`;
+    ${p > 0 ? `<g class="ph-sea"><path d="${wave(sea + 3, 3, 1)}" fill="#C6D6F2" opacity=".75"/><path d="${wave(sea + 7, 2.5, 0)}" fill="#A9C0EA" opacity=".7"/></g>` : ''}
+    ${p > 0 ? Array.from({ length: shown }, (_, i) => boat(i)).join('') : ''}
+    ${boats > 5 && p > 0 ? `<text x="${30 + 5 * 36}" y="${sea + 2}" font-size="11" fill="#8A8FB3">+${boats - 5}</text>` : ''}
+  </svg><figcaption>${week}${ueber ? `<br><span class="ph-ueber">${ueber}</span>` : ''}</figcaption></figure>`;
 }
