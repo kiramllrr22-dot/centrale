@@ -679,3 +679,7 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
 .garden { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; padding: 6px 2px 2px; border-bottom: 3px solid #E9D9C2; }
 .gd-f { display: flex; flex-direction: column; align-items: center; cursor: default; }
 .gd-f small { font-size: .7rem; color: var(--gris); }
+
+.egg-wob { transform-box: fill-box; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) { .egg-wob { animation: eggWob 1.4s ease-in-out infinite; } }
+@keyframes eggWob { 0%,60%,100% { transform: rotate(0); } 70% { transform: rotate(-6deg); } 80% { transform: rotate(5deg); } 90% { transform: rotate(-3deg); } }

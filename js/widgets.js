@@ -41,6 +41,54 @@ export function plantSVG(p, extra = 0, monday = null) {
   </svg>`;
 }
 
+// ---------- dinos : un œuf qui éclot à 100 %, une espèce par semaine (origine aux pieds, ~60 × 60) ----------
+const INK = '#4A4E69';
+const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${INK}"/><circle cx="${x + 1.5}" cy="${y + 3.2}" r="1.8" fill="#F2A7BF" opacity=".75"/>`;
+const legs4 = (c, d, h = 12) => `<rect x="-15" y="${-h}" width="6" height="${h}" rx="2.5" fill="${d}"/><rect x="5" y="${-h}" width="6" height="${h}" rx="2.5" fill="${d}"/><rect x="-10" y="${-h}" width="6" height="${h}" rx="2.5" fill="${c}"/><rect x="10" y="${-h}" width="6" height="${h}" rx="2.5" fill="${c}"/>`;
+const tail = (c, x2 = -32, y2 = -8) => `<path d="M-14 -24 Q-26 -20 ${x2} ${y2} Q-22 -10 -12 -13 Z" fill="${c}"/>`;
+const legs2 = (c, d) => `<rect x="-7" y="-15" width="6" height="15" rx="2.5" fill="${d}"/><rect x="1" y="-15" width="6" height="15" rx="2.5" fill="${c}"/>`;
+export const DINOS = [
+  ['triceratops', () => { const c = '#A9C0EA', d = '#8FA9DA'; return tail(c) + legs4(c, d) + `<ellipse cx="0" cy="-20" rx="18" ry="11" fill="${c}"/><circle cx="14" cy="-28" r="10" fill="${d}"/><ellipse cx="21" cy="-21" rx="9" ry="7" fill="${c}"/><path d="M28 -22 L36 -25 L29 -18 Z M17 -27 L20 -37 L22 -27 Z M22 -27 L27 -35 L26 -25 Z" fill="#FFFBF4" stroke="#E3D3BD" stroke-width=".6"/>` + eye(21, -23); }],
+  ['stegosaurus', () => { const c = '#9CCFA8', d = '#82BC91', pl = '#F2A7BF'; return `<path d="M-14 -22 Q-26 -18 -34 -12 Q-24 -10 -12 -14 Z" fill="${c}"/><path d="M-30 -14 l-4 -6 l2 7 Z M-26 -15 l-2 -7 l3 7 Z" fill="${pl}"/>` + [-12, -5, 2, 9].map((x, i) => `<path d="M${x - 4} -27 L${x} ${-38 + (i % 2) * 3} L${x + 4} -27 Z" fill="${pl}"/>`).join('') + legs4(c, d) + `<ellipse cx="0" cy="-20" rx="17" ry="10" fill="${c}"/><path d="M14 -22 Q20 -18 22 -15" stroke="${c}" stroke-width="7" stroke-linecap="round" fill="none"/><ellipse cx="24" cy="-14" rx="6.5" ry="5" fill="${c}"/>` + eye(25, -16); }],
+  ['brachiosaurus', () => { const c = '#D7B6EA', d = '#C29FDA'; return tail(c, -30, -10) + legs4(c, d, 14) + `<ellipse cx="0" cy="-22" rx="17" ry="11" fill="${c}"/><path d="M10 -26 Q16 -40 18 -50" stroke="${c}" stroke-width="8" stroke-linecap="round" fill="none"/><ellipse cx="22" cy="-52" rx="8" ry="5.5" fill="${c}"/><circle cx="2" cy="-24" r="2.5" fill="${d}"/><circle cx="-6" cy="-20" r="2" fill="${d}"/>` + eye(23, -54); }],
+  ['ankylosaurus', () => { const c = '#E8B98A', d = '#D29E6C'; return `<path d="M-16 -16 Q-26 -14 -32 -12" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="-33" cy="-12" r="4.5" fill="${d}"/>` + legs4(c, d, 8) + `<ellipse cx="0" cy="-15" rx="20" ry="9" fill="${c}"/>` + [-12, -4, 4, 12, -8, 0, 8].map((x, i) => `<circle cx="${x}" cy="${i < 4 ? -21 : -16}" r="2.2" fill="${d}"/>`).join('') + `<ellipse cx="23" cy="-12" rx="7" ry="5" fill="${c}"/>` + eye(24, -14); }],
+  ['diplodocus', () => { const c = '#9FD8D8', d = '#82C4C4'; return `<path d="M-14 -24 Q-30 -20 -44 -6 Q-28 -12 -12 -14 Z" fill="${c}"/>` + legs4(c, d) + `<ellipse cx="0" cy="-20" rx="17" ry="10" fill="${c}"/><path d="M12 -24 Q24 -30 32 -38" stroke="${c}" stroke-width="6" stroke-linecap="round" fill="none"/><ellipse cx="35" cy="-39" rx="6.5" ry="4.5" fill="${c}"/>` + eye(36, -41); }],
+  ['t-rex', () => { const c = '#F4B9A0', d = '#E39E83'; return `<path d="M-6 -26 Q-22 -24 -32 -12 Q-18 -14 -4 -16 Z" fill="${c}"/>` + legs2(c, d) + `<ellipse cx="0" cy="-26" rx="12" ry="14" fill="${c}" transform="rotate(-20 0 -26)"/><ellipse cx="13" cy="-43" rx="12" ry="8.5" fill="${c}"/><path d="M18 -38 q4 1 7 -1" stroke="${INK}" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M9 -28 q4 1 5 4" stroke="${d}" stroke-width="2.5" stroke-linecap="round" fill="none"/>` + eye(14, -46); }],
+  ['parasaurolophus', () => { const c = '#F2B8CF', d = '#E39BB9'; return `<path d="M-6 -24 Q-22 -22 -32 -10 Q-18 -12 -4 -15 Z" fill="${c}"/>` + legs2(c, d) + `<ellipse cx="0" cy="-25" rx="12" ry="12" fill="${c}"/><path d="M8 -34 Q12 -40 14 -42" stroke="${c}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M14 -48 Q4 -56 -4 -58" stroke="${d}" stroke-width="4.5" stroke-linecap="round" fill="none"/><ellipse cx="18" cy="-45" rx="8" ry="5.5" fill="${c}"/><path d="M8 -26 q4 1 5 4" stroke="${d}" stroke-width="2.5" stroke-linecap="round" fill="none"/>` + eye(19, -47); }],
+  ['spinosaurus', () => { const c = '#B9A8E0', d = '#9A86C9'; return `<path d="M-10 -24 Q-24 -22 -34 -10 Q-20 -12 -8 -15 Z" fill="${c}"/><path d="M-12 -26 Q-4 -48 8 -28 Z" fill="#F6C9A8"/><path d="M-6 -28 L-5 -42 M0 -28 L1 -40" stroke="#E8B98A" stroke-width="1.2"/>` + legs2(c, d) + `<ellipse cx="0" cy="-23" rx="15" ry="10" fill="${c}"/><path d="M12 -26 Q16 -30 18 -32" stroke="${c}" stroke-width="7" stroke-linecap="round" fill="none"/><ellipse cx="25" cy="-33" rx="10" ry="5" fill="${c}"/>` + eye(24, -35); }],
+];
+export const dinoOf = mondayIso => DINOS[((weekNo(mondayIso) % 8) + 8) % 8];
+const dinoAt = (d, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${d[1]()}</g>`;
+export const dinoSVG = (mondayIso, size = 40) => `<svg viewBox="-46 -62 92 66" width="${size * 1.4}" height="${size}" aria-hidden="true">${dinoOf(mondayIso)[1]()}</svg>`;
+const PTERO = (x, y) => `<g class="pl-bfly"><path d="M${x - 16} ${y - 4} Q${x - 6} ${y - 10} ${x} ${y} Q${x + 6} ${y - 10} ${x + 16} ${y - 4} L${x} ${y + 4} Z" fill="#D7B6EA"/><ellipse cx="${x + 2}" cy="${y + 1}" rx="5" ry="3.5" fill="#C29FDA"/><path d="M${x + 6} ${y - 1} L${x + 14} ${y + 1} L${x + 6} ${y + 2} Z M${x + 5} ${y - 1} L${x - 1} ${y - 6}" fill="#F6D27A" stroke="#C29FDA" stroke-width="1.5"/><circle cx="${x + 6}" cy="${y - 0.5}" r="1" fill="${INK}"/></g>`;
+const FERN = (x, y, i) => `<g class="pl-extra" style="animation-delay:${i * .08}s"><path d="M${x} ${y} Q${x + (i % 2 ? -3 : 3)} ${y - 12} ${x} ${y - 22}" stroke="#7DB88F" stroke-width="1.8" fill="none" stroke-linecap="round"/>${[4, 9, 14, 19].map(k => `<ellipse cx="${x - 4}" cy="${y - k}" rx="4" ry="1.8" fill="#8FCBA0" transform="rotate(25 ${x - 4} ${y - k})"/><ellipse cx="${x + 4}" cy="${y - k}" rx="4" ry="1.8" fill="#8FCBA0" transform="rotate(-25 ${x + 4} ${y - k})"/>`).join('')}</g>`;
+
+// œuf : grandit avec les heures, se fissure à 60 % / 85 %, bouge à 90 % ; à 100 % le dino de la semaine sort.
+// extra = heures au-delà de l'objectif → une fougère par heure (max 8), ptérodactyle dès 6 h, bébé dino dès 8 h
+export function eggSVG(p, extra = 0, monday = null) {
+  p = Math.max(0, Math.min(1.05, p || 0));
+  const d = monday ? dinoOf(monday) : DINOS[0], G = 166;
+  const nest = `<ellipse cx="80" cy="${G + 4}" rx="44" ry="11" fill="#E8B98A"/><path d="M40 ${G + 2} q20 8 40 2 q20 6 40 -2 M44 ${G + 8} q18 -6 36 0 q18 4 36 -2" stroke="#D29E6C" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  let mid;
+  if (p < 1) {
+    const sc = .55 + .45 * p, rx = 30 * sc, ry = 40 * sc, cy = G - ry + 2;
+    const crack = (p >= .6 ? `<path d="M${80 - rx * .8} ${cy - 2} l6 -5 l5 6 l6 -6" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linejoin="round"/>` : '') + (p >= .85 ? `<path d="M${80 + rx * .1} ${cy - 4} l5 5 l5 -6 l${rx * .45} 4" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linejoin="round"/>` : '');
+    mid = `<g class="${p >= .9 ? 'egg-wob' : ''}"><ellipse cx="80" cy="${cy}" rx="${rx}" ry="${ry}" fill="#FFFBF4" stroke="#E3D3BD" stroke-width="1.2"/><ellipse cx="${80 - rx * .35}" cy="${cy + ry * .3}" rx="${rx * .22}" ry="${ry * .14}" fill="#A9C0EA" opacity=".7"/><ellipse cx="${80 + rx * .4}" cy="${cy - ry * .25}" rx="${rx * .18}" ry="${ry * .12}" fill="#F2B8CF" opacity=".8"/><ellipse cx="${80 - rx * .1}" cy="${cy - ry * .55}" rx="${rx * .14}" ry="${ry * .09}" fill="#D7B6EA" opacity=".8"/>${crack}</g>`;
+  } else {
+    const shell = `<path d="M34 ${G} q0 -16 10 -20 l3 6 l4 -7 l4 6 q4 6 2 15 z" fill="#FFFBF4" stroke="#E3D3BD" stroke-width="1.2"/><path d="M112 ${G - 2} l4 -12 l4 5 l5 -6 l5 5 q2 6 -2 9 z" fill="#FFFBF4" stroke="#E3D3BD" stroke-width="1.2" transform="rotate(14 120 ${G - 6})"/>`;
+    mid = shell + `<g class="flower">${dinoAt(d, 78, G, 1.7)}</g>`;
+  }
+  const n = p >= 1 ? Math.min(8, Math.floor(extra + 1e-6)) : 0;
+  const ferns = [[22, G + 2], [140, G + 2], [10, G - 4], [151, G - 4], [32, G - 8], [128, G - 10], [4, G - 2], [157, G + 2]].slice(0, n).map(([x, y], i) => FERN(x, y, i)).join('');
+  const deco = (extra >= 6 && p >= 1 ? PTERO(126, 58) : '') + (extra >= 8 && p >= 1 ? `<g class="pl-extra">${dinoAt(d, 140, G + 10, .55)}</g>` : '');
+  return `<svg class="plant" viewBox="0 0 160 190" role="img" aria-label="ei ${Math.round(p * 100)} %${p >= 1 ? ' · ' + d[0] : ''}${n ? ' · +' + n + ' farne' : ''}">${ferns}${nest}${mid}${deco}</svg>`;
+}
+
+export function parkHTML(weeks) {
+  if (!weeks.length) return '<p class="muted" style="font-size:.9rem">noch leer – jede woche, in der dein ei schlüpft, zieht hier ein dino ein</p>';
+  return `<div class="garden">${weeks.map(w => `<span class="gd-f" title="kw ${w.kw} · ${dinoOf(w.monday)[0]} · ${hhmm(w.h)}${w.extra >= 1 ? ' · +' + Math.floor(w.extra) + ' h' : ''}">${dinoSVG(w.monday, 30 + Math.min(4, Math.floor(w.extra)) * 4)}<small>${w.kw}</small></span>`).join('')}</div>`;
+}
+
 // jardin : une fleur par semaine où l'objectif a été atteint (calculé depuis les heures saisies)
 export function gardenHTML(weeks) {
   if (!weeks.length) return '<p class="muted" style="font-size:.9rem">noch leer – jede woche, in der deine pflanze blüht, wächst hier eine blume ✿</p>';
