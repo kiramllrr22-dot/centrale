@@ -147,7 +147,6 @@ export default {
         <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? `ein${'e'} ${flowerOf(iso(monday))[0]} blüht ✿${total - st.weekTarget >= 1 ? ` · +${Math.floor(total - st.weekTarget)} kleine blüte${total - st.weekTarget >= 2 ? 'n' : ''} für deine überstunden` : ''}` : `noch ${hhmm(st.weekTarget - total)} bis zur blüte`}</p>
       </div>
     </div>
-    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein garten <small>eine blume pro geschaffte woche</small></h2>${gardenHTML(garden())}</div>
 
     <div class="weeknav"><button class="btn small" data-act="weekMove" data-n="-1" aria-label="vorherige woche">‹</button>
       <b>woche ${fmt(m0)} – ${fmt(iso(addDays(monday, 6)))}</b>
@@ -184,7 +183,8 @@ export default {
       <label class="chk"><input type="checkbox" data-act="toggleAgain" ${ui.again ? 'checked' : ''}> auch bereits exportierte</label>
       ${held ? `<span class="warn">${held} eintrag(e) zu klassieren werden zurückgehalten</span>` : ''}
     </div>
-    <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo.</p>`;
+    <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo.</p>
+    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein garten <small>eine blume pro geschaffte woche</small></h2>${gardenHTML(garden())}</div>`;
   },
   actions: {
     toggleTimer(el, ctx) {
