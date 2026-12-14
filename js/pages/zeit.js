@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
 import { $, local, esc, fmt, iso, addDays, today, todayIso, mondayOf, hhmm, pad, parseDuration, shortOdoo, shortTask, download, toast, INTERN } from '../util.js';
-import { plantSVG, pieCard, flowerOf, gardenHTML } from '../widgets.js';
+import { eggSVG, pieCard, dinoOf, parkHTML } from '../widgets.js';
 
 const ui = { monday: null, editEntry: null, again: false, view: local.get('zeitView', 'kalender'), day: null };
 const WD = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
@@ -142,9 +142,9 @@ export default {
           <span class="runtime" id="runtime">${runtimeStr()}</span><span class="runlabel">${t.running ? 'läuft seit ' + new Date(t.start).toTimeString().slice(0, 5) : ''}</span></div>
       </form>
       <div class="card plant-card">
-        <h2 class="sec" style="margin-top:0;width:100%">pflanze <small class="num">${hhmm(total)} / ${hhmm(st.weekTarget)}</small></h2>
-        ${plantSVG(total / st.weekTarget, total - st.weekTarget, iso(monday))}
-        <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? `ein${'e'} ${flowerOf(iso(monday))[0]} blüht ✿${total - st.weekTarget >= 1 ? ` · +${Math.floor(total - st.weekTarget)} kleine blüte${total - st.weekTarget >= 2 ? 'n' : ''} für deine überstunden` : ''}` : `noch ${hhmm(st.weekTarget - total)} bis zur blüte`}</p>
+        <h2 class="sec" style="margin-top:0;width:100%">dein ei <small class="num">${hhmm(total)} / ${hhmm(st.weekTarget)}</small></h2>
+        ${eggSVG(total / st.weekTarget, total - st.weekTarget, iso(monday))}
+        <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? `ein ${dinoOf(iso(monday))[0]} ist geschlüpft${total - st.weekTarget >= 1 ? ` · +${Math.floor(total - st.weekTarget)} farn${total - st.weekTarget >= 2 ? 'e' : ''} für deine überstunden` : ''}` : `noch ${hhmm(st.weekTarget - total)} bis zum schlüpfen`}</p>
       </div>
     </div>
 
@@ -184,7 +184,7 @@ export default {
       ${held ? `<span class="warn">${held} eintrag(e) zu klassieren werden zurückgehalten</span>` : ''}
     </div>
     <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo.</p>
-    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein garten <small>eine blume pro geschaffte woche</small></h2>${gardenHTML(garden())}</div>`;
+    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein dino-park <small>ein dino pro geschaffte woche</small></h2>${parkHTML(garden())}</div>`;
   },
   actions: {
     toggleTimer(el, ctx) {
