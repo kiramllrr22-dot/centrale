@@ -670,3 +670,12 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
   .ab-list li { padding: 7px 0; font-size: 1rem; cursor: pointer; } .ab-list li b { color: #5B76B0; margin-right: 6px; }
 }
 .ab-leg { font-weight: 400; font-size: .85rem; color: #4A4E69; margin-left: 8px; } .ab-legdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #4A4E69; vertical-align: -1px; margin-right: 3px; }
+
+/* plante : petites fleurs des überstunden + jardin */
+.pl-extra { animation: plPop .5s ease-out both; transform-box: fill-box; transform-origin: center; }
+@keyframes plPop { from { opacity: 0; transform: scale(.3); } }
+@media (prefers-reduced-motion: no-preference) { .pl-bfly { animation: plFly 3s ease-in-out infinite; } .pl-bee { animation: plFly 2.2s ease-in-out infinite reverse; } }
+@keyframes plFly { 50% { transform: translate(-3px, -4px); } }
+.garden { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; padding: 6px 2px 2px; border-bottom: 3px solid #E9D9C2; }
+.gd-f { display: flex; flex-direction: column; align-items: center; cursor: default; }
+.gd-f small { font-size: .7rem; color: var(--gris); }
