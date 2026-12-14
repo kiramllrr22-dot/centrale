@@ -5,7 +5,6 @@ import * as db from '../db.js';
 import { isSsm } from './finanzen.js';
 import { esc, pad, fmt, daysTo, hhmm, local, iso, today, addDays, mondayOf, todayIso } from '../util.js';
 import { plantSVG, calendar } from '../widgets.js';
-import * as W from '../widgets.js';
 import aufgabenPage, { taskRow, todayList } from './aufgaben.js';
 import * as A from '../arbeit.js';
 
@@ -71,7 +70,7 @@ export default {
     <div class="grid">
       <div class="card"><div class="stat num">${pad(todays.length)}</div><div class="stat-label">aufgaben heute / überfällig</div></div>
       <div class="card"><div class="stat num">${hhmm(weekH)}</div><div class="stat-label">diese woche · ziel ${hhmm(st.weekTarget)}</div></div>
-      ${(() => { const u = M.ueberSaldo(); return u == null ? '' : `<div class="card"><div class="stat num" ${u < 0 ? 'style="color:#C0587E"' : ''}>${(u < 0 ? '−' : '+') + hhmm(Math.abs(u))}</div><div class="stat-label">überstunden · ${inTagen(u)}</div>${W.phareSVG(u, M.settings().dayTarget, false)}</div>`; })()}
+      ${(() => { const u = M.ueberSaldo(); return u == null ? '' : `<div class="card"><div class="stat num" ${u < 0 ? 'style="color:#C0587E"' : ''}>${(u < 0 ? '−' : '+') + hhmm(Math.abs(u))}</div><div class="stat-label">überstunden · ${inTagen(u)}</div></div>`; })()}
       <div class="card"><div class="stat num">${pad(next.length)}</div><div class="stat-label">kommende events</div></div>
     </div>
     <div class="grid-2 ${view === 'kalender' ? 'wide' : ''}" style="margin-top:14px">
