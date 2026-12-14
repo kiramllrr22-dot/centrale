@@ -96,7 +96,7 @@ function ueberCard() {
   return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">überstunden <small>stand gestern abend</small></h2>
     <div class="grid-2"><div>
       ${saldo == null ? '<p class="hint">startdatum und übertrag eintragen (z.b. saldo laut letzter lohnabrechnung), dann rechnet centrale weiter.</p>'
-        : `<div class="stat num" ${saldo < 0 ? 'style="color:#C0587E"' : ''}>${sgn(saldo)}</div><div class="stat-label">saldo · ${inTagen(saldo)}${week != null ? ` · diese woche ${sgn(week)}` : ''}</div>`}
+        : `<div class="stat num" ${saldo < 0 ? 'style="color:#C0587E"' : ''}>${sgn(saldo)}</div><div class="stat-label">saldo · ${inTagen(saldo)}${week != null ? ` · diese woche ${sgn(week)}` : ''}</div>${W.phareSVG(saldo, M.settings().dayTarget)}`}
       <form data-form="ueberCfg" class="add-row" style="margin-top:10px"><label class="mini">ab<input type="date" name="start" value="${esc(u.start || '')}" required></label>
         <label class="mini">übertrag (h)<input type="text" name="uebertrag" value="${u.uebertrag != null ? String(u.uebertrag) : ''}" placeholder="z.b. 12.5 oder -3"></label><button class="btn small">ok</button></form>
       <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr. wochenende = alles überstunden.</p></div>
@@ -134,9 +134,9 @@ export default {
           <span class="runtime" id="runtime">${runtimeStr()}</span><span class="runlabel">${t.running ? 'läuft seit ' + new Date(t.start).toTimeString().slice(0, 5) : ''}</span></div>
       </form>
       <div class="card plant-card">
-        <h2 class="sec" style="margin-top:0;width:100%">leuchtturm <small class="num">${hhmm(total)} / ${hhmm(st.weekTarget)}</small></h2>
-        ${W.phareSVG(total / st.weekTarget, M.ueberSaldo() || 0, st.dayTarget)}
-        <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? '' : `noch ${hhmm(st.weekTarget - total)} bis der leuchtturm brennt`}</p>
+        <h2 class="sec" style="margin-top:0;width:100%">pflanze <small class="num">${hhmm(total)} / ${hhmm(st.weekTarget)}</small></h2>
+        ${plantSVG(total / st.weekTarget)}
+        <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? 'sie blüht — wochenziel erreicht ✿' : `noch ${hhmm(st.weekTarget - total)} bis zur blüte`}</p>
       </div>
     </div>
 
