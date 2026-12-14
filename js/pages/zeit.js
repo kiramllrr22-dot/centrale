@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
 import { $, local, esc, fmt, iso, addDays, today, todayIso, mondayOf, hhmm, pad, parseDuration, shortOdoo, shortTask, download, toast, INTERN } from '../util.js';
-import { plantSVG, pieCard } from '../widgets.js';
+import { plantSVG, pieCard, flowerOf, gardenHTML } from '../widgets.js';
 
 const ui = { monday: null, editEntry: null, again: false, view: local.get('zeitView', 'kalender'), day: null };
 const WD = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
@@ -87,6 +87,15 @@ const ART = ['ferien', 'krank', 'feiertag', 'kompensation'];
 const sgn = h => (h < -0.005 ? '−' : '+') + hhmm(Math.abs(h));
 // en jours de travail : « 2 tage + 1h12 »
 export const inTagen = h => { const d = M.settings().dayTarget, a = Math.abs(h), n = Math.floor(a / d + 1e-6), r = a - n * d, sg = h < 0 ? '−' : ''; if (!n) return `${sg}${(a / d).toFixed(1).replace('.', ',')} arbeitstag`; return `${sg}${n} arbeitstag${n > 1 ? 'e' : ''}${r >= 1 / 60 ? ' + ' + hhmm(r) : ''}`; };
+// semaines où l'objectif a été atteint (heures saisies), de la plus ancienne à la plus récente
+function garden() {
+  const st = M.settings(), by = {};
+  M.entries().forEach(e => { const m = iso(mondayOf(new Date(e.date + 'T12:00'))); by[m] = (by[m] || 0) + e.h; });
+  return Object.entries(by).filter(([, h]) => h >= st.weekTarget).sort().map(([m, h]) => {
+    const d = new Date(m + 'T12:00'), t = new Date(d); t.setDate(t.getDate() + 3); const y0 = new Date(t.getFullYear(), 0, 4);
+    return { monday: m, h, extra: h - st.weekTarget, kw: 1 + Math.round(((t - y0) / 864e5 - 3 + ((y0.getDay() + 6) % 7)) / 7) };
+  });
+}
 function ueberCard() {
   const u = M.settings().ueber || {}, saldo = M.ueberSaldo();
   const mon = iso(mondayOf(today())), y = iso(addDays(today(), -1));
@@ -134,10 +143,11 @@ export default {
       </form>
       <div class="card plant-card">
         <h2 class="sec" style="margin-top:0;width:100%">pflanze <small class="num">${hhmm(total)} / ${hhmm(st.weekTarget)}</small></h2>
-        ${plantSVG(total / st.weekTarget)}
-        <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? 'sie blüht — wochenziel erreicht ✿' : `noch ${hhmm(st.weekTarget - total)} bis zur blüte`}</p>
+        ${plantSVG(total / st.weekTarget, total - st.weekTarget, iso(monday))}
+        <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? `ein${'e'} ${flowerOf(iso(monday))[0]} blüht ✿${total - st.weekTarget >= 1 ? ` · +${Math.floor(total - st.weekTarget)} kleine blüte${total - st.weekTarget >= 2 ? 'n' : ''} für deine überstunden` : ''}` : `noch ${hhmm(st.weekTarget - total)} bis zur blüte`}</p>
       </div>
     </div>
+    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein garten <small>eine blume pro geschaffte woche</small></h2>${gardenHTML(garden())}</div>
 
     <div class="weeknav"><button class="btn small" data-act="weekMove" data-n="-1" aria-label="vorherige woche">‹</button>
       <b>woche ${fmt(m0)} – ${fmt(iso(addDays(monday, 6)))}</b>
