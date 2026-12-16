@@ -218,8 +218,7 @@ export default {
     </div>
     ${noId.length ? `<p class="warn" style="font-size:.9rem">diese aufgabe gibt es im projekt in odoo nicht – zurückgehalten, bitte die aufgabe ändern : ${noId.map(esc).join(' · ')}</p>` : ''}
     <div class="add-row" style="margin-top:6px"><button class="btn small" data-act="yearExp" data-y="${m0.slice(0, 4)}">jahr ${m0.slice(0, 4)} exportieren (excel)</button>${m0.slice(0, 4) !== String(today().getFullYear()) ? '' : `<button class="btn small" data-act="yearExp" data-y="${today().getFullYear() - 1}">jahr ${today().getFullYear() - 1}</button>`}</div>
-    <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo. in der spalte « odoo » : ○ = wird exportiert, ✓ = schon in odoo – anklicken zum ändern.</p>
-    <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein dino-park <small>ein dino pro geschaffte woche</small></h2>${parkHTML(garden())}</div>`;
+    <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo. in der spalte « odoo » : ○ = wird exportiert, ✓ = schon in odoo – anklicken zum ändern.</p>`;
   },
   actions: {
     toggleTimer(el, ctx) {
