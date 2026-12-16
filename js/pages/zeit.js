@@ -178,7 +178,7 @@ export default {
 
     <h2 class="sec">einträge ${ui.day ? `· ${fmt(ui.day)} <small class="num">${hhmm(list.reduce((x, e) => x + e.h, 0))}</small> <button class="btn small" data-act="zDay" data-d="">ganze woche</button>` : `<small class="num">${hhmm(total)}</small>`}</h2>
     <div class="card" style="padding:6px 10px;overflow-x:auto">${list.length ? `<table class="entries"><tr><th>datum</th><th>projekt</th><th>aufgabe</th><th>beschreibung</th><th>dauer</th><th>odoo</th><th></th></tr>
-      ${list.map(e => { const p = M.projectOf(e); return `<tr><td class="num">${fmt(e.date)}</td><td>${p ? esc(shortOdoo(p)) : '<span class="warn">⚠ zu klassieren</span>'}</td><td>${esc(shortTask(e.task))}</td><td>${esc(e.desc)}</td><td class="num">${e.von ? `<small class="muted">${e.von}–${e.bis}</small> ` : ''}${hhmm(e.h)}</td><td>${e.exported ? '✓' : M.settings().taskIdx && p && !idOf(e) ? '<span class="warn" title="diese aufgabe gibt es in diesem odoo-projekt nicht">⚠ aufgabe</span>' : ''}</td>
+      ${list.map(e => { const p = M.projectOf(e); return `<tr><td class="num">${fmt(e.date)}</td><td>${p ? esc(shortOdoo(p)) : '<span class="warn">⚠ zu klassieren</span>'}</td><td>${esc(shortTask(e.task))}</td><td>${esc(e.desc)}</td><td class="num">${e.von ? `<small class="muted">${e.von}–${e.bis}</small> ` : ''}${hhmm(e.h)}</td><td><button class="ico" data-act="toggleExp" data-id="${e.id}" title="${e.exported ? 'als nicht exportiert markieren' : 'als exportiert markieren'}">${e.exported ? '✓' : '○'}</button>${e.exported ? '' : M.settings().taskIdx && p && !idOf(e) ? '<span class="warn" title="diese aufgabe gibt es in diesem odoo-projekt nicht">⚠ aufgabe</span>' : ''}</td>
         <td style="white-space:nowrap"><button class="ico" data-act="editEntry" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEntry" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`; }).join('')}
     </table>` : '<p class="muted">keine einträge in dieser woche.</p>'}</div>
     <div class="export-row">
@@ -187,7 +187,7 @@ export default {
       ${held ? `<span class="warn">${held} eintrag(e) zu klassieren werden zurückgehalten</span>` : ''}
     </div>
     ${noId.length ? `<p class="warn" style="font-size:.9rem">diese aufgabe gibt es im projekt in odoo nicht – zurückgehalten, bitte die aufgabe ändern : ${noId.map(esc).join(' · ')}</p>` : ''}
-    <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo.</p>
+    <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo. in der spalte « odoo » : ○ = wird exportiert, ✓ = schon in odoo – anklicken zum ändern.</p>
     <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein dino-park <small>ein dino pro geschaffte woche</small></h2>${parkHTML(garden())}</div>`;
   },
   actions: {
@@ -206,6 +206,7 @@ export default {
     cancelEntry(el, ctx) { ui.editEntry = null; ctx.render(); },
     delEntry(el, ctx) { if (confirm('eintrag löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
     toggleAgain(el, ctx) { ui.again = el.checked; ctx.render(); },
+    toggleExp(el, ctx) { const e = db.get(el.dataset.id); if (e) db.put('entry', { ...e, exported: !e.exported }); ctx.render(); },
     export(el, ctx) {
       const monday = ui.monday || mondayOf(today()), m0 = iso(monday), end = iso(addDays(monday, 7));
       let rows = M.entries().filter(e => e.date >= m0 && e.date < end && M.projectOf(e) && e.task && (ui.again || !e.exported)).sort((a, b) => a.date.localeCompare(b.date));
@@ -221,6 +222,7 @@ export default {
       const csv = [head, ...rows.map(e => [e.date, M.projectOf(e), useId ? idOf(e) : e.task, e.desc || '/', dec(e.von), dec(e.bis), e.h.toFixed(2)].map(q).join(','))].join('\r\n');
       download(`odoo-${m0}.csv`, '﻿' + csv);
       rows.forEach(e => db.put('entry', { ...e, exported: true }));
+      M.tasks().filter(t => t.odooWeek === m0 && !t.done).forEach(t => db.put('task', { ...t, done: true, doneAt: todayIso() }));
       toast(`${rows.length} einträge exportiert`); ctx.render();
     },
   },

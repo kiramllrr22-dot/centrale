@@ -131,7 +131,15 @@ export function stdDue(e, t) {
 }
 // crée les tâches du modèle pour mes courses à venir. chaque titre n'est créé qu'une fois par course
 // (`event.auto` garde la liste) : une tâche supprimée ne revient pas. une échéance déjà passée n'est pas créée.
+// chaque semaine : une tâche « odoo-import » pour le vendredi (créée une seule fois par semaine, cochée toute seule à l'export)
+export function ensureOdooTask() {
+  const m = iso(mondayOf(today()));
+  if (settings().odooWeek === m) return;
+  db.put('task', { title: 'zeiten in odoo importieren', due: iso(addDays(mondayOf(today()), 4)), lead: 1, odooWeek: m, prio: 'normal', nr: nextNr() });
+  saveSettings({ odooWeek: m });
+}
 export function ensureAfterTasks() {
+  try { ensureOdooTask(); } catch (e) { console.warn(e); }
   const st = settings(), tpl = st.rennVorlage ?? STD_VORLAGE; let n = 0;
   if (!st.stdMigrated) { tasks().filter(t => t.after && !t.done).forEach(t => db.del(t.id)); saveSettings({ stdMigrated: true }); } // anciennes tâches d'après-course
   if (!tpl.length) return 0;
