@@ -88,6 +88,8 @@ const sgn = h => (h < -0.005 ? '−' : '+') + hhmm(Math.abs(h));
 // en jours de travail : « 2 tage + 1h12 »
 export const inTagen = h => { const d = M.settings().dayTarget, a = Math.abs(h), n = Math.floor(a / d + 1e-6), r = a - n * d, sg = h < 0 ? '−' : ''; if (!n) return `${sg}${(a / d).toFixed(1).replace('.', ',')} arbeitstag`; return `${sg}${n} arbeitstag${n > 1 ? 'e' : ''}${r >= 1 / 60 ? ' + ' + hhmm(r) : ''}`; };
 // semaines où l'objectif a été atteint (heures saisies), de la plus ancienne à la plus récente
+// id odoo de la tâche dans ce projet (même nom de tâche dans chaque projet) ; null si odoo ne la connaît pas
+function idOf(e) { const tx = M.settings().taskIdx, i = tx ? tx.titles.indexOf(e.task) : -1; return i < 0 ? null : (tx.p[M.projectOf(e)] || [])[i] || null; }
 function garden() {
   const st = M.settings(), by = {};
   M.entries().forEach(e => { const m = iso(mondayOf(new Date(e.date + 'T12:00'))); by[m] = (by[m] || 0) + e.h; });
@@ -129,8 +131,9 @@ export default {
       byProject.set(key, { label: key, h: (byProject.get(key)?.h || 0) + e.h, color });
       byTask.set(shortTask(e.task), { label: shortTask(e.task), h: (byTask.get(shortTask(e.task))?.h || 0) + e.h });
     });
-    const exportable = list.filter(e => M.projectOf(e) && e.task && (ui.again || !e.exported));
+    const exportable = list.filter(e => M.projectOf(e) && e.task && (ui.again || !e.exported) && (!M.settings().taskIdx || idOf(e)));
     const held = list.filter(e => !M.projectOf(e)).length;
+    const noId = M.settings().taskIdx ? [...new Set(list.filter(e => M.projectOf(e) && e.task && (ui.again || !e.exported) && !idOf(e)).map(e => `${shortOdoo(M.projectOf(e))} · ${shortTask(e.task)}`))] : [];
 
     return `<h1 class="title">zeit</h1><p class="subtitle">timer, woche und odoo-export</p>
     <div class="grid-2">
@@ -175,7 +178,7 @@ export default {
 
     <h2 class="sec">einträge ${ui.day ? `· ${fmt(ui.day)} <small class="num">${hhmm(list.reduce((x, e) => x + e.h, 0))}</small> <button class="btn small" data-act="zDay" data-d="">ganze woche</button>` : `<small class="num">${hhmm(total)}</small>`}</h2>
     <div class="card" style="padding:6px 10px;overflow-x:auto">${list.length ? `<table class="entries"><tr><th>datum</th><th>projekt</th><th>aufgabe</th><th>beschreibung</th><th>dauer</th><th>odoo</th><th></th></tr>
-      ${list.map(e => { const p = M.projectOf(e); return `<tr><td class="num">${fmt(e.date)}</td><td>${p ? esc(shortOdoo(p)) : '<span class="warn">⚠ zu klassieren</span>'}</td><td>${esc(shortTask(e.task))}</td><td>${esc(e.desc)}</td><td class="num">${e.von ? `<small class="muted">${e.von}–${e.bis}</small> ` : ''}${hhmm(e.h)}</td><td>${e.exported ? '✓' : ''}</td>
+      ${list.map(e => { const p = M.projectOf(e); return `<tr><td class="num">${fmt(e.date)}</td><td>${p ? esc(shortOdoo(p)) : '<span class="warn">⚠ zu klassieren</span>'}</td><td>${esc(shortTask(e.task))}</td><td>${esc(e.desc)}</td><td class="num">${e.von ? `<small class="muted">${e.von}–${e.bis}</small> ` : ''}${hhmm(e.h)}</td><td>${e.exported ? '✓' : M.settings().taskIdx && p && !idOf(e) ? '<span class="warn" title="diese aufgabe gibt es in diesem odoo-projekt nicht">⚠ aufgabe</span>' : ''}</td>
         <td style="white-space:nowrap"><button class="ico" data-act="editEntry" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEntry" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`; }).join('')}
     </table>` : '<p class="muted">keine einträge in dieser woche.</p>'}</div>
     <div class="export-row">
@@ -183,6 +186,7 @@ export default {
       <label class="chk"><input type="checkbox" data-act="toggleAgain" ${ui.again ? 'checked' : ''}> auch bereits exportierte</label>
       ${held ? `<span class="warn">${held} eintrag(e) zu klassieren werden zurückgehalten</span>` : ''}
     </div>
+    ${noId.length ? `<p class="warn" style="font-size:.9rem">diese aufgabe gibt es im projekt in odoo nicht – zurückgehalten, bitte die aufgabe ändern : ${noId.map(esc).join(' · ')}</p>` : ''}
     <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo.</p>
     <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein dino-park <small>ein dino pro geschaffte woche</small></h2>${parkHTML(garden())}</div>`;
   },
@@ -204,14 +208,15 @@ export default {
     toggleAgain(el, ctx) { ui.again = el.checked; ctx.render(); },
     export(el, ctx) {
       const monday = ui.monday || mondayOf(today()), m0 = iso(monday), end = iso(addDays(monday, 7));
-      const rows = M.entries().filter(e => e.date >= m0 && e.date < end && M.projectOf(e) && e.task && (ui.again || !e.exported)).sort((a, b) => a.date.localeCompare(b.date));
+      let rows = M.entries().filter(e => e.date >= m0 && e.date < end && M.projectOf(e) && e.task && (ui.again || !e.exported)).sort((a, b) => a.date.localeCompare(b.date));
       const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const dec = t => t ? (+t.slice(0, 2) + +t.slice(3, 5) / 60).toFixed(2) : '';
       // tâche visée par son id odoo (même nom dans chaque projet) ; sinon par nom
-      const tx = M.settings().taskIdx, idOf = e => { const i = tx ? tx.titles.indexOf(e.task) : -1; return i < 0 ? null : (tx.p[M.projectOf(e)] || [])[i] || null; };
-      const ids = tx?.p || {};
-      const missing = rows.filter(e => !idOf(e)), useId = rows.length && !missing.length, numeric = true;
-      if (!useId) { toast(Object.keys(ids).length ? `${missing.length} zeile(n) ohne aufgaben-id — aufgaben (mit ID) in ⚙ neu importieren` : 'odoo braucht die aufgaben-ids : in ⚙ « importer les aufgaben » mit spalten ID, Projekt, Titel', 7000); }
+      // avec les ids : on n'exporte que les lignes dont odoo connaît la tâche ; les autres restent (pas marquées exportées)
+      const tx = M.settings().taskIdx, useId = !!tx, numeric = true;
+      if (useId) rows = rows.filter(e => idOf(e));
+      else toast('odoo braucht die aufgaben-ids : in ⚙ « importer les aufgaben » mit spalten ID, Projekt, Titel', 7000);
+      if (!rows.length) { toast('nichts zu exportieren'); return; }
       const head = `Datum,Projekt,${useId ? (numeric ? 'task_id/.id' : 'task_id/id') : 'Aufgabe'},Beschreibung,Von,Bis,Menge`;
       const csv = [head, ...rows.map(e => [e.date, M.projectOf(e), useId ? idOf(e) : e.task, e.desc || '/', dec(e.von), dec(e.bis), e.h.toFixed(2)].map(q).join(','))].join('\r\n');
       download(`odoo-${m0}.csv`, '﻿' + csv);
