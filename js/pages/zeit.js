@@ -131,9 +131,9 @@ export default {
       byProject.set(key, { label: key, h: (byProject.get(key)?.h || 0) + e.h, color });
       byTask.set(shortTask(e.task), { label: shortTask(e.task), h: (byTask.get(shortTask(e.task))?.h || 0) + e.h });
     });
-    const exportable = list.filter(e => M.projectOf(e) && e.task && (ui.again || !e.exported) && (!M.settings().taskIdx || idOf(e)));
+    const exportable = list.filter(e => M.projectOf(e) && e.task && !e.exported && (!M.settings().taskIdx || idOf(e)));
     const held = list.filter(e => !M.projectOf(e)).length;
-    const noId = M.settings().taskIdx ? [...new Set(list.filter(e => M.projectOf(e) && e.task && (ui.again || !e.exported) && !idOf(e)).map(e => `${shortOdoo(M.projectOf(e))} · ${shortTask(e.task)}`))] : [];
+    const noId = M.settings().taskIdx ? [...new Set(list.filter(e => M.projectOf(e) && e.task && !e.exported && !idOf(e)).map(e => `${shortOdoo(M.projectOf(e))} · ${shortTask(e.task)}`))] : [];
 
     return `<h1 class="title">zeit</h1><p class="subtitle">timer, woche und odoo-export</p>
     <div class="grid-2">
@@ -183,7 +183,7 @@ export default {
     </table>` : '<p class="muted">keine einträge in dieser woche.</p>'}</div>
     <div class="export-row">
       <button class="btn primary" data-act="export" ${exportable.length ? '' : 'disabled'}>odoo-export · ${exportable.length} einträge</button>
-      <label class="chk"><input type="checkbox" data-act="toggleAgain" ${ui.again ? 'checked' : ''}> auch bereits exportierte</label>
+      <button class="btn small" data-act="allExp" data-v="0" title="alle angezeigten einträge wieder exportieren">alle ○</button><button class="btn small" data-act="allExp" data-v="1" title="alle angezeigten einträge als schon in odoo markieren">alle ✓</button>
       ${held ? `<span class="warn">${held} eintrag(e) zu klassieren werden zurückgehalten</span>` : ''}
     </div>
     ${noId.length ? `<p class="warn" style="font-size:.9rem">diese aufgabe gibt es im projekt in odoo nicht – zurückgehalten, bitte die aufgabe ändern : ${noId.map(esc).join(' · ')}</p>` : ''}
@@ -205,11 +205,15 @@ export default {
     editEntry(el, ctx) { ui.editEntry = el.dataset.id; ctx.render(); $('[data-form=saveEntry]')?.scrollIntoView({ block: 'center' }); },
     cancelEntry(el, ctx) { ui.editEntry = null; ctx.render(); },
     delEntry(el, ctx) { if (confirm('eintrag löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
-    toggleAgain(el, ctx) { ui.again = el.checked; ctx.render(); },
+    allExp(el, ctx) {
+      const monday = ui.monday || mondayOf(today()), m0 = iso(monday), end = iso(addDays(monday, 7)), v = el.dataset.v === '1';
+      M.entries().filter(e => (ui.day ? e.date === ui.day : e.date >= m0 && e.date < end) && !!e.exported !== v).forEach(e => db.put('entry', { ...e, exported: v }));
+      ctx.render();
+    },
     toggleExp(el, ctx) { const e = db.get(el.dataset.id); if (e) db.put('entry', { ...e, exported: !e.exported }); ctx.render(); },
     export(el, ctx) {
       const monday = ui.monday || mondayOf(today()), m0 = iso(monday), end = iso(addDays(monday, 7));
-      let rows = M.entries().filter(e => e.date >= m0 && e.date < end && M.projectOf(e) && e.task && (ui.again || !e.exported)).sort((a, b) => a.date.localeCompare(b.date));
+      let rows = M.entries().filter(e => e.date >= m0 && e.date < end && M.projectOf(e) && e.task && !e.exported).sort((a, b) => a.date.localeCompare(b.date));
       const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const dec = t => t ? (+t.slice(0, 2) + +t.slice(3, 5) / 60).toFixed(2) : '';
       // tâche visée par son id odoo (même nom dans chaque projet) ; sinon par nom
