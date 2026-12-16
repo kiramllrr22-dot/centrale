@@ -184,8 +184,14 @@ export default {
           if (i < 0 || !keep.has(pr) || !id) return;
           (p[pr] = p[pr] || Array(list.length).fill(0))[i] = +id; n++;
         });
-        M.saveSettings({ odooTasks: list, ...(n ? { taskIdx: { titles: list, p }, taskIds: null } : {}) });
-        toast(`${list.length} aufgaben importées${n ? ` · ${n} ids (${Object.keys(p).length} projets)` : ' · sans id (ajoute la colonne « ID » à l’export)'}`, 6000); ctx.render();
+        // on complète ce qui est déjà connu (un export de quelques projets ne fait rien perdre)
+        const old = M.settings().taskIdx, all = [...new Set([...(M.settings().odooTasks || []), ...list])].sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+        const map = {};
+        if (old) Object.entries(old.p).forEach(([pr, ids]) => ids.forEach((id, i) => { if (id) (map[pr] = map[pr] || {})[old.titles[i]] = id; }));
+        Object.entries(p).forEach(([pr, ids]) => ids.forEach((id, i) => { if (id) (map[pr] = map[pr] || {})[list[i]] = id; }));
+        const merged = Object.fromEntries(Object.entries(map).map(([pr, m]) => [pr, all.map(t => m[t] || 0)]));
+        M.saveSettings({ odooTasks: all, ...(n ? { taskIdx: { titles: all, p: merged }, taskIds: null } : {}) });
+        toast(n ? `${n} ids importés pour ${Object.keys(p).length} projet(s) ✓` : 'pas de colonne « ID » dans ce fichier : dans odoo, ajoute le champ « ID » à l’export (avec titel et projekt)', 9000); ctx.render();
       } catch (e) { toast('import impossible : ' + e.message); }
     },
     async importHours(file, ctx) {
