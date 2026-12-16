@@ -214,8 +214,8 @@ export default {
         const rows = await readSheet(file);
         if (!rows.length || !('Menge' in rows[0]) || !('Datum' in rows[0])) return toast('colonnes datum / menge introuvables');
         // une ligne odoo est « déjà là » si tide a une entrée du même jour, même projet, même tâche, ±1 min (chaque entrée ne sert qu'une fois)
-        const pool = {}; M.entries().forEach(e => { (pool[e.date] = pool[e.date] || []).push({ p: M.projectOf(e), t: e.task, h: e.h }); });
-        const odooDay = {}; let added = 0, skipped = 0, off = 0;
+        const pool = {}; M.entries().forEach(e => { (pool[e.date] = pool[e.date] || []).push({ p: M.projectOf(e), t: e.task, h: e.h, e }); });
+        const odooDay = {}; let added = 0, skipped = 0, off = 0, timed = 0;
         rows.forEach(r => {
           const date = toIso(r.Datum), h = parseFloat(String(r.Menge).replace(',', '.'));
           if (!date || !(h > 0)) return;
@@ -223,14 +223,14 @@ export default {
           const e = { date, project: String(r.Projekt || '').trim(), task: String(r.Aufgabe || '').trim(), desc: String(r.Beschreibung || '').trim(), h: Math.round(h * 100) / 100, von: hm(r.Von), bis: hm(r.Bis) };
           odooDay[date] = (odooDay[date] || 0) + e.h;
           const list = pool[date] || [], i = list.findIndex(x => x.p === e.project && x.t === e.task && Math.abs(x.h - e.h) < .02);
-          if (i >= 0) { list.splice(i, 1); skipped++; return; }
+          if (i >= 0) { const x = list.splice(i, 1)[0].e; if (!x.von && e.von) { db.put('entry', { ...x, von: e.von, bis: e.bis }); timed++; } skipped++; return; } // déjà là : on reprend l'horaire d'odoo s'il manque
           db.put('entry', { ...e, event: M.eventForProject(e.project)?.id || null, exported: true }); added++;
         });
         // comparaison jour par jour sur la période du fichier (après l'ajout)
         const days = Object.keys(odooDay).sort(), tideDay = {};
         M.entries().forEach(e => { if (days.length && e.date >= days[0] && e.date <= days[days.length - 1]) tideDay[e.date] = (tideDay[e.date] || 0) + e.h; });
         abgleich = { added, skipped, off, from: days[0], to: days[days.length - 1], diff: [...new Set([...days, ...Object.keys(tideDay)])].sort().map(d => ({ d, o: odooDay[d] || 0, t: tideDay[d] || 0 })).filter(x => Math.abs(x.o - x.t) > .02) };
-        toast(`${added} heures ajoutées · ${skipped} déjà là${off ? ` · ${off} absences ignorées` : ''}`, 7000); ctx.render();
+        toast(`${added} heures ajoutées · ${skipped} déjà là${timed ? ` · ${timed} horaires complétés` : ''}${off ? ` · ${off} absences ignorées` : ''}`, 7000); ctx.render();
       } catch (e) { toast('import impossible : ' + e.message); }
     },
     async restore(file, ctx) {
