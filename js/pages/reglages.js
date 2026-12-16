@@ -1,8 +1,9 @@
 // réglages (en français) : compte, cet appareil, objectifs, listes odoo, sauvegarde
 import * as db from '../db.js';
 import * as M from '../model.js';
-import { esc, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS, hhmm, parseDuration, applyTheme, EVENT_COLORS } from '../util.js';
+import { esc, fmt, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS, hhmm, parseDuration, applyTheme, EVENT_COLORS } from '../util.js';
 
+let abgleich = null; // résultat du dernier import des heures odoo (comparaison jour par jour)
 const XLSX_URL = '../lib/xlsx.mjs'; // sheetjs 0.18.5, copie locale
 async function readSheet(file) {
   const XLSX = await import(XLSX_URL);
@@ -71,6 +72,10 @@ export default {
         <p class="${st.taskIdx ? 'muted' : 'warn'}" style="font-size:.9rem">${st.taskIdx ? `ids connus pour ${Object.keys(st.taskIdx.p).length} projets ✓ — l'export vise la bonne tâche de chaque projet.` : 'aufgaben-ids manquants : pour l’export vers odoo, exporte les aufgaben avec les colonnes <b>ID</b>, <b>Projekt</b> et <b>Titel</b>, puis importe ce fichier ici.'}</p>
         <p class="muted" style="font-size:.9rem;margin-top:12px">pour retrouver tes heures déjà saisies dans odoo : exporte tes zeiterfassungen (account.analytic.line) et importe le fichier ici. les doublons sont ignorés, et ces heures sont marquées comme déjà dans odoo (✓).</p>
         <div class="add-row"><label class="btn file">importer mes heures odoo<input type="file" accept=".xlsx,.xls,.csv" data-change="importHours" hidden></label></div>
+        ${abgleich ? `<div class="card" style="margin-top:8px;padding:10px 14px"><b>abgleich odoo ↔ tide</b> <small class="muted">${fmt(abgleich.from)} – ${fmt(abgleich.to)}</small>
+          <p style="font-size:.9rem;margin:6px 0">${abgleich.added} entrée(s) ajoutée(s) dans tide · ${abgleich.skipped} déjà là${abgleich.off ? ` · ${abgleich.off} lignes d'absence (time off) ignorées` : ''}</p>
+          ${abgleich.diff.length ? `<p class="warn" style="font-size:.9rem;margin:4px 0">jours encore différents :</p><table class="entries"><tr><th>jour</th><th>odoo</th><th>tide</th><th>écart</th></tr>${abgleich.diff.map(x => `<tr><td class="num">${fmt(x.d)}</td><td class="num">${hhmm(x.o)}</td><td class="num">${hhmm(x.t)}</td><td class="num">${x.t > x.o ? '+' : '−'}${hhmm(Math.abs(x.t - x.o))}</td></tr>`).join('')}</table>` : '<p style="font-size:.9rem;margin:4px 0">✓ chaque jour a les mêmes heures dans odoo et dans tide.</p>'}
+          <button class="btn small" data-act="abgleichClose">fermer</button></div>` : ''}
         ${st.odooProjects.length ? `<details style="margin-top:10px"><summary>voir les projets (${st.odooProjects.length})</summary><ul class="plist">${st.odooProjects.map(p => `<li><b>${esc(shortOdoo(p))}</b> <span class="muted">${esc(p)}</span></li>`).join('')}</ul></details>` : ''}
         <details><summary>voir les aufgaben (${st.odooTasks.length})</summary><ul class="plist">${st.odooTasks.map(t => `<li><b>${esc(shortTask(t))}</b> <span class="muted">${esc(t)}</span></li>`).join('')}</ul></details>
       </section>
@@ -84,6 +89,7 @@ export default {
     </div>`;
   },
   actions: {
+    abgleichClose(el, ctx) { abgleich = null; ctx.render(); },
     bgDel(el, ctx) { const b = { ...(db.single('bg') || {}) }; delete b[el.dataset.sp]; db.putSingle('bg', b); ctx.render(); },
     syncNow(el, ctx) { db.sync().then(() => { toast(db.status.error ? 'erreur de synchro : ' + db.status.error : 'synchronisé ✿'); ctx.render(); }); },
     logout(el, ctx) { if (confirm('te déconnecter de cet appareil ?')) db.logout().then(() => location.reload()); },
@@ -200,18 +206,24 @@ export default {
       try {
         const rows = await readSheet(file);
         if (!rows.length || !('Menge' in rows[0]) || !('Datum' in rows[0])) return toast('colonnes datum / menge introuvables');
-        const key = e => [e.date, e.project, e.task, (e.desc || '').trim(), (+e.h).toFixed(2)].join('|');
-        const seen = new Set(M.entries().map(e => key({ ...e, project: M.projectOf(e) })));
-        let added = 0, skipped = 0;
+        // une ligne odoo est « déjà là » si tide a une entrée du même jour, même projet, même tâche, ±1 min (chaque entrée ne sert qu'une fois)
+        const pool = {}; M.entries().forEach(e => { (pool[e.date] = pool[e.date] || []).push({ p: M.projectOf(e), t: e.task, h: e.h }); });
+        const odooDay = {}; let added = 0, skipped = 0, off = 0;
         rows.forEach(r => {
           const date = toIso(r.Datum), h = parseFloat(String(r.Menge).replace(',', '.'));
           if (!date || !(h > 0)) return;
+          if (/time off|abwesenheit/i.test(`${r.Aufgabe} ${r.Beschreibung}`)) { off++; return; } // absences : pas des heures travaillées
           const e = { date, project: String(r.Projekt || '').trim(), task: String(r.Aufgabe || '').trim(), desc: String(r.Beschreibung || '').trim(), h: Math.round(h * 100) / 100, von: hm(r.Von), bis: hm(r.Bis) };
-          if (seen.has(key(e))) { skipped++; return; }
-          seen.add(key(e));
+          odooDay[date] = (odooDay[date] || 0) + e.h;
+          const list = pool[date] || [], i = list.findIndex(x => x.p === e.project && x.t === e.task && Math.abs(x.h - e.h) < .02);
+          if (i >= 0) { list.splice(i, 1); skipped++; return; }
           db.put('entry', { ...e, event: M.eventForProject(e.project)?.id || null, exported: true }); added++;
         });
-        toast(`${added} heures importées${skipped ? ` · ${skipped} déjà là` : ''}`); ctx.render();
+        // comparaison jour par jour sur la période du fichier (après l'ajout)
+        const days = Object.keys(odooDay).sort(), tideDay = {};
+        M.entries().forEach(e => { if (days.length && e.date >= days[0] && e.date <= days[days.length - 1]) tideDay[e.date] = (tideDay[e.date] || 0) + e.h; });
+        abgleich = { added, skipped, off, from: days[0], to: days[days.length - 1], diff: [...new Set([...days, ...Object.keys(tideDay)])].sort().map(d => ({ d, o: odooDay[d] || 0, t: tideDay[d] || 0 })).filter(x => Math.abs(x.o - x.t) > .02) };
+        toast(`${added} heures ajoutées · ${skipped} déjà là${off ? ` · ${off} absences ignorées` : ''}`, 7000); ctx.render();
       } catch (e) { toast('import impossible : ' + e.message); }
     },
     async restore(file, ctx) {

@@ -90,6 +90,36 @@ export const inTagen = h => { const d = M.settings().dayTarget, a = Math.abs(h),
 // semaines où l'objectif a été atteint (heures saisies), de la plus ancienne à la plus récente
 // id odoo de la tâche dans ce projet (même nom de tâche dans chaque projet) ; null si odoo ne la connaît pas
 function idOf(e) { const tx = M.settings().taskIdx, i = tx ? tx.titles.indexOf(e.task) : -1; return i < 0 ? null : (tx.p[M.projectOf(e)] || [])[i] || null; }
+const kwOf = m => { const d = new Date(m + 'T12:00'), t = new Date(d); t.setDate(t.getDate() + 3); const y0 = new Date(t.getFullYear(), 0, 4); return 1 + Math.round(((t - y0) / 864e5 - 3 + ((y0.getDay() + 6) % 7)) / 7); };
+// export de toute une année : feuilles « einträge », « wochen » (ist, soll, differenz, saldo) et « monate »
+async function yearExport(year) {
+  const XLSX = await import('../lib/xlsx.mjs');
+  const st = M.settings(), u = st.ueber || {}, abs = {}; M.absenzen().forEach(a => { abs[a.date] = a; });
+  const WD = ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'], h2 = h => Math.round(h * 100) / 100;
+  const es = M.entries().filter(e => e.date.startsWith(year)).sort((a, b) => a.date.localeCompare(b.date) || String(a.von || '').localeCompare(String(b.von || '')));
+  const rows = es.map(e => ({ Datum: e.date, Tag: WD[new Date(e.date + 'T12:00').getDay()], KW: kwOf(iso(mondayOf(new Date(e.date + 'T12:00')))), Projekt: M.projectOf(e) || 'zu klassieren', Aufgabe: e.task || '', Beschreibung: e.desc || '', Von: e.von || '', Bis: e.bis || '', Stunden: h2(e.h), Dauer: hhmm(e.h), 'In Odoo': e.exported ? 'ja' : 'nein' }));
+  // jour par jour du 1er janvier à aujourd'hui (ou fin d'année) : ist / soll
+  const work = {}; es.forEach(e => { work[e.date] = (work[e.date] || 0) + e.h; });
+  const end = `${year}-12-31` < todayIso() ? `${year}-12-31` : todayIso();
+  const weeks = {}, months = {};
+  const start = es.length ? es[0].date : `${year}-01-01`; // soll seulement à partir de la 1re entrée de l'année
+  for (let d = new Date(start + 'T12:00'); iso(d) <= end; d = addDays(d, 1)) {
+    const k = iso(d), m = iso(mondayOf(d)), ym = k.slice(0, 7), sl = M.sollOf(k, abs), w = work[k] || 0;
+    (weeks[m] = weeks[m] || { ist: 0, soll: 0 }).ist += w; weeks[m].soll += sl;
+    (months[ym] = months[ym] || { ist: 0, soll: 0 }).ist += w; months[ym].soll += sl;
+  }
+  const saldoAt = d => u.start && d >= u.start ? M.ueberSaldo(d) : null;
+  const wRows = Object.entries(weeks).sort().map(([m, x]) => { const sun = iso(addDays(new Date(m + 'T12:00'), 6)), s = saldoAt(sun < end ? sun : end); return { KW: kwOf(m), Montag: m, Ist: h2(x.ist), 'Soll (bis heute)': h2(x.soll), Differenz: h2(x.ist - x.soll), 'Ist (h:mm)': hhmm(x.ist), 'Saldo überstunden': s == null ? '' : h2(s) }; });
+  const mRows = Object.entries(months).sort().map(([ym, x]) => ({ Monat: ym, Ist: h2(x.ist), Soll: h2(x.soll), Differenz: h2(x.ist - x.soll), 'Ist (h:mm)': hhmm(x.ist) }));
+  const tot = mRows.reduce((a, x) => ({ ist: a.ist + x.Ist, soll: a.soll + x.Soll }), { ist: 0, soll: 0 });
+  mRows.push({ Monat: 'total', Ist: h2(tot.ist), Soll: h2(tot.soll), Differenz: h2(tot.ist - tot.soll), 'Ist (h:mm)': hhmm(tot.ist) });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Einträge');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(wRows), 'Wochen');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mRows), 'Monate');
+  XLSX.writeFile(wb, `tide-zeiten-${year}.xlsx`);
+  return rows.length;
+}
 function garden() {
   const st = M.settings(), by = {};
   M.entries().forEach(e => { const m = iso(mondayOf(new Date(e.date + 'T12:00'))); by[m] = (by[m] || 0) + e.h; });
@@ -187,6 +217,7 @@ export default {
       ${held ? `<span class="warn">${held} eintrag(e) zu klassieren werden zurückgehalten</span>` : ''}
     </div>
     ${noId.length ? `<p class="warn" style="font-size:.9rem">diese aufgabe gibt es im projekt in odoo nicht – zurückgehalten, bitte die aufgabe ändern : ${noId.map(esc).join(' · ')}</p>` : ''}
+    <div class="add-row" style="margin-top:6px"><button class="btn small" data-act="yearExp" data-y="${m0.slice(0, 4)}">jahr ${m0.slice(0, 4)} exportieren (excel)</button>${m0.slice(0, 4) !== String(today().getFullYear()) ? '' : `<button class="btn small" data-act="yearExp" data-y="${today().getFullYear() - 1}">jahr ${today().getFullYear() - 1}</button>`}</div>
     <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo. in der spalte « odoo » : ○ = wird exportiert, ✓ = schon in odoo – anklicken zum ändern.</p>
     <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">mein dino-park <small>ein dino pro geschaffte woche</small></h2>${parkHTML(garden())}</div>`;
   },
@@ -205,6 +236,7 @@ export default {
     editEntry(el, ctx) { ui.editEntry = el.dataset.id; ctx.render(); $('[data-form=saveEntry]')?.scrollIntoView({ block: 'center' }); },
     cancelEntry(el, ctx) { ui.editEntry = null; ctx.render(); },
     delEntry(el, ctx) { if (confirm('eintrag löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
+    async yearExp(el) { try { const n = await yearExport(el.dataset.y); toast(`${n} einträge exportiert`); } catch (e) { toast('export unmöglich : ' + e.message); } },
     allExp(el, ctx) {
       const monday = ui.monday || mondayOf(today()), m0 = iso(monday), end = iso(addDays(monday, 7)), v = el.dataset.v === '1';
       M.entries().filter(e => (ui.day ? e.date === ui.day : e.date >= m0 && e.date < end) && !!e.exported !== v).forEach(e => db.put('entry', { ...e, exported: v }));
