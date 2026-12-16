@@ -128,6 +128,21 @@ function garden() {
     return { monday: m, h, extra: h - st.weekTarget, kw: 1 + Math.round(((t - y0) / 864e5 - 3 + ((y0.getDay() + 6) % 7)) / 7) };
   });
 }
+// ferien par année civile : jours ouvrables (lu–ve) notés « ferien » dans les absences ; ½ = 0,5. anspruch : settings.ferien { 'aaaa': jours } (défaut 20 = 4 wochen)
+function ferienCard() {
+  const fe = M.settings().ferien || {}, td = todayIso(), y0 = today().getFullYear();
+  const days = M.absenzen().filter(a => a.art === 'ferien' && [1, 2, 3, 4, 5].includes(new Date(a.date + 'T12:00').getDay()));
+  const n = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+  const row = y => {
+    const ys = String(y), list = days.filter(a => a.date.startsWith(ys)), val = a => a.halb ? .5 : 1;
+    const taken = list.filter(a => a.date <= td).reduce((s, a) => s + val(a), 0), plan = list.filter(a => a.date > td).reduce((s, a) => s + val(a), 0);
+    const ans = fe[ys] ?? 20, left = ans - taken - plan;
+    return `<tr><td><b>${ys}</b></td><td><input type="number" step=".5" min="0" value="${ans}" data-change="ferienAns" data-y="${ys}" aria-label="anspruch ${ys}" style="width:70px"></td><td class="num">${n(taken)}</td><td class="num">${n(plan)}</td><td class="num"><b class="${left < 0 ? 'warn' : ''}">${n(left)}</b></td></tr>`;
+  };
+  return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">ferien <small>pro jahr, in arbeitstagen</small></h2>
+    <table class="entries"><tr><th>jahr</th><th>anspruch</th><th>bezogen</th><th>geplant</th><th>übrig</th></tr>${row(y0)}${row(y0 + 1)}</table>
+    <p class="muted" style="font-size:.8rem;margin:6px 0 0">zählt die abwesenheiten « ferien » mo–fr (½ tag = 0,5). wochenenden zählen nicht. 4 wochen = 20 tage (anpassbar pro jahr).</p></div>`;
+}
 function ueberCard() {
   const u = M.settings().ueber || {}, saldo = M.ueberSaldo();
   const mon = iso(mondayOf(today())), y = iso(addDays(today(), -1));
@@ -191,7 +206,7 @@ export default {
       <div class="week-lbl" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<span>${WD[i]} · ${hhmm(h)}</span>`).join('')}</div>
     </div>`}
 
-    ${ueberCard()}
+    ${ueberCard()}${ferienCard()}
     <div class="grid-2 pies" style="margin-top:14px">${pieCard('projekte', [...byProject.values()])}${pieCard('aufgaben', [...byTask.values()])}</div>
 
     <h2 class="sec">${ed ? 'eintrag bearbeiten' : 'eintrag von hand'}</h2>
@@ -278,6 +293,7 @@ export default {
     },
   },
   changes: {
+    ferienAns(el, ctx) { const v = parseFloat(el.value); M.saveSettings({ ferien: { ...(M.settings().ferien || {}), [el.dataset.y]: isNaN(v) ? 20 : v } }); ctx.render(); },
     // changer projet / tâche pendant que le timer tourne
     timerForm(form) { const t = M.timer(); db.putSingle('timer', { ...t, ...readProject(form.proj.value), task: form.task.value }); },
   },
