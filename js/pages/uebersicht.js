@@ -4,7 +4,7 @@ import { nextMeeting } from './ssm.js';
 import * as db from '../db.js';
 import { isSsm } from './finanzen.js';
 import { esc, pad, fmt, daysTo, hhmm, local, iso, today, addDays, mondayOf, todayIso } from '../util.js';
-import { eggSVG, calendar, dinoOf } from '../widgets.js';
+import { eggSVG, eggText, calendar, dinoOf } from '../widgets.js';
 import aufgabenPage, { taskRow, todayList } from './aufgaben.js';
 import * as A from '../arbeit.js';
 
@@ -77,7 +77,7 @@ export default {
       <div class="card"><h2 class="sec" style="margin-top:0">${view === 'kalender' ? 'kalender' : 'nächste termine'}
         <span class="toggle"><button class="${view !== 'kalender' ? 'on' : ''}" data-act="termView" data-v="liste">liste</button><button class="${view === 'kalender' ? 'on' : ''}" data-act="termView" data-v="kalender">kalender</button></span></h2>
         ${termine}</div>
-      <div class="card plant-card"><h2 class="sec" style="margin-top:0;width:100%">dein ei</h2>${eggSVG(weekH / st.weekTarget, weekH - st.weekTarget, iso(mondayOf(today())))}<p class="muted" style="font-size:.85rem;margin:2px 0 0">${weekH >= st.weekTarget ? dinoOf(iso(mondayOf(today())))[0] + ' ist geschlüpft' + (weekH - st.weekTarget >= 1 ? ` · +${Math.floor(weekH - st.weekTarget)} farne` : '') : 'wer schlüpft diese woche ?'}</p>
+      <div class="card plant-card"><h2 class="sec" style="margin-top:0;width:100%">dein ei</h2>${eggSVG(weekH / st.weekTarget, weekH - st.weekTarget, iso(mondayOf(today())))}<p class="muted" style="font-size:.85rem;margin:2px 0 0">${weekH >= st.weekTarget ? dinoOf(iso(mondayOf(today())))[0] + ' ist geschlüpft' + (weekH - st.weekTarget >= 1 ? ` · +${Math.floor(weekH - st.weekTarget)} farne` : '') : eggText(weekH / st.weekTarget)}</p>
         <div class="muted">${Math.round(weekH / st.weekTarget * 100)} % der woche</div></div>
     </div>
     ${A.dueWaits().length ? `<h2 class="sec">heute nachfassen <small>${A.dueWaits().length}</small></h2>${A.dueWaits().map(w => A.waitRow(w)).join('')}` : ''}

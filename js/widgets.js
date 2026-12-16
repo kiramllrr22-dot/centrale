@@ -43,7 +43,7 @@ export function plantSVG(p, extra = 0, monday = null) {
 
 // ---------- dinos : un œuf qui éclot à 100 %, une espèce par semaine (origine aux pieds, ~60 × 60) ----------
 const INK = '#4A4E69';
-const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${INK}"/><circle cx="${x + 1.5}" cy="${y + 3.2}" r="1.8" fill="#F2A7BF" opacity=".75"/>`;
+const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${INK}"/><circle cx="${x + .9}" cy="${y - .9}" r=".9" fill="#FFFBF4"/><ellipse cx="${x + 1.2}" cy="${y + 4.2}" rx="2.6" ry="1.6" fill="#F2A7BF" opacity=".8"/>`;
 const legs4 = (c, d, h = 12) => `<rect x="-15" y="${-h}" width="6" height="${h}" rx="2.5" fill="${d}"/><rect x="5" y="${-h}" width="6" height="${h}" rx="2.5" fill="${d}"/><rect x="-10" y="${-h}" width="6" height="${h}" rx="2.5" fill="${c}"/><rect x="10" y="${-h}" width="6" height="${h}" rx="2.5" fill="${c}"/>`;
 const tail = (c, x2 = -32, y2 = -8) => `<path d="M-14 -24 Q-26 -20 ${x2} ${y2} Q-22 -10 -12 -13 Z" fill="${c}"/>`;
 const legs2 = (c, d) => `<rect x="-7" y="-15" width="6" height="15" rx="2.5" fill="${d}"/><rect x="1" y="-15" width="6" height="15" rx="2.5" fill="${c}"/>`;
@@ -57,6 +57,8 @@ export const DINOS = [
   ['parasaurolophus', () => { const c = '#F2B8CF', d = '#E39BB9'; return `<path d="M-6 -24 Q-22 -22 -32 -10 Q-18 -12 -4 -15 Z" fill="${c}"/>` + legs2(c, d) + `<ellipse cx="0" cy="-25" rx="12" ry="12" fill="${c}"/><path d="M8 -34 Q12 -40 14 -42" stroke="${c}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M14 -48 Q4 -56 -4 -58" stroke="${d}" stroke-width="4.5" stroke-linecap="round" fill="none"/><ellipse cx="18" cy="-45" rx="8" ry="5.5" fill="${c}"/><path d="M8 -26 q4 1 5 4" stroke="${d}" stroke-width="2.5" stroke-linecap="round" fill="none"/>` + eye(19, -47); }],
   ['spinosaurus', () => { const c = '#B9A8E0', d = '#9A86C9'; return `<path d="M-10 -24 Q-24 -22 -34 -10 Q-20 -12 -8 -15 Z" fill="${c}"/><path d="M-12 -26 Q-4 -48 8 -28 Z" fill="#F6C9A8"/><path d="M-6 -28 L-5 -42 M0 -28 L1 -40" stroke="#E8B98A" stroke-width="1.2"/>` + legs2(c, d) + `<ellipse cx="0" cy="-23" rx="15" ry="10" fill="${c}"/><path d="M12 -26 Q16 -30 18 -32" stroke="${c}" stroke-width="7" stroke-linecap="round" fill="none"/><ellipse cx="25" cy="-33" rx="10" ry="5" fill="${c}"/>` + eye(24, -35); }],
 ];
+const DINO_COL = { triceratops: '#A9C0EA', stegosaurus: '#9CCFA8', brachiosaurus: '#D7B6EA', ankylosaurus: '#E8B98A', diplodocus: '#9FD8D8', 't-rex': '#F4B9A0', parasaurolophus: '#F2B8CF', spinosaurus: '#B9A8E0' };
+export const eggText = p => p >= 1 ? '' : p >= .85 ? 'fast da !' : p >= .65 ? 'hallo ! gleich ist es draussen' : p >= .45 ? 'da schaut jemand raus …' : p >= .3 ? 'es wackelt …' : p >= .2 ? 'erster riss !' : 'das ei wird gewärmt';
 export const dinoOf = mondayIso => DINOS[((weekNo(mondayIso) % 8) + 8) % 8];
 const dinoAt = (d, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${d[1]()}</g>`;
 export const dinoSVG = (mondayIso, size = 40) => `<svg viewBox="-46 -62 92 66" width="${size * 1.4}" height="${size}" aria-hidden="true">${dinoOf(mondayIso)[1]()}</svg>`;
@@ -69,13 +71,28 @@ export function eggSVG(p, extra = 0, monday = null) {
   p = Math.max(0, Math.min(1.05, p || 0));
   const d = monday ? dinoOf(monday) : DINOS[0], G = 166;
   const nest = `<ellipse cx="80" cy="${G + 4}" rx="44" ry="11" fill="#E8B98A"/><path d="M40 ${G + 2} q20 8 40 2 q20 6 40 -2 M44 ${G + 8} q18 -6 36 0 q18 4 36 -2" stroke="#D29E6C" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const col = DINO_COL[d[0]] || '#A9C0EA', cy = G - 38;
+  const shellFill = 'fill="#FFFBF4" stroke="#E3D3BD" stroke-width="1.2"';
+  const zig = dir => Array.from({ length: 9 }, (_, i) => `L${50 + (i + 1) * 6.67} ${cy + (i % 2 ? 0 : dir * 6)}`).join(' ');
+  const bottom = `<path d="M50 ${cy} ${zig(-1)} A30 40 0 0 1 50 ${cy} Z" ${shellFill}/><ellipse cx="66" cy="${cy + 20}" rx="5" ry="3.5" fill="#A9C0EA" opacity=".7"/><ellipse cx="94" cy="${cy + 26}" rx="4" ry="3" fill="#F2B8CF" opacity=".8"/>`;
+  const hat = (tr) => `<path d="M50 ${cy} A30 40 0 0 1 110 ${cy} ${Array.from({ length: 9 }, (_, i) => `L${110 - (i + 1) * 6.67} ${cy + (i % 2 ? 0 : 6)}`).join(' ')} Z" ${shellFill} transform="${tr}"/>`;
+  const face = (x, y) => `<circle cx="${x}" cy="${y}" r="17" fill="${col}"/>` + eye(x - 7, y - 2) + eye(x + 6, y - 2) + `<path d="M${x - 3} ${y + 6} q3 3 6 0" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
   let mid;
-  if (p < 1) {
-    const sc = .55 + .45 * p, rx = 30 * sc, ry = 40 * sc, cy = G - ry + 2;
-    const crack = (p >= .6 ? `<path d="M${80 - rx * .8} ${cy - 2} l6 -5 l5 6 l6 -6" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linejoin="round"/>` : '') + (p >= .85 ? `<path d="M${80 + rx * .1} ${cy - 4} l5 5 l5 -6 l${rx * .45} 4" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linejoin="round"/>` : '');
-    mid = `<g class="${p >= .9 ? 'egg-wob' : ''}"><ellipse cx="80" cy="${cy}" rx="${rx}" ry="${ry}" fill="#FFFBF4" stroke="#E3D3BD" stroke-width="1.2"/><ellipse cx="${80 - rx * .35}" cy="${cy + ry * .3}" rx="${rx * .22}" ry="${ry * .14}" fill="#A9C0EA" opacity=".7"/><ellipse cx="${80 + rx * .4}" cy="${cy - ry * .25}" rx="${rx * .18}" ry="${ry * .12}" fill="#F2B8CF" opacity=".8"/><ellipse cx="${80 - rx * .1}" cy="${cy - ry * .55}" rx="${rx * .14}" ry="${ry * .09}" fill="#D7B6EA" opacity=".8"/>${crack}</g>`;
+  if (p < .45) {
+    // l'œuf grandit, se tache, se fissure (20 %), bouge (30 %), 2e fissure (35 %)
+    const sc = .6 + .4 * p / .45, rx = 30 * sc, ry = 40 * sc, ey = G - ry + 2, sp = Math.min(1, p / .15);
+    const crack = (p >= .2 ? `<path d="M${80 - rx * .8} ${ey - 2} l6 -5 l5 6 l6 -6" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linejoin="round"/>` : '') + (p >= .35 ? `<path d="M${80 + rx * .1} ${ey - 4} l5 5 l5 -6 l${rx * .45} 4" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linejoin="round"/>` : '');
+    mid = `<g class="${p >= .3 ? 'egg-wob' : ''}"><ellipse cx="80" cy="${ey}" rx="${rx}" ry="${ry}" ${shellFill}/><ellipse cx="${80 - rx * .35}" cy="${ey + ry * .3}" rx="${rx * .22 * sp}" ry="${ry * .14 * sp}" fill="#A9C0EA" opacity=".7"/><ellipse cx="${80 + rx * .4}" cy="${ey - ry * .25}" rx="${rx * .18 * sp}" ry="${ry * .12 * sp}" fill="#F2B8CF" opacity=".8"/><ellipse cx="${80 - rx * .1}" cy="${ey - ry * .55}" rx="${rx * .14 * sp}" ry="${ry * .09 * sp}" fill="#D7B6EA" opacity=".8"/>${crack}</g>`;
+  } else if (p < .85) {
+    // la tête sort petit à petit, coquille en chapeau ; dès 65 % les petites mains sur le bord
+    const t = Math.min(1, (p - .45) / .3), hy = cy - 2 - 22 * t;
+    const hands = p >= .65 ? `<ellipse cx="64" cy="${cy + 1}" rx="5" ry="4" fill="${col}"/><ellipse cx="96" cy="${cy + 1}" rx="5" ry="4" fill="${col}"/>` : '';
+    mid = `<g class="egg-wob">${face(80, hy)}${hat(`translate(${3 + 3 * t} ${hy - 13 - cy}) rotate(${-10 - 8 * t} 80 ${cy})`)}${bottom}${hands}</g>`;
+  } else if (p < 1) {
+    // presque là : le vrai dino de la semaine, assis dans la coquille
+    mid = `<path d="M112 ${G - 2} l4 -12 l4 5 l5 -6 l5 5 q2 6 -2 9 z" ${shellFill} transform="rotate(14 120 ${G - 6})"/><g class="egg-wob">${dinoAt(d, 76, cy + 16, 1.25)}${bottom}</g>`;
   } else {
-    const shell = `<path d="M34 ${G} q0 -16 10 -20 l3 6 l4 -7 l4 6 q4 6 2 15 z" fill="#FFFBF4" stroke="#E3D3BD" stroke-width="1.2"/><path d="M112 ${G - 2} l4 -12 l4 5 l5 -6 l5 5 q2 6 -2 9 z" fill="#FFFBF4" stroke="#E3D3BD" stroke-width="1.2" transform="rotate(14 120 ${G - 6})"/>`;
+    const shell = `<path d="M34 ${G} q0 -16 10 -20 l3 6 l4 -7 l4 6 q4 6 2 15 z" ${shellFill}/><path d="M112 ${G - 2} l4 -12 l4 5 l5 -6 l5 5 q2 6 -2 9 z" ${shellFill} transform="rotate(14 120 ${G - 6})"/>`;
     mid = shell + `<g class="flower">${dinoAt(d, 78, G, 1.7)}</g>`;
   }
   const n = p >= 1 ? Math.min(8, Math.floor(extra + 1e-6)) : 0;
