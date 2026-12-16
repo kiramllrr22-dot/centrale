@@ -220,10 +220,10 @@ export default {
           const date = toIso(r.Datum), h = parseFloat(String(r.Menge).replace(',', '.'));
           if (!date || !(h > 0)) return;
           if (/time off|abwesenheit/i.test(`${r.Aufgabe} ${r.Beschreibung}`)) { off++; return; } // absences : pas des heures travaillées
-          const e = { date, project: String(r.Projekt || '').trim(), task: String(r.Aufgabe || '').trim(), desc: String(r.Beschreibung || '').trim(), h: Math.round(h * 100) / 100, von: hm(r.Von), bis: hm(r.Bis) };
+          const e = { date, project: String(r.Projekt || '').trim(), task: String(r.Aufgabe || '').trim(), desc: String(r.Beschreibung || '').trim(), h: Math.round(h * 60) / 60, von: hm(r.Von), bis: hm(r.Bis) };
           odooDay[date] = (odooDay[date] || 0) + e.h;
           const list = pool[date] || [], i = list.findIndex(x => x.p === e.project && x.t === e.task && Math.abs(x.h - e.h) < .02);
-          if (i >= 0) { const x = list.splice(i, 1)[0].e; if (!x.von && e.von) { db.put('entry', { ...x, von: e.von, bis: e.bis }); timed++; } skipped++; return; } // déjà là : on reprend l'horaire d'odoo s'il manque
+          if (i >= 0) { const x = list.splice(i, 1)[0].e, fix = {}; if (!x.von && e.von) { fix.von = e.von; fix.bis = e.bis; timed++; } if (x.h !== e.h) fix.h = e.h; if (Object.keys(fix).length) db.put('entry', { ...x, ...fix }); skipped++; return; } // déjà là : on reprend l'horaire d'odoo s'il manque
           db.put('entry', { ...e, event: M.eventForProject(e.project)?.id || null, exported: true }); added++;
         });
         // comparaison jour par jour sur la période du fichier (après l'ajout)
