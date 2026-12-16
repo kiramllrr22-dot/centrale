@@ -3,6 +3,7 @@ import * as db from '../db.js';
 import * as M from '../model.js';
 import { esc, fmt, local, download, toast, iso, today, shortOdoo, shortTask, INTERN, DEFAULT_TASKS, hhmm, parseDuration, applyTheme, EVENT_COLORS } from '../util.js';
 
+const offEntries = () => M.entries().filter(e => /time off|abwesenheit/i.test(`${e.task} ${e.desc}`));
 let abgleich = null; // résultat du dernier import des heures odoo (comparaison jour par jour)
 const XLSX_URL = '../lib/xlsx.mjs'; // sheetjs 0.18.5, copie locale
 async function readSheet(file) {
@@ -75,6 +76,7 @@ export default {
         ${abgleich ? `<div class="card" style="margin-top:8px;padding:10px 14px"><b>abgleich odoo ↔ tide</b> <small class="muted">${fmt(abgleich.from)} – ${fmt(abgleich.to)}</small>
           <p style="font-size:.9rem;margin:6px 0">${abgleich.added} entrée(s) ajoutée(s) dans tide · ${abgleich.skipped} déjà là${abgleich.off ? ` · ${abgleich.off} lignes d'absence (time off) ignorées` : ''}</p>
           ${abgleich.diff.length ? `<p class="warn" style="font-size:.9rem;margin:4px 0">jours encore différents :</p><table class="entries"><tr><th>jour</th><th>odoo</th><th>tide</th><th>écart</th></tr>${abgleich.diff.map(x => `<tr><td class="num">${fmt(x.d)}</td><td class="num">${hhmm(x.o)}</td><td class="num">${hhmm(x.t)}</td><td class="num">${x.t > x.o ? '+' : '−'}${hhmm(Math.abs(x.t - x.o))}</td></tr>`).join('')}</table>` : '<p style="font-size:.9rem;margin:4px 0">✓ chaque jour a les mêmes heures dans odoo et dans tide.</p>'}
+          ${offEntries().length ? `<p style="font-size:.9rem;margin:6px 0">${offEntries().length} entrée(s) « time off » sont comptées comme du travail dans tide (ancien import) : <button class="btn small" data-act="offFix">les enlever et les noter comme ferien</button></p>` : ''}
           <button class="btn small" data-act="abgleichClose">fermer</button></div>` : ''}
         ${st.odooProjects.length ? `<details style="margin-top:10px"><summary>voir les projets (${st.odooProjects.length})</summary><ul class="plist">${st.odooProjects.map(p => `<li><b>${esc(shortOdoo(p))}</b> <span class="muted">${esc(p)}</span></li>`).join('')}</ul></details>` : ''}
         <details><summary>voir les aufgaben (${st.odooTasks.length})</summary><ul class="plist">${st.odooTasks.map(t => `<li><b>${esc(shortTask(t))}</b> <span class="muted">${esc(t)}</span></li>`).join('')}</ul></details>
@@ -90,6 +92,11 @@ export default {
   },
   actions: {
     abgleichClose(el, ctx) { abgleich = null; ctx.render(); },
+    offFix(el, ctx) {
+      const have = new Set(M.absenzen().map(a => a.date)); let n = 0;
+      offEntries().forEach(e => { if (!have.has(e.date)) { db.put('absenz', { date: e.date, art: 'ferien', halb: e.h < 4 }); have.add(e.date); } db.del(e.id); n++; });
+      if (abgleich) abgleich.diff = abgleich.diff.filter(x => !(x.o === 0)); toast(`${n} entrées enlevées · notées comme ferien`); ctx.render();
+    },
     bgDel(el, ctx) { const b = { ...(db.single('bg') || {}) }; delete b[el.dataset.sp]; db.putSingle('bg', b); ctx.render(); },
     syncNow(el, ctx) { db.sync().then(() => { toast(db.status.error ? 'erreur de synchro : ' + db.status.error : 'synchronisé ✿'); ctx.render(); }); },
     logout(el, ctx) { if (confirm('te déconnecter de cet appareil ?')) db.logout().then(() => location.reload()); },
