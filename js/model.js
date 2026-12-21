@@ -134,11 +134,31 @@ export function stdDue(e, t) {
 // chaque semaine : une tâche « odoo-import » pour le vendredi (créée une seule fois par semaine, cochée toute seule à l'export)
 export function ensureOdooTask() {
   const m = iso(mondayOf(today()));
-  if (settings().odooWeek === m) return;
-  db.put('task', { title: 'zeiten in odoo importieren', due: iso(addDays(mondayOf(today()), 4)), lead: 1, odooWeek: m, prio: 'normal', nr: nextNr() });
+  const id = stableId('odoo|' + m);
+  if (settings().odooWeek === m || db.known(id) || tasks().some(t => t.odooWeek === m)) return;
+  db.put('task', { id, title: 'zeiten in odoo importieren', due: iso(addDays(mondayOf(today()), 4)), lead: 1, odooWeek: m, prio: 'normal', nr: nextNr() });
   saveSettings({ odooWeek: m });
 }
+// id fixe calculé depuis un texte : le même sur tous les appareils → une tâche auto n'existe qu'une fois
+export function stableId(s) {
+  const h = seed => { let x = seed >>> 0; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x.toString(16).padStart(8, '0'); };
+  const a = h(2166136261) + h(84696351) + h(3432918353) + h(461845907);
+  return `${a.slice(0, 8)}-${a.slice(8, 12)}-4${a.slice(13, 16)}-8${a.slice(17, 20)}-${a.slice(20, 32)}`;
+}
+// doublons créés en parallèle sur plusieurs appareils (avant 21|12|26) : on garde une seule tâche par course + titre
+function dedupeAuto() {
+  const groups = {};
+  tasks().filter(t => (t.auto && t.event) || t.odooWeek).forEach(t => { const k = t.odooWeek ? 'odoo|' + t.odooWeek : t.event + '|' + t.title.toLowerCase(); (groups[k] = groups[k] || []).push(t); });
+  let n = 0;
+  Object.values(groups).forEach(g => {
+    if (g.length < 2) return;
+    const keep = g.find(t => t.done) || g.sort((a, b) => (a.nr || 0) - (b.nr || 0))[0];
+    g.forEach(t => { if (t !== keep && !t.done) { db.del(t.id); n++; } });
+  });
+  return n;
+}
 export function ensureAfterTasks() {
+  try { dedupeAuto(); } catch (e) { console.warn(e); }
   try { ensureOdooTask(); } catch (e) { console.warn(e); }
   const st = settings(), tpl = st.rennVorlage ?? STD_VORLAGE; let n = 0;
   if (!st.stdMigrated) { tasks().filter(t => t.after && !t.done).forEach(t => db.del(t.id)); saveSettings({ stdMigrated: true }); } // anciennes tâches d'après-course
@@ -152,8 +172,9 @@ export function ensureAfterTasks() {
       const due = stdDue(e, t); if (!due) return; // pas encore de date d'onreg : on réessaiera plus tard
       add.push(key);
       if (due < td) return; // déjà passé : on ne crée pas, mais on le note
-      if (tasks().some(x => x.event === e.id && x.title.toLowerCase() === key)) return;
-      db.put('task', { title: t.title, event: e.id, project: e.odoo || '', due, lead: +t.lead || 0, prio: 'normal', rec: null, vorOrt: !!t.vorOrt, done: false, nr: nr++, auto: true, created: td });
+      const id = stableId('auto|' + e.id + '|' + key);
+      if (db.known(id) || tasks().some(x => x.event === e.id && x.title.toLowerCase() === key)) return;
+      db.put('task', { id, title: t.title, event: e.id, project: e.odoo || '', due, lead: +t.lead || 0, prio: 'normal', rec: null, vorOrt: !!t.vorOrt, done: false, nr: nr++, auto: true, created: td });
       n++;
     });
     if (add.length) db.put('event', { ...e, auto: [...done, ...add] });
