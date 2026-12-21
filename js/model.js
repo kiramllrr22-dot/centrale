@@ -146,9 +146,18 @@ export function stableId(s) {
   return `${a.slice(0, 8)}-${a.slice(8, 12)}-4${a.slice(13, 16)}-8${a.slice(17, 20)}-${a.slice(20, 32)}`;
 }
 // doublons créés en parallèle sur plusieurs appareils (avant 21|12|26) : on garde une seule tâche par course + titre
+// course saisie en double (même jour + un mot commun de 5 lettres ou plus) → id de la « vraie » (le plus petit id)
+function twinOf() {
+  const evs = events(), words = e => new Set((e.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 5));
+  const map = {};
+  evs.forEach(e => { const w = words(e); map[e.id] = evs.filter(x => x.date === e.date && [...words(x)].some(y => w.has(y))).map(x => x.id).sort()[0] || e.id; });
+  return id => map[id] || id;
+}
 function dedupeAuto() {
+  // une course saisie en double (même jour + un mot commun de 5 lettres ou plus) compte comme la même course
+  const evKey = twinOf();
   const groups = {};
-  tasks().filter(t => (t.auto && t.event) || t.odooWeek).forEach(t => { const k = t.odooWeek ? 'odoo|' + t.odooWeek : t.event + '|' + t.title.toLowerCase(); (groups[k] = groups[k] || []).push(t); });
+  tasks().filter(t => (t.auto && t.event) || t.odooWeek).forEach(t => { const k = t.odooWeek ? 'odoo|' + t.odooWeek : evKey(t.event) + '|' + t.title.toLowerCase() + '|' + (t.due || ''); (groups[k] = groups[k] || []).push(t); });
   let n = 0;
   Object.values(groups).forEach(g => {
     if (g.length < 2) return;
@@ -164,7 +173,8 @@ export function ensureAfterTasks() {
   if (!st.stdMigrated) { tasks().filter(t => t.after && !t.done).forEach(t => db.del(t.id)); saveSettings({ stdMigrated: true }); } // anciennes tâches d'après-course
   if (!tpl.length) return 0;
   const td = todayIso(), lim = iso(addDays(today(), -14)); let nr = nextNr();
-  myEvents().filter(e => e.date && (e.dateEnd || e.date) >= lim).forEach(e => {
+  const twin = twinOf();
+  myEvents().filter(e => e.date && (e.dateEnd || e.date) >= lim && twin(e.id) === e.id).forEach(e => { // une course en double : tâches seulement pour l'originale
     const done = new Set(e.auto || []), add = [];
     const vor = e.rolle !== 'SSM';
     tpl.forEach(t => {
@@ -173,7 +183,7 @@ export function ensureAfterTasks() {
       add.push(key);
       if (due < td) return; // déjà passé : on ne crée pas, mais on le note
       const id = stableId('auto|' + e.id + '|' + key);
-      if (db.known(id) || tasks().some(x => x.event === e.id && x.title.toLowerCase() === key)) return;
+      if (db.known(id) || tasks().some(x => x.event && twin(x.event) === e.id && x.title.toLowerCase() === key)) return;
       db.put('task', { id, title: t.title, event: e.id, project: e.odoo || '', due, lead: +t.lead || 0, prio: 'normal', rec: null, vorOrt: !!t.vorOrt, done: false, nr: nr++, auto: true, created: td });
       n++;
     });

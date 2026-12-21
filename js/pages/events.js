@@ -87,8 +87,8 @@ export default {
     togglePast(el, ctx) { ui.past = el.checked; ctx.render(); },
     delEvent(el, ctx) {
       const e = db.get(el.dataset.id);
-      if (!confirm(`„${e.name}“ löschen ? die aufgaben bleiben unter « intern ».`)) return;
-      M.tasks().filter(t => t.event === e.id).forEach(t => db.put('task', { ...t, event: null }));
+      if (!confirm(`„${e.name}“ löschen ? die automatischen aufgaben werden mitgelöscht, die anderen bleiben unter « intern ».`)) return;
+      M.tasks().filter(t => t.event === e.id).forEach(t => t.auto && !t.done ? db.del(t.id) : db.put('task', { ...t, event: null }));
       db.del(e.id); ctx.render();
     },
   },
