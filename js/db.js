@@ -155,3 +155,4 @@ export async function sync() {
   }
 }
 export const pending = () => cache.queue.length;
+export const known = id => !!cache.items[id]; // existe ou a existé (même supprimé)

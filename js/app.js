@@ -94,7 +94,8 @@ function placeholder(key, label, ph) {
 function current() { return PAGES[nav.page[nav.space]] || null; }
 let afterChecked = 0;
 function render() {
-  if (Date.now() - afterChecked > 60000) { afterChecked = Date.now(); try { M.ensureAfterTasks(); } catch (e) { console.warn(e); } }
+  // tâches automatiques : seulement après la 1re synchro (sinon chaque appareil crée ses propres copies)
+  if ((!db.status.user || db.status.lastSync) && Date.now() - afterChecked > 60000) { afterChecked = Date.now(); try { M.ensureAfterTasks(); } catch (e) { console.warn(e); } }
   if (focus?.until && Date.now() > focus.until) { focus = null; local.set('focus', null); }
   renderTop();
   const key = nav.page[nav.space], page = PAGES[key];
