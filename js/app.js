@@ -232,8 +232,10 @@ function shortcut() {
   // ansteuerungen archivées depuis tools/stnr.html (file d'attente localStorage, même origine) → base synchronisée
   const drainAns = () => {
     let q = []; try { q = JSON.parse(localStorage.getItem('tide-ans-queue') || '[]'); } catch (e) { q = []; }
-    if (!q.length) return;
+    let q2 = []; try { q2 = JSON.parse(localStorage.getItem('tide-auf-queue') || '[]'); } catch (e) { q2 = []; }
+    if (!q.length && !q2.length) return;
     q.forEach(it => db.put('ansteuerung', it)); localStorage.removeItem('tide-ans-queue');
+    q2.forEach(it => db.put('auftrag', it)); localStorage.removeItem('tide-auf-queue'); // auftrags printcenter (modèle pour l'année suivante)
     try { render(); } catch (e) { /* pas encore prêt */ }
   };
   drainAns(); window.addEventListener('focus', drainAns);
