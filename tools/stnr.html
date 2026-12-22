@@ -687,9 +687,9 @@ async function saveWorkbook(wb, filename){
   <div class="card">
     <div class="step-head">
       <div class="step-num">2</div>
-      <h2>GZD (PDF)</h2>
+      <h2>GZD (PDF ou captures)</h2>
     </div>
-    <div class="step-sub">Le PDF « Gut zum Druck » du graphiste, avec son texte d'exemple (ex. ALEXANDER, 999).</div>
+    <div class="step-sub">Le PDF « Gut zum Druck » du graphiste, ou tes 2 captures d'écran (recto puis verso). Un nouveau dépôt remplace l'ancien.</div>
     <div id="gzdPdfDrop" class="dropzone">
       <div class="dz-icon">🖼️</div>
       <div class="dz-main">Dépose le GZD ici</div>
@@ -2686,6 +2686,7 @@ function ansSVG(forPrint, imgs){
   return out + '</svg>';
 }
 function ansRender(){
+  { const st = el('gzdPdfStatus'); if(st && G.ansImgs.length){ st.style.display = 'block'; st.innerHTML = `<span>✅ ${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures (recto + verso)'} — elles sont utilisées pour l'ansteuerung (étape 5).</span>`; } else if(st && !G.pages?.length) st.innerHTML = ''; }
   const ready = G.ansImgs.length > 0 || (G.pages.length > 0 && G.fields.some(f => f.template && !f.dismissed));
   if(el('ansImgInfo')){ el('ansImgInfo').style.display = G.ansImgs.length ? 'block' : 'none'; el('ansImgInfo').innerHTML = G.ansImgs.length ? `${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures : recto + verso'} · <button class="btn btn-ghost" id="ansImgClear" style="padding:3px 10px;">supprimer ce gzd</button> <small>(ou dépose simplement le nouveau à l'étape 2 : il remplace l'ancien)</small>` : ''; }
   ansFillSel(); ansMetaInputs();
