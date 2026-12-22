@@ -32,7 +32,7 @@ export default {
         <div class="stnr-main"><b>${esc(e.name)}</b> <span class="muted">· rennen ${fmt(e.date)}</span>
           <div class="muted">${d ? `stnr-prod ${fmt(d)} · <span class="${dd !== null && dd < 3 && st !== 'kontrolliert' ? 'warn' : ''}">${dd >= 0 ? 'in ' + dd + ' tagen' : 'vor ' + -dd + ' tagen'}</span>` : 'kein « stnr-prod »-termin im event'}</div></div>
         <select data-stnrst="${e.id}" aria-label="status">${STATUS.map(([k, l]) => `<option value="${k}" ${st === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        <a class="btn primary" href="tools/stnr.html?ev=${e.id}&name=${encodeURIComponent(e.name + ' ' + e.date.slice(0, 4))}" target="_blank" rel="noopener">öffnen</a></div>`;
+        <a class="btn primary" href="tools/stnr.html?ev=${e.id}&name=${encodeURIComponent(e.name + ' ' + e.date.slice(0, 4))}&date=${e.date}" target="_blank" rel="noopener">öffnen</a></div>`;
     }).join('') || '<p class="muted empty">keine kommenden rennen.</p>'}
     ${archiv()}
     <p class="muted" style="font-size:.85rem;margin-top:12px">die dateien (excel, emm, gzd) bleiben im browser dieses computers — sie werden nicht hochgeladen, weil sie teilnehmerdaten enthalten.</p>`;

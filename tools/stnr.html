@@ -347,6 +347,7 @@
   table.gzd-rowtable td.used{background:#FEF0F6; font-weight:700;}
   .ans-sheet{max-width:620px; margin:10px auto 0; border:1px solid var(--pink-line); border-radius:6px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.06);}
   .ans-sheet svg{display:block; width:100%; height:auto; touch-action:none;}
+  .auf-t{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.auf-t td{padding:6px 8px;border-bottom:1px solid #f1e8f3;vertical-align:top}.auf-t td:first-child{white-space:nowrap;color:#6B6F86}.auf-t td.v{font-weight:700;color:var(--ink)}.auf-t td.src{font-size:12px;color:#9a9cb0}.auf-ok{color:#3E8E5E}.auf-warn{color:#C0567E;font-weight:700}.auf-info{color:#6B6F86}
   .gzd-thumbs{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:flex-end}.gzd-thumb{display:flex;flex-direction:column;gap:5px;width:190px;font-size:13px;color:#6B6F86}.gzd-thumb img{width:100%;border:1px solid #e6dff0;border-radius:6px;background:#fff}.gzd-thumb.off img{opacity:.35}.gzd-thumb .btn{padding:4px 8px;font-size:12px}.gzd-thumb-act{margin-left:auto}details.card>summary{list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card:not([open])>summary{margin-bottom:0}.ans-chooser{font:inherit;border:1px solid #c9bfe0;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
   .ans-sheet .ans-lab{cursor:move;}
   .ans-sheet .ans-end{cursor:crosshair;}
@@ -468,6 +469,7 @@ async function saveWorkbook(wb, filename){
   <div class="tab-nav">
     <button class="tab-btn active" id="tabBtn4" data-tab="4">Checklist</button>
     <button class="tab-btn" id="tabBtn3" data-tab="3">Aperçu GZD</button>
+    <button class="tab-btn" id="tabBtn6" data-tab="6">Auftrag (EM)</button>
     <button class="tab-btn" id="tabBtn1" data-tab="1">Stat simple</button>
     <button class="tab-btn" id="tabBtn2" data-tab="2">Stat multiples</button>
     <button class="tab-btn" id="tabBtn5" data-tab="5">Contrôle PrintCenter</button>
@@ -840,6 +842,36 @@ async function saveWorkbook(wb, filename){
     <div id="pcResult"><div class="empty-hint">Dépose le fichier Excel pour lancer la vérification.</div></div>
   </div>
   </div><!-- /tabPanel5 -->
+
+  <div id="tabPanel6" class="tab-panel">
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">1</div>
+      <h2>À remplir dans EM (onglet Produkte)</h2>
+    </div>
+    <div class="step-sub">Valeurs proposées à partir de la course dans tide, du fichier des dossards, du gzd et de l'auftrag de l'année d'avant. Les jours de production et de konfektion sont décidés par le printcenter : ici, c'est juste l'habitude.</div>
+    <div class="toolbar" style="margin-top:0; align-items:center; gap:8px;">
+      <label>jour de course <input type="date" id="aufRace"></label>
+      <label>réserve (dossards en plus) <input type="number" id="aufRes" min="0" style="width:80px;"></label>
+    </div>
+    <div id="aufFill"></div>
+  </div>
+  <div class="card">
+    <div class="step-head">
+      <div class="step-num">2</div>
+      <h2>Contrôler l'auftrag</h2>
+    </div>
+    <div class="step-sub">Imprime l'auftrag depuis EM en pdf (« Auftrag ») et dépose-le ici : chaque ligne est contrôlée. Il est ensuite gardé dans tide comme modèle pour l'année prochaine (sans données de participants).</div>
+    <div id="aufDrop" class="dropzone">
+      <div class="dz-icon">📋</div>
+      <div class="dz-main">Dépose l'auftrag (pdf) ici</div>
+      <div class="dz-sub">ou clique pour choisir le fichier</div>
+      <input type="file" id="aufInput" accept=".pdf,application/pdf">
+    </div>
+    <div id="aufChecks"></div>
+  </div>
+  </div><!-- /tabPanel6 -->
+
 
 </div>
 
@@ -3231,6 +3263,7 @@ function persistSnapshot(){
     checklist: clean(CK),
     t1: { excel: PERSIST_FILES.excel, rows: clean(rows), rowIdCounter, eventTitle: el('eventTitle').value },
     t2: { bibsRows: clean(T2.bibsRows), bibsIdCounter: T2.bibsIdCounter, bons: clean(T2.bons), bonIdCounter: T2.bonIdCounter, eventTitle2: el('eventTitle2').value },
+    auf: { fields: AUF.fields, id: AUF.id, raceDate: AUF.raceDate, res: AUF.res },
     ans: { imgs: G.ansImgs, pimg: G.pageImg, manual: clean(G.ansManual), mid: G.ansMid, pos: clean(G.ans || {}), meta: clean(G.ansMeta || {}) },
     t3: PERSIST_FILES.pdf ? {
       pdf: PERSIST_FILES.pdf, fields: clean(G.fields), fieldId: G.fieldId, pageRole: clean(G.pageRole),
@@ -3278,6 +3311,7 @@ async function persistRestore(){
         el('eventTitle2').value = s.t2.eventTitle2 || '';
         renderBibsRows2();
       }
+      if(s.auf){ AUF.fields = s.auf.fields || null; AUF.id = s.auf.id || null; if(s.auf.raceDate) AUF.raceDate = s.auf.raceDate; AUF.res = s.auf.res ?? null; setTimeout(() => { el('aufRace').value = AUF.raceDate; el('aufRes').value = AUF.res ?? ''; aufRenderFill(); aufRenderChecks(); }, 0); }
       if(s.ans){ G.ansImgs = s.ans.imgs || []; G.pageImg = s.ans.pimg || {}; G.ansManual = s.ans.manual || []; G.ansMid = s.ans.mid || 1; G.ans = Object.assign({}, s.ans.pos || {}); G.ansMeta = s.ans.meta || {}; setTimeout(() => { try{ ansRender(); }catch(e){} }, 0); }
       // onglet 3
       if(s.t3 && s.t3.pdf){
@@ -3318,6 +3352,157 @@ persistRestore();
 /* centrale : nom de la course pré-rempli */
 setTimeout(() => { const n = new URLSearchParams(location.search).get('name'); if (!n) return;
   ['eventTitle', 'ckCourse'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } }); }, 900);
+
+// ================= AUFTRAG (EM) : quoi remplir + contrôle du pdf « Auftrag Print Center » =================
+const AUF = { tide: null, fields: null, id: null, raceDate: '', res: null };
+const AUF_LABELS = ['SSM', 'RaceNr', 'Datum', 'Serie/Info', 'Anzahl', 'Beschreibung', 'Auftrag bereit', 'Gut zum Druck', 'Produkt', 'Rückseite', 'Lochung', 'Start Produktion', 'Dir Daten', 'Technologie', 'Tätigkeit', 'Verpacken', 'Start Konfektion', 'ab Gerlafingen', 'Lieferart', 'Lieferadresse', 'Sicherheitsnadeln', 'Kabelbinder lang', 'Elastik', 'Testchip', 'DataGPS'];
+const WD = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+const aufIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const aufD = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const aufAdd = (iso, n) => { const d = aufD(iso); d.setDate(d.getDate() + n); return aufIso(d); };
+const aufFmt = iso => iso ? WD[aufD(iso).getDay()] + ' ' + iso.split('-').reverse().join('.') : '—';
+const aufNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// lecture seule de la base locale de tide (même site) : la course et les auftrags des années d'avant
+async function aufReadTide(){
+  try{
+    const d = await new Promise((res, rej) => { const r = indexedDB.open('centrale', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const v = await new Promise((res, rej) => { const t = d.transaction('kv', 'readonly'), q = t.objectStore('kv').get('centrale.db.v1'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    const items = Object.values((v && v.items) || {}).filter(r => !r.deleted);
+    return { ev: items.find(r => r.id === new URLSearchParams(location.search).get('ev'))?.data || null, aufs: items.filter(r => r.kind === 'auftrag').map(r => Object.assign({id: r.id}, r.data)) };
+  }catch(e){ return { ev: null, aufs: [] }; }
+}
+function aufPrev(){
+  // auftrag d'une autre année de la même course (un mot commun de 5 lettres et plus)
+  const T = AUF.tide; if(!T) return null;
+  const evId = new URLSearchParams(location.search).get('ev');
+  const name = (T.ev && T.ev.name) || new URLSearchParams(location.search).get('name') || '';
+  const words = aufNorm(name).split(/[^a-z]+/).filter(w => w.length >= 5);
+  return T.aufs.filter(a => a.event !== evId && words.some(w => aufNorm(a.name).includes(w))).sort((a, b) => (b.raceDate || '').localeCompare(a.raceDate || ''))[0] || null;
+}
+function aufStnrProd(){ const ms = (AUF.tide && AUF.tide.ev && AUF.tide.ev.ms) || []; const m = ms.find(x => /stnr/i.test(x.label || '')); return m && m.date; }
+function aufN(){ return G.rows.length || 0; }
+function aufTyp(){ const n = (PERSIST_FILES.pdf && PERSIST_FILES.pdf.name) || ''; const m = n.match(/typ[\s_-]*(\d+)/i); return m ? m[1] : ''; }
+function aufHasVerso(){ return G.ansImgs.length >= 2 || G.pages.some(p => G.pageRole[p.num] === 'verso'); }
+// habitude : production mardi (ou lundi), konfektion mercredi, ab gerlafingen vendredi 16:00, la semaine de la course (week-end)
+function aufPlan(race){
+  if(!race) return null;
+  const wd = aufD(race).getDay(); // 0 di … 6 sa
+  let mon = aufAdd(race, -((wd + 6) % 7)); // lundi de la semaine
+  if(wd >= 1 && wd <= 4) mon = aufAdd(mon, -7); // course en semaine : semaine d'avant
+  return { prod: aufAdd(mon, 1), konf: aufAdd(mon, 2), ab: aufAdd(mon, 4) };
+}
+function aufAnzahl(){ const n = aufN(); return n ? n + (AUF.res || 0) : 0; }
+function aufSina(anz){ return Math.ceil(anz * 4 / 1000); }
+function aufRenderFill(){
+  const w = el('aufFill'); if(!w) return;
+  const race = AUF.raceDate, P = aufPlan(race), prev = aufPrev(), pf = (prev && prev.fields) || {}, anz = aufAnzahl(), typ = aufTyp(), sp = aufStnrProd();
+  const row = (l, v, src) => `<tr><td>${l}</td><td class="v">${v || '<span class="auf-info">—</span>'}</td><td class="src">${src || ''}</td></tr>`;
+  const prevSrc = prev ? `comme ${ansEsc(prev.name)} (${(prev.raceDate || '').slice(0, 4)})` : 'pas encore d\'auftrag gardé pour cette course';
+  let h = '<table class="auf-t">';
+  h += row('Anzahl', anz ? String(anz) : '', aufN() ? `${aufN()} dossards dans l'excel${AUF.res ? ' + ' + AUF.res + ' de réserve' : ''}` : 'dépose le fichier des dossards (aperçu gzd, étape 1)');
+  h += row('Produkt-Typ', typ ? 'Startnummern Typ ' + typ + (pf['Produkt'] && /typ\s*\d+\s*(\w)/i.test(pf['Produkt']) ? pf['Produkt'].match(/typ\s*\d+\s*(\w)/i)[1] : '') : (pf['Produkt'] || ''), typ ? 'nom du fichier gzd' : prev ? prevSrc : '');
+  h += row('Rückseite', G.pages.length || G.ansImgs.length ? (aufHasVerso() ? (pf['Rückseite'] && !/^-+$/.test(pf['Rückseite']) ? ansEsc(pf['Rückseite']) : 'Spezial, gemäss Vorlage') : 'pas de verso dans le gzd') : '', 'gzd');
+  h += row('Sina (x 1000)', anz ? String(aufSina(anz)) : '', anz ? `4 par dossard : ${anz} × 4 = ${anz * 4} → paquets de 1000` : '');
+  h += row('Auftrag bereit', P ? aufFmt(P.prod) + ' 08:00' : '', sp ? `ta date stnr-prod dans tide : ${aufFmt(sp)}` : 'habitude (décidé par le printcenter)');
+  h += row('Start Produktion', P ? aufFmt(P.prod) + ' 08:00 <span class="auf-info">(ou ' + aufFmt(aufAdd(P.prod, -1)) + ')</span>' : '', 'habitude : lundi ou mardi');
+  h += row('Start Konfektion', P ? aufFmt(P.konf) + ' 08:00' : '', 'habitude : mercredi');
+  h += row('Auslieferung (ab Gerlafingen)', P ? aufFmt(P.ab) + ' 16:00' : '', 'habitude : vendredi avant la course');
+  ['Lochung', 'Technologie', 'Tätigkeit', 'Verpacken', 'Lieferart'].forEach(k => { h += row(k, pf[k] ? ansEsc(pf[k]) : '', pf[k] ? prevSrc : ''); });
+  if(pf['Beschreibung']) h += row('Beschreibung', ansEsc(pf['Beschreibung']).replace(/\n/g, '<br>'), prevSrc + ' — pense à changer l\'année dans le texte');
+  if(T2 && T2.bons && T2.bons.length) h += row('Kisten', String(T2.bons.length), 'productions dans « stat multiples »');
+  w.innerHTML = h + '</table>' + (race ? '' : '<div class="empty-hint">indique le jour de course pour les dates.</div>');
+}
+// lecture du pdf : lignes « Label: valeur » de la page 1
+async function aufParse(file){
+  const pdfjsLib = await gzdEnsurePdfjs();
+  const doc = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  const page = await doc.getPage(1), tc = await page.getTextContent();
+  const byY = {};
+  tc.items.forEach(it => { if(!it.str.trim()) return; const y = Math.round(it.transform[5]); const k = Object.keys(byY).find(z => Math.abs(z - y) <= 2) || y; (byY[k] = byY[k] || []).push({x: it.transform[4], s: it.str}); });
+  const lines = Object.keys(byY).sort((a, b) => b - a).map(y => byY[y].sort((a, b) => a.x - b.x).map(i => i.s).join(' ').replace(/\s+/g, ' ').trim());
+  const f = {}; let cur = null, seenRace = false;
+  lines.forEach(l => {
+    const m = l.match(/^([A-Za-zÄÖÜäöü\/ ]+?):\s*(.*)$/);
+    const lab = m && AUF_LABELS.find(x => x.toLowerCase() === m[1].trim().toLowerCase());
+    if(lab){
+      if(lab === 'Datum' && !/\d{4}/.test(m[2])) { cur = null; return; } // date d'impression en en-tête
+      if(lab === 'Datum') seenRace = true;
+      cur = lab; f[lab] = m[2].trim(); return;
+    }
+    if(!f._title && !/auftrag print center|zeit|seite/i.test(l) && /\d{4}\s*$/.test(l) && !/:/.test(l)) { f._title = l; return; }
+    if(cur === 'Beschreibung' && !/offizielle zeitmessung|datasport\.com/i.test(l)) f[cur] += '\n' + l;
+    else cur = null;
+  });
+  return f;
+}
+function aufDate(v){ const m = String(v || '').match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; }
+function aufChecks(f){
+  const out = [], ok = t => out.push(['ok', t]), warn = t => out.push(['warn', t]), info = t => out.push(['info', t]);
+  const race = AUF.raceDate, ry = race.slice(0, 4), d = aufDate(f['Datum']);
+  if(f._title) (ry && !f._title.includes(ry) ? warn : ok)(`course : ${f._title}${ry && !f._title.includes(ry) ? ` — l'année n'est pas ${ry} : auftrag copié de l'année d'avant ?` : ''}`);
+  if(race) (d === race ? ok : warn)(`datum ${f['Datum'] || '—'}${d === race ? '' : ` ≠ jour de course ${race.split('-').reverse().join('.')}`}`);
+  const who = (localStorage.getItem('stnr-kuerzel') || 'kir').toLowerCase();
+  if(f['SSM']) (f['SSM'].toLowerCase() === who ? ok : info)(`ssm : ${f['SSM']}`);
+  const anz = parseInt(f['Anzahl'], 10), n = aufN();
+  if(!isNaN(anz)){ if(n) (anz >= n ? ok : warn)(`anzahl ${anz} — ${n} dossards dans l'excel${anz >= n ? ` (+${anz - n} de réserve)` : ' : il en manque !'}`); else info(`anzahl ${anz} (dépose l'excel des dossards pour comparer)`); }
+  const years = [...new Set(((f['Beschreibung'] || '').match(/\b20\d\d\b/g) || []))].filter(y => ry && y !== ry);
+  if(years.length) warn(`beschreibung parle de ${years.join(', ')} : texte de l'année d'avant ?`);
+  if(f['Gut zum Druck'] !== undefined) (/erledigt/i.test(f['Gut zum Druck']) ? ok : warn)(`gut zum druck : ${f['Gut zum Druck'] || 'pas encore'}`);
+  const typ = aufTyp(), mt = (f['Produkt'] || '').match(/typ\s*(\d+)/i);
+  if(mt) (typ && typ !== mt[1] ? warn : ok)(`produkt : ${f['Produkt']}${typ ? (typ === mt[1] ? ` = gzd typ ${typ}` : ` ≠ gzd typ ${typ}`) : ''}`);
+  if(f['Rückseite'] !== undefined && (G.pages.length || G.ansImgs.length)){ const none = !f['Rückseite'] || /^-+$/.test(f['Rückseite']) || /kein|leer|ohne/i.test(f['Rückseite']); (aufHasVerso() === !none ? ok : warn)(`rückseite : ${f['Rückseite'] || '—'}${aufHasVerso() && none ? ' — le gzd a pourtant un verso' : !aufHasVerso() && !none ? ' — pas de verso dans le gzd' : ''}`); }
+  const D = { bereit: aufDate(f['Auftrag bereit']), prod: aufDate(f['Start Produktion']), konf: aufDate(f['Start Konfektion']), ab: aufDate(f['ab Gerlafingen']) };
+  const seq = [['auftrag bereit', D.bereit], ['start produktion', D.prod], ['start konfektion', D.konf], ['ab gerlafingen', D.ab], ['course', race]].filter(x => x[1]);
+  let order = true; for(let i = 1; i < seq.length; i++) if(seq[i][1] < seq[i - 1][1]) order = false;
+  (order ? ok : warn)('dates : ' + seq.map(x => x[0] + ' ' + aufFmt(x[1])).join(' → ') + (order ? '' : ' — pas dans le bon ordre'));
+  if(race && D.ab && D.ab >= race) warn('ab gerlafingen le jour de la course ou après !');
+  if(race && D.bereit && D.bereit.slice(0, 4) !== ry && Math.abs(aufD(race) - aufD(D.bereit)) > 60 * 864e5) warn(`auftrag bereit ${aufFmt(D.bereit)} : mauvaise année ?`);
+  if(D.prod && ![1, 2].includes(aufD(D.prod).getDay())) info(`production un ${WD[aufD(D.prod).getDay()]} (d'habitude lundi ou mardi)`);
+  if(D.konf && aufD(D.konf).getDay() !== 3) info(`konfektion un ${WD[aufD(D.konf).getDay()]} (d'habitude mercredi)`);
+  const sp = aufStnrProd(); if(sp && D.bereit && sp !== D.bereit) info(`ta date stnr-prod dans tide (${aufFmt(sp)}) ≠ auftrag bereit (${aufFmt(D.bereit)})`);
+  const sm = (f['Sicherheitsnadeln'] || '').match(/(\d+)\s*x\s*(\d+)/i);
+  if(!isNaN(anz)){ const need = aufSina(anz) * 1000; if(sm){ const have = +sm[1] * +sm[2]; (have >= anz * 4 ? ok : warn)(`sicherheitsnadeln ${sm[1]} × ${sm[2]} = ${have} — il en faut ${anz * 4} (4 × ${anz}) → ${aufSina(anz)} paquets`); } else warn(`sicherheitsnadeln : rien — il en faut ${anz * 4} → ${aufSina(anz)} × 1000`); }
+  if(/raceresult/i.test(f['Technologie'] || '')) (/raceresult/i.test(f['Tätigkeit'] || '') ? ok : warn)(`technologie raceresult → tätigkeit : ${f['Tätigkeit'] || '—'}`);
+  else if(f['Technologie'] !== undefined) info(`technologie : ${f['Technologie'] || '—'}`);
+  if(/kommentar/i.test(f['Verpacken'] || '')) (/verpack/i.test(f['Beschreibung'] || '') ? ok : warn)('verpacken « siehe kommentarfeld »' + (/verpack/i.test(f['Beschreibung'] || '') ? ' : expliqué dans la beschreibung' : ' — mais rien sur l\'emballage dans la beschreibung'));
+  if(f['Lieferart']) info(`lieferart : ${f['Lieferart']}${/team/i.test(f['Lieferart']) ? ' — qui prend les cartons ?' : ''}`);
+  return out;
+}
+function aufRenderChecks(){
+  const w = el('aufChecks'); if(!w) return;
+  if(!AUF.fields){ w.innerHTML = ''; return; }
+  const c = aufChecks(AUF.fields), nW = c.filter(x => x[0] === 'warn').length;
+  const ic = {ok: '✓', warn: '⚠', info: 'ℹ'};
+  w.innerHTML = `<div class="ocr-status" style="display:flex; margin-top:12px;"><span>${nW ? `⚠ ${nW} point(s) à vérifier` : '✅ tout semble bon'} — gardé dans tide comme modèle pour l'année prochaine</span></div><table class="auf-t">${c.map(([k, t]) => `<tr><td class="auf-${k}">${ic[k]}</td><td class="auf-${k === 'warn' ? 'warn' : ''}">${ansEsc(t)}</td></tr>`).join('')}</table>`;
+}
+function aufSave(){
+  // gardé dans tide (kind « auftrag ») : seulement les champs de l'auftrag (contact de l'organisateur exclu)
+  const f = Object.assign({}, AUF.fields); delete f['Gut zum Druck']; f['Gut zum Druck'] = /erledigt/i.test(AUF.fields['Gut zum Druck'] || '') ? 'erledigt' : '';
+  const q = new URLSearchParams(location.search);
+  if(!AUF.id) AUF.id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+  const item = { id: AUF.id, event: q.get('ev') || null, name: (AUF.tide && AUF.tide.ev && AUF.tide.ev.name) || q.get('name') || f._title || 'auftrag', raceDate: AUF.raceDate, fields: f, created: new Date().toISOString() };
+  try{ const list = JSON.parse(localStorage.getItem('tide-auf-queue') || '[]'); list.push(item); localStorage.setItem('tide-auf-queue', JSON.stringify(list)); new BroadcastChannel('tide').postMessage('ans'); }catch(e){}
+}
+async function aufOnFile(file){
+  const w = el('aufChecks'); w.innerHTML = '<div class="ocr-status" style="display:flex; margin-top:12px;"><div class="spinner"></div><span>lecture de l\'auftrag…</span></div>';
+  try{
+    AUF.fields = await aufParse(file);
+    if(!AUF.fields['Anzahl'] && !AUF.fields['RaceNr']) throw new Error('ce pdf ne ressemble pas à un « Auftrag Print Center »');
+    if(!AUF.raceDate){ const d = aufDate(AUF.fields['Datum']); if(d){ AUF.raceDate = d; el('aufRace').value = d; } }
+    aufRenderChecks(); aufSave(); persistSoon();
+  }catch(e){ w.innerHTML = `<div class="empty-hint">lecture impossible : ${ansEsc(e.message)}</div>`; }
+}
+setupDropzone(el('aufDrop'), el('aufInput'), aufOnFile);
+el('aufRace').addEventListener('input', () => { AUF.raceDate = el('aufRace').value; aufRenderFill(); aufRenderChecks(); persistSoon(); });
+el('aufRes').addEventListener('input', () => { AUF.res = parseInt(el('aufRes').value, 10) || 0; aufRenderFill(); persistSoon(); });
+el('tabBtn6').addEventListener('click', () => { aufRenderFill(); aufRenderChecks(); });
+(async () => {
+  AUF.tide = await aufReadTide();
+  const q = new URLSearchParams(location.search);
+  if(!AUF.raceDate) AUF.raceDate = (AUF.tide.ev && AUF.tide.ev.date) || q.get('date') || '';
+  el('aufRace').value = AUF.raceDate;
+  aufRenderFill();
+})();
 </script>
 <style>h1,h2,.tab-btn,.btn,.step-sub,.ck-section{text-transform:lowercase}</style>
 </body></html>
