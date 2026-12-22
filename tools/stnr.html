@@ -347,6 +347,7 @@
   table.gzd-rowtable td.used{background:#FEF0F6; font-weight:700;}
   .ans-sheet{max-width:620px; margin:10px auto 0; border:1px solid var(--pink-line); border-radius:6px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.06);}
   .ans-sheet svg{display:block; width:100%; height:auto; touch-action:none;}
+  .gzd-thumbs{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:flex-end}.gzd-thumb{display:flex;flex-direction:column;gap:5px;width:190px;font-size:13px;color:#6B6F86}.gzd-thumb img{width:100%;border:1px solid #e6dff0;border-radius:6px;background:#fff}.gzd-thumb.off img{opacity:.35}.gzd-thumb .btn{padding:4px 8px;font-size:12px}.gzd-thumb-act{margin-left:auto}details.card>summary{list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card:not([open])>summary{margin-bottom:0}.ans-chooser{font:inherit;border:1px solid #c9bfe0;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
   .ans-sheet .ans-lab{cursor:move;}
   .ans-sheet .ans-end{cursor:crosshair;}
   .gzd-pages canvas{width:100%; height:auto; display:block; border:1px solid var(--pink-line); border-radius:6px;}
@@ -689,7 +690,7 @@ async function saveWorkbook(wb, filename){
       <div class="step-num">2</div>
       <h2>GZD (PDF ou captures)</h2>
     </div>
-    <div class="step-sub">Le PDF « Gut zum Druck » du graphiste, ou tes 2 captures d'écran (recto puis verso). Un nouveau dépôt remplace l'ancien.</div>
+    <div class="step-sub">Le PDF « Gut zum Druck » du graphiste suffit. Choisis le rôle de chaque page ; si une page n'est pas bonne, remplace-la par une capture. Sans pdf : tes 2 captures (recto puis verso). Un nouveau dépôt remplace l'ancien.</div>
     <div id="gzdPdfDrop" class="dropzone">
       <div class="dz-icon">🖼️</div>
       <div class="dz-main">Dépose le GZD ici</div>
@@ -697,14 +698,43 @@ async function saveWorkbook(wb, filename){
       <input type="file" id="gzdPdfInput" accept=".pdf,application/pdf,image/*" multiple>
     </div>
     <div id="gzdPdfStatus" class="ocr-status" style="display:none;"></div>
+    <div id="gzdThumbs" class="gzd-thumbs"></div>
+    <input type="file" id="gzdPageImgInput" accept="image/*" hidden>
   </div>
 
-  <!-- STEP 3c : MAPPING -->
+  <!-- STEP 5 : ANSTEUERUNG -->
   <div class="card">
     <div class="step-head">
       <div class="step-num">3</div>
-      <h2>Quelle colonne va où</h2>
+      <h2>Ansteuerung</h2>
     </div>
+    <div class="step-sub">Faite toute seule depuis le gzd : chaque champ variable a son étiquette [colonne] et une flèche courbe. Clic sur une étiquette = changer la colonne (ou l'enlever) · glisser une étiquette ou le bout d'une flèche = déplacer · double-clic = cacher.</div>
+    <div id="ansEmpty" class="empty-hint">Dépose le gzd (pdf ou captures d'écran) à l'étape 2.</div>
+    <div id="ansWrap" style="display:none;">
+      <div class="toolbar" style="margin-top:0;">
+        <button class="btn btn-primary" id="ansPrintBtn">imprimer / pdf</button>
+        <button class="btn btn-ghost" id="ansResetBtn">replacer toutes les étiquettes</button>
+        <button class="btn btn-ghost" id="ansArchiveBtn">archiver dans tide</button>
+      </div>
+      <div class="toolbar" style="margin-top:6px; align-items:center; gap:8px; flex-wrap:wrap;">
+        <label>production <input type="date" id="ansDate"></label>
+        <label>kürzel <input type="text" id="ansWho" style="width:60px;"></label>
+        <label style="flex:1; min-width:220px;">note en haut <input type="text" id="ansNote" placeholder="ex. 1re production (Hauptlauf) — vide = ligne pour écrire à la main" style="width:100%;"></label>
+      </div>
+      <div class="toolbar" style="margin-top:6px; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span>ajouter un champ oublié :</span>
+        <select id="ansAddSel"></select>
+        <input type="text" id="ansAddTxt" placeholder="ou texte libre" style="max-width:150px;">
+        <span class="step-sub" style="margin:0;">puis clique sur le dossard à l'endroit visé</span>
+        <button class="btn btn-ghost" id="ansClearManual">effacer les étiquettes ajoutées</button>
+      </div>
+      <div id="ansSheet" class="ans-sheet"></div>
+    </div>
+  </div>
+
+  <!-- STEP 3c : MAPPING -->
+  <details class="card">
+    <summary class="step-head" style="cursor:pointer;"><div class="step-num">·</div><h2>Réglages fins : quelle colonne va où (tableau)</h2></summary>
     <div class="step-sub">Le texte d'exemple repéré sur le GZD est listé ci-dessous avec une colonne proposée — corrige si besoin. Pour ajouter un champ, clique-glisse sur le dessin pour tracer sa zone : la hauteur de la zone donne la taille du texte, et l'aperçu signale ce qui dépasse. Fais glisser un cadre existant pour le déplacer. Une détection fausse se supprime avec ✕ dans le tableau, ou en la sélectionnant puis en appuyant sur Suppr.</div>
     <div id="gzdMapEmpty" class="empty-hint">Dépose le GZD à l'étape 2.</div>
     <div id="gzdMapWrap" style="display:none;">
@@ -732,14 +762,11 @@ async function saveWorkbook(wb, filename){
       <div id="gzdFieldsHint" class="empty-hint" style="display:none;"></div>
       <div id="gzdColorsWrap"></div>
     </div>
-  </div>
+  </details>
 
   <!-- STEP 4c : PREVIEW -->
-  <div class="card">
-    <div class="step-head">
-      <div class="step-num">4</div>
-      <h2>Aperçu</h2>
-    </div>
+  <details class="card">
+    <summary class="step-head" style="cursor:pointer;"><div class="step-num">·</div><h2>Contrôle des débordements (aperçu)</h2></summary>
     <div class="step-sub">Rendu approximatif : la police est une police proche de celle du graphiste, ajustée à la largeur de l'exemple. Suffisant pour repérer ce qui déborde, pas pour valider l'impression au pixel près.</div>
     <div id="gzdPrevEmpty" class="empty-hint">Il faut le fichier des dossards et le GZD pour voir l'aperçu.</div>
     <div id="gzdPrevWrap" style="display:none;">
@@ -751,38 +778,7 @@ async function saveWorkbook(wb, filename){
       <div id="gzdWarnings"></div>
       <div id="gzdPreview"></div>
     </div>
-  </div>
-
-  <!-- STEP 5 : ANSTEUERUNG -->
-  <div class="card">
-    <div class="step-head">
-      <div class="step-num">5</div>
-      <h2>Ansteuerung</h2>
-    </div>
-    <div class="step-sub">Une page A4 avec le recto et le verso du dossard : chaque champ variable a son étiquette [colonne] et une flèche courbe. Glisse une étiquette ou le bout d'une flèche pour la déplacer, double-clic sur une étiquette pour la cacher.</div>
-    <div id="ansImgInfo" class="step-sub" style="display:none;"></div>
-    <div id="ansEmpty" class="empty-hint">Dépose le gzd (pdf ou captures d'écran) à l'étape 2.</div>
-    <div id="ansWrap" style="display:none;">
-      <div class="toolbar" style="margin-top:0;">
-        <button class="btn btn-primary" id="ansPrintBtn">imprimer / pdf</button>
-        <button class="btn btn-ghost" id="ansResetBtn">replacer toutes les étiquettes</button>
-        <button class="btn btn-ghost" id="ansArchiveBtn">archiver dans tide</button>
-      </div>
-      <div class="toolbar" style="margin-top:6px; align-items:center; gap:8px; flex-wrap:wrap;">
-        <label>production <input type="date" id="ansDate"></label>
-        <label>kürzel <input type="text" id="ansWho" style="width:60px;"></label>
-        <label style="flex:1; min-width:220px;">note en haut <input type="text" id="ansNote" placeholder="ex. 1re production (Hauptlauf) — vide = ligne pour écrire à la main" style="width:100%;"></label>
-      </div>
-      <div class="toolbar" style="margin-top:6px; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span>ajouter :</span>
-        <select id="ansAddSel"></select>
-        <input type="text" id="ansAddTxt" placeholder="ou texte libre" style="max-width:150px;">
-        <span class="step-sub" style="margin:0;">puis clique sur le dossard à l'endroit visé</span>
-        <button class="btn btn-ghost" id="ansClearManual">effacer les étiquettes ajoutées</button>
-      </div>
-      <div id="ansSheet" class="ans-sheet"></div>
-    </div>
-  </div>
+  </details>
 
   </div><!-- /tabPanel3 -->
 
@@ -1959,7 +1955,7 @@ function gzdMeasure(text, font, sizePt){
 // pdf → lecture du gzd ; image(s) → captures pour l'ansteuerung (étape 5)
 function gzdDropFiles(files){
   files = [...files]; const imgs = files.filter(f => /^image\//.test(f.type)), pdf = files.find(f => !/^image\//.test(f.type));
-  if(imgs.length){ ansAddImages(imgs).then(() => { const c = el('ansSheet'); if(c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); }); }
+  if(imgs.length){ (G.pages.length ? ansReplaceSeq(imgs) : ansAddImages(imgs)).then(() => { const c = el('ansSheet'); if(c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); }); }
   else if(pdf) handleGzdPdf(pdf);
 }
 el('gzdPdfDrop').addEventListener('click', () => el('gzdPdfInput').click());
@@ -2000,7 +1996,7 @@ async function handleGzdPdf(file, restoring){
     }
     G.pages = pages;
     G.pdfName = file.name;
-    G.fields = []; G.fieldId = 1; G.curPage = 1; G.selId = null; G.people = []; if(!restoring) G.ans = {};
+    G.fields = []; G.fieldId = 1; G.curPage = 1; G.selId = null; G.people = []; if(!restoring){ G.ans = {}; G.ansImgs = []; G.ansManual = []; G.pageImg = {}; }
     G.pageRole = gzdAutoRoles(pages);
     pages.forEach(p => p.items.forEach(it => G.fields.push(gzdFieldFromItem(p, it))));
     gzdAutoMapAll(true);
@@ -2094,6 +2090,7 @@ function gzdHasOrt(){ return !!gzdPickCol(['PLZOrt', 'Ort']); }
 function gzdGuess(str, size){
   const s = str.trim();
   if(/^(\d)\1{1,5}$/.test(s)) return {cols:['StnrShow', 'Stnr'], upper:false};
+  if(/^\d{2,5}$/.test(s) && size >= 20 && !/^(19|20)\d\d$/.test(s)) return {cols:['StnrShow', 'Stnr'], upper:false}; // gros numéro d'exemple (399, 1000…)
   if(/muster/i.test(s)){
     if(/,\s*\d{4}/.test(s)) return {cols:['ShowKombi', 'ShowName'], upper:false};
     if(/\s/.test(s)) return {cols:['ShowName'], upper:false};
@@ -2123,7 +2120,7 @@ function gzdAutoMapAll(resetTemplates){
       const found = gzdPickCol([c]);
       if(found){ col = found; break; }
     }
-    if(!col && !G.cols.length) col = g.cols[0] === '@Ort' ? 'Ort' : g.cols[0];
+    if(!col && !G.cols.length) col = g.cols[0] === '@Ort' ? 'Ort' : g.cols[0]; if(col === 'StnrShow' && !G.cols.length) col = 'Stnr';
     if(col){ f.template = `{${col}}`; f.upper = g.upper; }
   });
 }
@@ -2548,7 +2545,7 @@ function gzdPagesFor(row){
   return recto.slice(0, 1).concat(byRole('verso'));
 }
 function gzdRenderPrevPages(){
-  const wrap = el('gzdPrevPages');
+  const wrap = el('gzdPrevPages'); wrap.innerHTML = ''; return; // rôles des pages : maintenant à l'étape 2 (vignettes)
   if(G.pages.length < 2){ wrap.innerHTML = ''; return; }
   wrap.innerHTML = '<span>Rôle des pages :</span>' + G.pages.map(p =>
     `<label>Page ${p.num} <select data-pr="${p.num}">${GZD_ROLES.map(([v, l]) => `<option value="${v}" ${G.pageRole[p.num] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
@@ -2602,12 +2599,15 @@ G.ansImgs = []; G.ansManual = []; G.ansMid = 1; G.ansMeta = {};
 function ansMeta(){ return { date: G.ansMeta.date || new Date().toISOString().slice(0, 10), who: G.ansMeta.who ?? (localStorage.getItem('stnr-kuerzel') || 'kir'), note: G.ansMeta.note || '' }; }
 G.ans = {}; // positions déplacées à la main : { clé: {lx, ly, tx, ty, hide} }
 const ANS = { W: 210, H: 297, pen: '#2F3E8F', mark: '#FFF27A' };
+G.pageImg = {}; // page du pdf remplacée par une capture : { num: {url, w, h} }
 function ansPages(){
-  if(G.ansImgs.length) return G.ansImgs.map((im, i) => ({num: 'img' + i, width: im.w, height: im.h, url: im.url, img: true}));
+  if(G.ansImgs.length) return G.ansImgs.map((im, i) => ({num: 'img' + i, width: im.w, height: im.h, pw: im.w, ph: im.h, url: im.url, img: true}));
   const byRole = r => G.pages.find(p => G.pageRole[p.num] === r);
-  const list = [byRole('vor'), byRole('verso')].filter(Boolean);
-  return list.length ? list : G.pages.slice(0, 2);
+  let list = [byRole('vor'), byRole('verso')].filter(Boolean);
+  if(!list.length) list = G.pages.slice(0, 2);
+  return list.map(p => { const im = G.pageImg[p.num]; return {num: p.num, pdf: p, width: im ? im.w : p.width, height: im ? im.h : p.height, pw: p.width, ph: p.height, url: im && im.url}; });
 }
+function ansUrl(pg){ return pg.url || pg.pdf._url || (pg.pdf._url = pg.pdf.base.toDataURL('image/jpeg', .9)); }
 function ansLabelOf(f, role){
   let t = (f.template || '').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
   const noExcel = !G.cols.length;
@@ -2624,14 +2624,14 @@ function ansLayout(){
   const tot = w => pages.reduce((a, p) => a + p.height * (w / p.width), 0) + gap * (pages.length - 1);
   while(tot(imgW) > ANS.H - top - bottom && imgW > 60) imgW -= 2;
   const x0 = (ANS.W - imgW) / 2; let y = top + Math.max(0, (ANS.H - top - bottom - tot(imgW)) / 2); // centré verticalement
-  const placed = pages.map((p, i) => { const s = imgW / p.width, o = {page: p, idx: i, x: x0, y, w: imgW, h: p.height * s, s, role: p.img ? (i === 0 ? 'vor' : 'verso') : G.pageRole[p.num]}; y += o.h + gap; return o; });
+  const placed = pages.map((p, i) => { const s = imgW / p.width, o = {page: p, idx: i, x: x0, y, w: imgW, h: p.height * s, s, sx: imgW / p.pw, sy: p.height * s / p.ph, role: p.img ? (i === 0 ? 'vor' : 'verso') : G.pageRole[p.num]}; y += o.h + gap; return o; });
   // étiquettes
   const items = [];
   placed.forEach(pl => {
     if(!pl.page.img) G.fields.filter(f => f.page === pl.page.num && f.template && !f.dismissed).forEach(f => {
       const b = gzdFieldBox(f);
       const lt = ansLabelOf(f, pl.role); if(!lt) return;
-      items.push({ key: 'f' + f.id, text: lt, box: {x: pl.x + b.x * pl.s, y: pl.y + b.y * pl.s, w: b.w * pl.s, h: b.h * pl.s}, pl });
+      items.push({ key: 'f' + f.id, text: lt, box: {x: pl.x + b.x * pl.sx, y: pl.y + b.y * pl.sy, w: b.w * pl.sx, h: b.h * pl.sy}, pl });
     });
     G.ansManual.filter(m => m.p === pl.idx && (m.text || '').trim()).forEach(m => items.push({ key: 'm' + m.id, text: m.text, box: {x: pl.x + m.fx * pl.w, y: pl.y + m.fy * pl.h, w: 0, h: 0}, pl }));
     if(!pl.page.img && pl.role === 'vor' && (G.colorCols.back || !G.cols.length)){
@@ -2673,7 +2673,7 @@ function ansSVG(forPrint, imgs){
   out += `<text x="${ANS.W / 2}" y="19.5" text-anchor="middle" font-family="Georgia, serif" font-size="3.4" fill="#6B6F86">produktion ${ansEsc(dt)}${M.who ? ' · ' + ansEsc(M.who) : ''}</text>`;
   if(M.note) out += `<text x="${ANS.W / 2}" y="27" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="4.2" fill="${ANS.pen}">${ansEsc(M.note)}</text>`;
   else out += `<line x1="45" y1="28" x2="165" y2="28" stroke="#C9CBD8" stroke-width=".3" stroke-dasharray="1 1.2"/>`; // place pour annoter à la main
-  L.placed.forEach(pl => { out += `<image class="ans-img" data-p="${pl.idx}" href="${(imgs && imgs[pl.idx]) || pl.page.url || pl.page._url || (pl.page._url = pl.page.base.toDataURL('image/jpeg', .9))}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}"/><rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="#ccc" stroke-width=".25"/>`; });
+  L.placed.forEach(pl => { out += `<image class="ans-img" data-p="${pl.idx}" href="${(imgs && imgs[pl.idx]) || ansUrl(pl.page)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}"/><rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="#ccc" stroke-width=".25"/>`; });
   L.items.forEach(it => {
     const p = Object.assign({}, it.def, G.ans[it.key] || {});
     if(p.hide) return;
@@ -2686,9 +2686,8 @@ function ansSVG(forPrint, imgs){
   return out + '</svg>';
 }
 function ansRender(){
-  { const st = el('gzdPdfStatus'); if(st && G.ansImgs.length){ st.style.display = 'block'; st.innerHTML = `<span>✅ ${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures (recto + verso)'} — elles sont utilisées pour l'ansteuerung (étape 5).</span>`; } else if(st && !G.pages?.length) st.innerHTML = ''; }
+  gzdRenderThumbs();
   const ready = G.ansImgs.length > 0 || (G.pages.length > 0 && G.fields.some(f => f.template && !f.dismissed));
-  if(el('ansImgInfo')){ el('ansImgInfo').style.display = G.ansImgs.length ? 'block' : 'none'; el('ansImgInfo').innerHTML = G.ansImgs.length ? `${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures : recto + verso'} · <button class="btn btn-ghost" id="ansImgClear" style="padding:3px 10px;">supprimer ce gzd</button> <small>(ou dépose simplement le nouveau à l'étape 2 : il remplace l'ancien)</small>` : ''; }
   ansFillSel(); ansMetaInputs();
   if(!el('ansWrap')) return;
   el('ansEmpty').style.display = ready ? 'none' : 'block';
@@ -2704,11 +2703,28 @@ function ansFillSel(){
 }
 let ansLastAdd = 0;
 async function ansAddImages(files){
-  // un nouvel envoi remplace l'ancien gzd ; deux collages à moins d'une minute = recto puis verso
+  // sans pdf : un nouvel envoi remplace l'ancien gzd ; deux collages à moins d'une minute = recto puis verso
   if(Date.now() - ansLastAdd > 60000 && G.ansImgs.length){ G.ansImgs = []; G.ansManual = []; G.ans = {}; }
   ansLastAdd = Date.now();
+  for(const f of files){ const im = await ansProcessImg(f); if(im) G.ansImgs.push(im); }
+  ansRender(); persistSoon();
+}
+// avec un pdf : les captures remplacent le recto puis le verso (ou la page choisie)
+let ansSeq = 0, ansArmed = null;
+async function ansReplaceSeq(files, num){
+  if(Date.now() - ansLastAdd > 60000) ansSeq = 0;
+  ansLastAdd = Date.now();
   for(const f of files){
-    if(!/^image\//.test(f.type)) continue;
+    const im = await ansProcessImg(f); if(!im) continue;
+    let n = num;
+    if(!n){ const order = [...G.pages.filter(p => G.pageRole[p.num] === 'vor'), ...G.pages.filter(p => G.pageRole[p.num] === 'verso')]; const pg = order[ansSeq++] || order[order.length - 1]; n = pg && pg.num; }
+    if(n) G.pageImg[n] = im;
+    num = null;
+  }
+  ansRender(); persistSoon();
+}
+async function ansProcessImg(f){
+    if(!/^image\//.test(f.type)) return null;
     const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
     const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = url; });
     // réduit à 1800 px pour garder la sauvegarde légère
@@ -2720,17 +2736,48 @@ async function ansAddImages(files){
     const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.015); x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(im.width - 1, x1 + pad); y1 = Math.min(im.height - 1, y1 + pad);
     const cw = x1 - x0 + 1, ch = y1 - y0 + 1, k = Math.min(1, 2000 / Math.max(cw, ch)), c = document.createElement('canvas');
     c.width = Math.round(cw * k); c.height = Math.round(ch * k); c.getContext('2d').drawImage(t, x0, y0, cw, ch, 0, 0, c.width, c.height);
-    G.ansImgs.push({url: c.toDataURL('image/jpeg', .88), w: c.width, h: c.height});
-  }
-  ansRender(); persistSoon();
+    return {url: c.toDataURL('image/jpeg', .88), w: c.width, h: c.height};
 }
+// vignettes de l'étape 2 : rôle de chaque page + remplacer par une capture
+const THUMB_ROLES = [['vor', 'recto (avec données)'], ['nach', 'recto nachmeldung (vierge)'], ['verso', 'verso'], ['none', 'ignorer']];
+function gzdThumbUrl(p){ if(!p._th){ const k = 180 / p.base.width, c = document.createElement('canvas'); c.width = 180; c.height = Math.round(p.base.height * k); c.getContext('2d').drawImage(p.base, 0, 0, c.width, c.height); p._th = c.toDataURL('image/jpeg', .8); } return p._th; }
+function gzdRenderThumbs(){
+  const w = el('gzdThumbs'); if(!w) return;
+  const sig = JSON.stringify([G.pages.map(p => p.num), G.pageRole, Object.keys(G.pageImg).map(k => k + G.pageImg[k].url.length), G.ansImgs.length]);
+  if(w.dataset.sig === sig) return; w.dataset.sig = sig;
+  const st = el('gzdPdfStatus');
+  if(!G.pages.length && !G.ansImgs.length){ w.innerHTML = ''; return; }
+  let h = '';
+  if(G.ansImgs.length){
+    if(st){ st.style.display = 'flex'; st.innerHTML = `<span>✅ ${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures : recto puis verso'}</span>`; }
+    h = G.ansImgs.map((im, i) => `<div class="gzd-thumb"><img src="${im.url}"><div>${G.ansImgs.length === 1 ? 'recto + verso' : i === 0 ? 'recto' : 'verso'}</div></div>`).join('');
+  } else {
+    h = G.pages.map(p => { const im = G.pageImg[p.num]; return `<div class="gzd-thumb${G.pageRole[p.num] === 'none' ? ' off' : ''}"><img src="${im ? im.url : gzdThumbUrl(p)}"><div>page ${p.num}${im ? ' · capture' : ''}</div>
+      <select data-thumb-role="${p.num}">${THUMB_ROLES.map(([v, l]) => `<option value="${v}" ${G.pageRole[p.num] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      ${im ? `<button class="btn btn-ghost" data-thumb-pdf="${p.num}">↺ remettre le pdf</button>` : `<button class="btn btn-ghost" data-thumb-img="${p.num}">remplacer par une capture</button>`}</div>`; }).join('');
+  }
+  w.innerHTML = h + `<div class="gzd-thumb-act"><button class="btn btn-ghost" id="ansImgClear">supprimer ce gzd</button></div>`;
+}
+document.addEventListener('change', e => {
+  const n = e.target.dataset && e.target.dataset.thumbRole; if(!n) return;
+  G.pageRole[n] = e.target.value; G.ans = {};
+  gzdRenderPageTabs(); gzdRenderPreviewSoon(); ansRender(); persistSoon();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-thumb-img],[data-thumb-pdf]'); if(!b) return;
+  e.preventDefault();
+  if(b.dataset.thumbPdf){ delete G.pageImg[b.dataset.thumbPdf]; ansRender(); persistSoon(); return; }
+  ansArmed = {num: +b.dataset.thumbImg, t: Date.now()};
+  el('gzdPageImgInput').click();
+});
+el('gzdPageImgInput').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if(f.length && ansArmed) ansReplaceSeq(f, ansArmed.num); ansArmed = null; });
 document.addEventListener('paste', e => {
   if(!el('tabPanel3') || !el('tabPanel3').classList.contains('active')) return;
   const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
-  if(files.length){ e.preventDefault(); ansAddImages(files); }
+  if(files.length){ e.preventDefault(); const armed = ansArmed && Date.now() - ansArmed.t < 60000 ? ansArmed.num : null; ansArmed = null; (G.pages.length ? ansReplaceSeq(files, armed) : ansAddImages(files)); }
 });
 document.addEventListener('click', e => {
-  if(e.target.id === 'ansImgClear'){ e.preventDefault(); if(!confirm('supprimer ce gzd et ses étiquettes ?')) return; G.ansImgs = []; G.ansManual = []; G.ans = {}; ansRender(); persistSoon(); }
+  if(e.target.id === 'ansImgClear'){ e.preventDefault(); if(!confirm('supprimer ce gzd et ses étiquettes ?')) return; G.ansImgs = []; G.ansManual = []; G.ans = {}; G.pageImg = {}; G.pages = []; G.fields = []; G.pageRole = {}; PERSIST_FILES.pdf = null; const st = el('gzdPdfStatus'); st.style.display = 'none'; st.innerHTML = ''; el('gzdMapWrap').style.display = 'none'; el('gzdMapEmpty').style.display = 'block'; gzdUpdatePreviewState(); persistSoon(); }
 });
 el('ansClearManual').addEventListener('click', () => { G.ansManual.forEach(m => delete G.ans['m' + m.id]); G.ansManual = []; ansRender(); persistSoon(); });
 let ansDrag = null;
@@ -2747,17 +2794,50 @@ document.addEventListener('pointerdown', e => {
   }
   const t = e.target.closest && e.target.closest('#ansSheet .ans-lab, #ansSheet .ans-end'); if(!t) return;
   const svg = t.ownerSVGElement, k = t.dataset.k, p0 = ansPt(svg, e), cur = ansCur(k); if(!cur) return;
-  ansDrag = {svg, k, end: t.classList.contains('ans-end'), p0, cur}; e.preventDefault();
+  ansDrag = {svg, k, end: t.classList.contains('ans-end'), p0, cur, cx: e.clientX, cy: e.clientY, moved: false}; e.preventDefault();
 });
 document.addEventListener('pointermove', e => {
   if(!ansDrag) return;
+  if(!ansDrag.moved && Math.hypot(e.clientX - ansDrag.cx, e.clientY - ansDrag.cy) < 4) return;
+  ansDrag.moved = true;
   const p = ansPt(ansDrag.svg, e), dx = p.x - ansDrag.p0.x, dy = p.y - ansDrag.p0.y, c = ansDrag.cur;
   G.ans[ansDrag.k] = Object.assign({}, G.ans[ansDrag.k], ansDrag.end ? {tx: c.tx + dx, ty: c.ty + dy} : {lx: c.lx + dx, ly: c.ly + dy});
   if(!ansDrag.raf) ansDrag.raf = requestAnimationFrame(() => { if(ansDrag) ansDrag.raf = 0; const svg = ansSVG(false); el('ansSheet').innerHTML = svg; if(ansDrag) ansDrag.svg = el('ansSheet').querySelector('svg'); });
 });
-document.addEventListener('pointerup', () => { ansDrag = null; });
+document.addEventListener('pointerup', e => {
+  const d = ansDrag; ansDrag = null;
+  if(d && !d.moved && !d.end && e.detail < 2){ const x = e.clientX, y = e.clientY; clearTimeout(G._chT); G._chT = setTimeout(() => ansChooser(d.k, x, y), 260); }
+  else if(d && d.moved) persistSoon();
+});
+// clic sur une étiquette : changer la colonne, texte libre ou enlever
+function ansChooser(k, x, y){
+  document.querySelectorAll('.ans-chooser').forEach(n => n.remove());
+  const sel = document.createElement('select'); sel.className = 'ans-chooser';
+  const cols = [...new Set([...ANS_LABELS, ...G.cols])];
+  sel.innerHTML = `<option value="">— changer en… —</option>` + (k === 'colorback' ? '' : cols.map(c => `<option>${ansEsc(c)}</option>`).join('') + `<option value="__txt">texte libre…</option>`) + `<option value="__del">✕ enlever cette étiquette</option>`;
+  sel.size = Math.min(12, sel.options.length);
+  Object.assign(sel.style, {position: 'fixed', left: Math.min(x, innerWidth - 230) + 'px', top: Math.min(y, innerHeight - 260) + 'px', zIndex: 999, width: '220px'});
+  document.body.appendChild(sel); sel.focus();
+  const close = () => sel.remove();
+  sel.addEventListener('blur', () => setTimeout(close, 150));
+  sel.addEventListener('keydown', ev => { if(ev.key === 'Escape') close(); });
+  sel.addEventListener('change', () => {
+    let v = sel.value; if(!v) return;
+    if(v === '__txt'){ v = (prompt('texte de l\'étiquette :') || '').trim(); if(!v){ close(); return; } }
+    if(k[0] === 'f'){
+      const f = G.fields.find(x => 'f' + x.id === k);
+      if(f){ if(v === '__del') f.dismissed = true; else { f.template = '{' + v + '}'; f.dismissed = false; } }
+      try{ gzdRenderFields(); gzdRenderOverlay(); gzdRenderPreviewSoon(); }catch(e){}
+    } else if(k[0] === 'm'){
+      const i = G.ansManual.findIndex(x => 'm' + x.id === k);
+      if(i >= 0){ if(v === '__del') G.ansManual.splice(i, 1); else G.ansManual[i].text = v; }
+    } else if(v === '__del') G.ans[k] = Object.assign({}, G.ans[k], {hide: true});
+    close(); ansRender(); persistSoon();
+  });
+}
 document.addEventListener('dblclick', e => {
   const t = e.target.closest && e.target.closest('#ansSheet .ans-lab'); if(!t) return;
+  clearTimeout(G._chT); document.querySelectorAll('.ans-chooser').forEach(n => n.remove());
   G.ans[t.dataset.k] = Object.assign({}, G.ans[t.dataset.k], {hide: true}); ansRender(); persistSoon();
 });
 el('ansResetBtn').addEventListener('click', () => { G.ans = {}; ansRender(); persistSoon(); });
@@ -2777,7 +2857,7 @@ async function ansShrink(url){
 el('ansArchiveBtn').addEventListener('click', async () => {
   const L = ansLayout(); if(!L) return;
   try{
-    const imgs = await Promise.all(L.placed.map(pl => ansShrink(pl.page.url || pl.page._url || (pl.page._url = pl.page.base.toDataURL('image/jpeg', .9)))));
+    const imgs = await Promise.all(L.placed.map(pl => ansShrink(ansUrl(pl.page))));
     const m = ansMeta(), q = new URLSearchParams(location.search);
     const item = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), event: q.get('ev') || null, name: (el('ckCourse') && el('ckCourse').value) || (el('eventTitle') && el('eventTitle').value) || q.get('name') || 'stnr', date: m.date, who: m.who, note: m.note, svg: ansSVG(true, imgs), created: new Date().toISOString() };
     const list = JSON.parse(localStorage.getItem('tide-ans-queue') || '[]'); list.push(item);
@@ -3151,7 +3231,7 @@ function persistSnapshot(){
     checklist: clean(CK),
     t1: { excel: PERSIST_FILES.excel, rows: clean(rows), rowIdCounter, eventTitle: el('eventTitle').value },
     t2: { bibsRows: clean(T2.bibsRows), bibsIdCounter: T2.bibsIdCounter, bons: clean(T2.bons), bonIdCounter: T2.bonIdCounter, eventTitle2: el('eventTitle2').value },
-    ans: { imgs: G.ansImgs, manual: clean(G.ansManual), mid: G.ansMid, pos: clean(G.ans || {}), meta: clean(G.ansMeta || {}) },
+    ans: { imgs: G.ansImgs, pimg: G.pageImg, manual: clean(G.ansManual), mid: G.ansMid, pos: clean(G.ans || {}), meta: clean(G.ansMeta || {}) },
     t3: PERSIST_FILES.pdf ? {
       pdf: PERSIST_FILES.pdf, fields: clean(G.fields), fieldId: G.fieldId, pageRole: clean(G.pageRole),
       colorMap: clean(G.colorMap), showAll: G.showAll, curPage: G.curPage, ans: clean(G.ans || {})
@@ -3198,7 +3278,7 @@ async function persistRestore(){
         el('eventTitle2').value = s.t2.eventTitle2 || '';
         renderBibsRows2();
       }
-      if(s.ans){ G.ansImgs = s.ans.imgs || []; G.ansManual = s.ans.manual || []; G.ansMid = s.ans.mid || 1; G.ans = Object.assign({}, s.ans.pos || {}); G.ansMeta = s.ans.meta || {}; setTimeout(() => { try{ ansRender(); }catch(e){} }, 0); }
+      if(s.ans){ G.ansImgs = s.ans.imgs || []; G.pageImg = s.ans.pimg || {}; G.ansManual = s.ans.manual || []; G.ansMid = s.ans.mid || 1; G.ans = Object.assign({}, s.ans.pos || {}); G.ansMeta = s.ans.meta || {}; setTimeout(() => { try{ ansRender(); }catch(e){} }, 0); }
       // onglet 3
       if(s.t3 && s.t3.pdf){
         PERSIST_FILES.pdf = s.t3.pdf;
