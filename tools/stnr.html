@@ -760,12 +760,8 @@ async function saveWorkbook(wb, filename){
       <h2>Ansteuerung</h2>
     </div>
     <div class="step-sub">Une page A4 avec le recto et le verso du dossard : chaque champ variable a son étiquette [colonne] et une flèche courbe. Glisse une étiquette ou le bout d'une flèche pour la déplacer, double-clic sur une étiquette pour la cacher.</div>
-    <div id="ansImgDrop" class="dropzone" style="margin-bottom:10px;">
-      <div><b>captures du gzd</b> (recto puis verso) : clique, glisse les images ici ou colle-les avec ctrl+v</div>
-      <input type="file" id="ansImgInput" accept="image/*" multiple hidden>
-    </div>
     <div id="ansImgInfo" class="step-sub" style="display:none;"></div>
-    <div id="ansEmpty" class="empty-hint">Ajoute tes captures du gzd ci-dessus, ou dépose le pdf à l'étape 2.</div>
+    <div id="ansEmpty" class="empty-hint">Dépose le gzd (pdf ou captures d'écran) à l'étape 2.</div>
     <div id="ansWrap" style="display:none;">
       <div class="toolbar" style="margin-top:0;">
         <button class="btn btn-primary" id="ansPrintBtn">imprimer / pdf</button>
@@ -2691,7 +2687,7 @@ function ansSVG(forPrint, imgs){
 }
 function ansRender(){
   const ready = G.ansImgs.length > 0 || (G.pages.length > 0 && G.fields.some(f => f.template && !f.dismissed));
-  if(el('ansImgInfo')){ el('ansImgInfo').style.display = G.ansImgs.length ? 'block' : 'none'; el('ansImgInfo').innerHTML = G.ansImgs.length ? `${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures : recto + verso'} · <button class="btn btn-ghost" id="ansImgClear" style="padding:3px 10px;">supprimer ce gzd</button> <small>(ou dépose simplement le nouveau : il remplace l'ancien)</small>` : ''; }
+  if(el('ansImgInfo')){ el('ansImgInfo').style.display = G.ansImgs.length ? 'block' : 'none'; el('ansImgInfo').innerHTML = G.ansImgs.length ? `${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures : recto + verso'} · <button class="btn btn-ghost" id="ansImgClear" style="padding:3px 10px;">supprimer ce gzd</button> <small>(ou dépose simplement le nouveau à l'étape 2 : il remplace l'ancien)</small>` : ''; }
   ansFillSel(); ansMetaInputs();
   if(!el('ansWrap')) return;
   el('ansEmpty').style.display = ready ? 'none' : 'block';
@@ -2727,11 +2723,6 @@ async function ansAddImages(files){
   }
   ansRender(); persistSoon();
 }
-el('ansImgDrop').addEventListener('click', () => el('ansImgInput').click());
-el('ansImgInput').addEventListener('change', e => { ansAddImages([...e.target.files]); e.target.value = ''; });
-['dragenter', 'dragover'].forEach(ev => el('ansImgDrop').addEventListener(ev, e => { e.preventDefault(); el('ansImgDrop').classList.add('drag'); }));
-['dragleave', 'drop'].forEach(ev => el('ansImgDrop').addEventListener(ev, e => { e.preventDefault(); el('ansImgDrop').classList.remove('drag'); }));
-el('ansImgDrop').addEventListener('drop', e => ansAddImages([...e.dataTransfer.files]));
 document.addEventListener('paste', e => {
   if(!el('tabPanel3') || !el('tabPanel3').classList.contains('active')) return;
   const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
