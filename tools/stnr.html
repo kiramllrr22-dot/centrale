@@ -770,6 +770,12 @@ async function saveWorkbook(wb, filename){
       <div class="toolbar" style="margin-top:0;">
         <button class="btn btn-primary" id="ansPrintBtn">imprimer / pdf</button>
         <button class="btn btn-ghost" id="ansResetBtn">replacer toutes les étiquettes</button>
+        <button class="btn btn-ghost" id="ansArchiveBtn">archiver dans tide</button>
+      </div>
+      <div class="toolbar" style="margin-top:6px; align-items:center; gap:8px; flex-wrap:wrap;">
+        <label>production <input type="date" id="ansDate"></label>
+        <label>kürzel <input type="text" id="ansWho" style="width:60px;"></label>
+        <label style="flex:1; min-width:220px;">note en haut <input type="text" id="ansNote" placeholder="ex. 1re production (Hauptlauf) — vide = ligne pour écrire à la main" style="width:100%;"></label>
       </div>
       <div class="toolbar" style="margin-top:6px; align-items:center; gap:8px; flex-wrap:wrap;">
         <span>ajouter :</span>
@@ -2596,7 +2602,8 @@ function gzdUpdatePreviewState(pickIfEmpty){
 }
 
 // ---------- ansteuerung : feuille A4 recto + verso avec étiquettes [colonne] et flèches courbes ----------
-G.ansImgs = []; G.ansManual = []; G.ansMid = 1;
+G.ansImgs = []; G.ansManual = []; G.ansMid = 1; G.ansMeta = {};
+function ansMeta(){ return { date: G.ansMeta.date || new Date().toISOString().slice(0, 10), who: G.ansMeta.who ?? (localStorage.getItem('stnr-kuerzel') || 'kir'), note: G.ansMeta.note || '' }; }
 G.ans = {}; // positions déplacées à la main : { clé: {lx, ly, tx, ty, hide} }
 const ANS = { W: 210, H: 297, pen: '#2F3E8F', mark: '#FFF27A' };
 function ansPages(){
@@ -2616,11 +2623,11 @@ function ansLabelOf(f, role){
 }
 function ansLayout(){
   const pages = ansPages(); if(!pages.length) return null;
-  const gap = 14, top = 20, bottom = 12;
+  const gap = 14, top = 36, bottom = 14; // en-tête : titre, date · kürzel, notiz
   let imgW = pages.length === 1 ? 176 : 150;
   const tot = w => pages.reduce((a, p) => a + p.height * (w / p.width), 0) + gap * (pages.length - 1);
   while(tot(imgW) > ANS.H - top - bottom && imgW > 60) imgW -= 2;
-  const x0 = (ANS.W - imgW) / 2; let y = top;
+  const x0 = (ANS.W - imgW) / 2; let y = top + Math.max(0, (ANS.H - top - bottom - tot(imgW)) / 2); // centré verticalement
   const placed = pages.map((p, i) => { const s = imgW / p.width, o = {page: p, idx: i, x: x0, y, w: imgW, h: p.height * s, s, role: p.img ? (i === 0 ? 'vor' : 'verso') : G.pageRole[p.num]}; y += o.h + gap; return o; });
   // étiquettes
   const items = [];
@@ -2661,12 +2668,16 @@ function ansArrow(x1, y1, x2, y2, bend){
   const h1 = [x2 - ah * Math.cos(a - 0.45), y2 - ah * Math.sin(a - 0.45)], h2 = [x2 - ah * Math.cos(a + 0.45), y2 - ah * Math.sin(a + 0.45)];
   return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} Q${cx.toFixed(2)} ${cy.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${ANS.pen}" stroke-width=".45" stroke-linecap="round"/><path d="M${h1[0].toFixed(2)} ${h1[1].toFixed(2)} L${x2.toFixed(2)} ${y2.toFixed(2)} L${h2[0].toFixed(2)} ${h2[1].toFixed(2)}" fill="none" stroke="${ANS.pen}" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
-function ansSVG(forPrint){
+function ansSVG(forPrint, imgs){
   const L = ansLayout(); if(!L) return '';
   const title = (el('ckCourse') && el('ckCourse').value) || (el('eventTitle') && el('eventTitle').value) || '';
   let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ANS.W} ${ANS.H}"${forPrint ? ' width="210mm" height="297mm"' : ''}><rect width="${ANS.W}" height="${ANS.H}" fill="#fff"/>`;
-  out += `<text x="${ANS.W / 2}" y="11" text-anchor="middle" font-family="Georgia, serif" font-size="4.2" fill="#4A4E69">Ansteuerung${title ? ' · ' + ansEsc(title) : ''}</text>`;
-  L.placed.forEach(pl => { out += `<image class="ans-img" data-p="${pl.idx}" href="${pl.page.url || pl.page._url || (pl.page._url = pl.page.base.toDataURL('image/jpeg', .9))}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}"/><rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="#ccc" stroke-width=".25"/>`; });
+  const M = ansMeta(), dt = M.date ? M.date.split('-').reverse().join('.') : '';
+  out += `<text x="${ANS.W / 2}" y="13" text-anchor="middle" font-family="Georgia, serif" font-size="5" fill="#4A4E69">Ansteuerung${title ? ' · ' + ansEsc(title) : ''}</text>`;
+  out += `<text x="${ANS.W / 2}" y="19.5" text-anchor="middle" font-family="Georgia, serif" font-size="3.4" fill="#6B6F86">produktion ${ansEsc(dt)}${M.who ? ' · ' + ansEsc(M.who) : ''}</text>`;
+  if(M.note) out += `<text x="${ANS.W / 2}" y="27" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="4.2" fill="${ANS.pen}">${ansEsc(M.note)}</text>`;
+  else out += `<line x1="45" y1="28" x2="165" y2="28" stroke="#C9CBD8" stroke-width=".3" stroke-dasharray="1 1.2"/>`; // place pour annoter à la main
+  L.placed.forEach(pl => { out += `<image class="ans-img" data-p="${pl.idx}" href="${(imgs && imgs[pl.idx]) || pl.page.url || pl.page._url || (pl.page._url = pl.page.base.toDataURL('image/jpeg', .9))}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}"/><rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="#ccc" stroke-width=".25"/>`; });
   L.items.forEach(it => {
     const p = Object.assign({}, it.def, G.ans[it.key] || {});
     if(p.hide) return;
@@ -2681,7 +2692,7 @@ function ansSVG(forPrint){
 function ansRender(){
   const ready = G.ansImgs.length > 0 || (G.pages.length > 0 && G.fields.some(f => f.template && !f.dismissed));
   if(el('ansImgInfo')){ el('ansImgInfo').style.display = G.ansImgs.length ? 'block' : 'none'; el('ansImgInfo').innerHTML = G.ansImgs.length ? `${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures : recto + verso'} · <button class="btn btn-ghost" id="ansImgClear" style="padding:3px 10px;">supprimer ce gzd</button> <small>(ou dépose simplement le nouveau : il remplace l'ancien)</small>` : ''; }
-  ansFillSel();
+  ansFillSel(); ansMetaInputs();
   if(!el('ansWrap')) return;
   el('ansEmpty').style.display = ready ? 'none' : 'block';
   el('ansWrap').style.display = ready ? 'block' : 'none';
@@ -2758,6 +2769,31 @@ document.addEventListener('dblclick', e => {
   G.ans[t.dataset.k] = Object.assign({}, G.ans[t.dataset.k], {hide: true}); ansRender(); persistSoon();
 });
 el('ansResetBtn').addEventListener('click', () => { G.ans = {}; ansRender(); persistSoon(); });
+function ansMetaInputs(){ const m = ansMeta(); if(document.activeElement && ['ansDate', 'ansWho', 'ansNote'].includes(document.activeElement.id)) return; el('ansDate').value = m.date; el('ansWho').value = m.who; el('ansNote').value = m.note; }
+['ansDate', 'ansWho', 'ansNote'].forEach(id => el(id).addEventListener('input', () => {
+  G.ansMeta = { date: el('ansDate').value, who: el('ansWho').value, note: el('ansNote').value };
+  try{ localStorage.setItem('stnr-kuerzel', el('ansWho').value); }catch(e){}
+  clearTimeout(G._ansMT); G._ansMT = setTimeout(() => { el('ansSheet').innerHTML = ansSVG(false); persistSoon(); }, 200);
+}));
+// archive : la feuille (images allégées) part dans tide, qui la garde et la synchronise (kind « ansteuerung »)
+async function ansShrink(url){
+  const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = url; });
+  const k = Math.min(1, 1300 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .78);
+}
+el('ansArchiveBtn').addEventListener('click', async () => {
+  const L = ansLayout(); if(!L) return;
+  try{
+    const imgs = await Promise.all(L.placed.map(pl => ansShrink(pl.page.url || pl.page._url || (pl.page._url = pl.page.base.toDataURL('image/jpeg', .9)))));
+    const m = ansMeta(), q = new URLSearchParams(location.search);
+    const item = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), event: q.get('ev') || null, name: (el('ckCourse') && el('ckCourse').value) || (el('eventTitle') && el('eventTitle').value) || q.get('name') || 'stnr', date: m.date, who: m.who, note: m.note, svg: ansSVG(true, imgs), created: new Date().toISOString() };
+    const list = JSON.parse(localStorage.getItem('tide-ans-queue') || '[]'); list.push(item);
+    localStorage.setItem('tide-ans-queue', JSON.stringify(list));
+    try{ new BroadcastChannel('tide').postMessage('ans'); }catch(e){}
+    alert('archivé ✓ — tu la retrouves dans tide → stnr-produktion → ansteuerungen (archiv). si tide n\'est pas ouvert, elle y arrive à la prochaine ouverture.');
+  }catch(e){ alert('archive impossible : ' + e.message); }
+});
 el('ansPrintBtn').addEventListener('click', () => {
   const w = window.open('', '_blank'); if(!w){ alert('fenêtre bloquée : autorise les pop-ups pour imprimer'); return; }
   w.document.write(`<!doctype html><title>Ansteuerung</title><style>@page{size:A4;margin:0}html,body{margin:0}svg{display:block}</style>${ansSVG(true)}<script>window.onload=()=>setTimeout(()=>print(),300)<\/script>`);
@@ -3123,7 +3159,7 @@ function persistSnapshot(){
     checklist: clean(CK),
     t1: { excel: PERSIST_FILES.excel, rows: clean(rows), rowIdCounter, eventTitle: el('eventTitle').value },
     t2: { bibsRows: clean(T2.bibsRows), bibsIdCounter: T2.bibsIdCounter, bons: clean(T2.bons), bonIdCounter: T2.bonIdCounter, eventTitle2: el('eventTitle2').value },
-    ans: { imgs: G.ansImgs, manual: clean(G.ansManual), mid: G.ansMid, pos: clean(G.ans || {}) },
+    ans: { imgs: G.ansImgs, manual: clean(G.ansManual), mid: G.ansMid, pos: clean(G.ans || {}), meta: clean(G.ansMeta || {}) },
     t3: PERSIST_FILES.pdf ? {
       pdf: PERSIST_FILES.pdf, fields: clean(G.fields), fieldId: G.fieldId, pageRole: clean(G.pageRole),
       colorMap: clean(G.colorMap), showAll: G.showAll, curPage: G.curPage, ans: clean(G.ans || {})
@@ -3170,7 +3206,7 @@ async function persistRestore(){
         el('eventTitle2').value = s.t2.eventTitle2 || '';
         renderBibsRows2();
       }
-      if(s.ans){ G.ansImgs = s.ans.imgs || []; G.ansManual = s.ans.manual || []; G.ansMid = s.ans.mid || 1; G.ans = Object.assign({}, s.ans.pos || {}); setTimeout(() => { try{ ansRender(); }catch(e){} }, 0); }
+      if(s.ans){ G.ansImgs = s.ans.imgs || []; G.ansManual = s.ans.manual || []; G.ansMid = s.ans.mid || 1; G.ans = Object.assign({}, s.ans.pos || {}); G.ansMeta = s.ans.meta || {}; setTimeout(() => { try{ ansRender(); }catch(e){} }, 0); }
       // onglet 3
       if(s.t3 && s.t3.pdf){
         PERSIST_FILES.pdf = s.t3.pdf;

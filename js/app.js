@@ -229,6 +229,15 @@ function shortcut() {
 
 (async () => {
   await db.ready; // copie locale (indexeddb) chargée avant le premier affichage
+  // ansteuerungen archivées depuis tools/stnr.html (file d'attente localStorage, même origine) → base synchronisée
+  const drainAns = () => {
+    let q = []; try { q = JSON.parse(localStorage.getItem('tide-ans-queue') || '[]'); } catch (e) { q = []; }
+    if (!q.length) return;
+    q.forEach(it => db.put('ansteuerung', it)); localStorage.removeItem('tide-ans-queue');
+    try { render(); } catch (e) { /* pas encore prêt */ }
+  };
+  drainAns(); window.addEventListener('focus', drainAns);
+  try { new BroadcastChannel('tide').onmessage = m => { if (m.data === 'ans') drainAns(); }; } catch (e) { /* ancien navigateur */ }
   if (!db.configured) return start();
   try {
     const user = await db.init();
