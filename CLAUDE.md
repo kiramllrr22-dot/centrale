@@ -77,6 +77,7 @@ une course est saisie une seule fois. tout s'y rattache :
 ## stnr-produktion (phase 3b)
 - `js/pages/stnr.js` : liste de mes courses triées par date « stnr-prod » (termin dont le label contient « stnr »), statut `event.stnrStatus` (offen / arbeit / printcenter / kontrolliert), bouton « öffnen ».
 - `tools/stnr.html` : l'ancien artefact « stnr production » (checklist, aperçu gzd, stat simple, stat multiples, contrôle printcenter). sheetjs local `js/lib/xlsx.full.min.js`, pdf.js 3.11 via cdnjs. sauvegarde indexeddb par course (`?ev=<id>` → clé `ev:<id>`), nom pré-rempli via `?name=`. fichiers avec données de participants : jamais envoyés dans la base.
+- **ansteuerung** (étape 5 de l'aperçu gzd, 22|12|26) : une page a4 avec recto (rôle « vor ») + verso du gzd, une étiquette « [colonne] » surlignée jaune par champ relié (texte du modèle sans accolades ; « · ColorStnr » sur le plus grand stnr du recto ; « [ColorBack] » vers le fond du recto), flèches courbes bleu stylo (`ansArrow`, bézier quadratique). placement auto dans la marge la plus proche sans chevauchement ; étiquette et bout de flèche déplaçables, double-clic = cacher, « replacer » remet tout ; positions `G.ans` sauvegardées avec la course. « imprimer / pdf » ouvre la feuille seule en a4 (impression → enregistrer en pdf).
 
 ## raccourcis · après-course
 - `?go=gasto|notiz|timer|aufgabe` (`shortcut()` dans app.js) + `shortcuts` du manifest (mac / windows). iphone : app « raccourcis » → « ouvrir l'url » vers `…/centrale/?go=gasto`.
