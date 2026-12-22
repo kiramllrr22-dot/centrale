@@ -760,11 +760,23 @@ async function saveWorkbook(wb, filename){
       <h2>Ansteuerung</h2>
     </div>
     <div class="step-sub">Une page A4 avec le recto et le verso du dossard : chaque champ variable a son étiquette [colonne] et une flèche courbe. Glisse une étiquette ou le bout d'une flèche pour la déplacer, double-clic sur une étiquette pour la cacher.</div>
-    <div id="ansEmpty" class="empty-hint">Dépose le GZD à l'étape 2 et relie les champs aux colonnes à l'étape 3.</div>
+    <div id="ansImgDrop" class="dropzone" style="margin-bottom:10px;">
+      <div><b>captures du gzd</b> (recto puis verso) : clique, glisse les images ici ou colle-les avec ctrl+v</div>
+      <input type="file" id="ansImgInput" accept="image/*" multiple hidden>
+    </div>
+    <div id="ansImgInfo" class="step-sub" style="display:none;"></div>
+    <div id="ansEmpty" class="empty-hint">Ajoute tes captures du gzd ci-dessus, ou dépose le pdf à l'étape 2.</div>
     <div id="ansWrap" style="display:none;">
       <div class="toolbar" style="margin-top:0;">
         <button class="btn btn-primary" id="ansPrintBtn">imprimer / pdf</button>
         <button class="btn btn-ghost" id="ansResetBtn">replacer toutes les étiquettes</button>
+      </div>
+      <div class="toolbar" style="margin-top:6px; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span>ajouter :</span>
+        <select id="ansAddSel"></select>
+        <input type="text" id="ansAddTxt" placeholder="ou texte libre" style="max-width:150px;">
+        <span class="step-sub" style="margin:0;">puis clique sur le dossard à l'endroit visé</span>
+        <button class="btn btn-ghost" id="ansClearManual">effacer les étiquettes ajoutées</button>
       </div>
       <div id="ansSheet" class="ans-sheet"></div>
     </div>
@@ -2574,9 +2586,11 @@ function gzdUpdatePreviewState(pickIfEmpty){
 }
 
 // ---------- ansteuerung : feuille A4 recto + verso avec étiquettes [colonne] et flèches courbes ----------
+G.ansImgs = []; G.ansManual = []; G.ansMid = 1;
 G.ans = {}; // positions déplacées à la main : { clé: {lx, ly, tx, ty, hide} }
 const ANS = { W: 210, H: 297, pen: '#2F3E8F', mark: '#FFF27A' };
 function ansPages(){
+  if(G.ansImgs.length) return G.ansImgs.map((im, i) => ({num: 'img' + i, width: im.w, height: im.h, url: im.url, img: true}));
   const byRole = r => G.pages.find(p => G.pageRole[p.num] === r);
   const list = [byRole('vor'), byRole('verso')].filter(Boolean);
   return list.length ? list : G.pages.slice(0, 2);
@@ -2597,15 +2611,16 @@ function ansLayout(){
   const tot = w => pages.reduce((a, p) => a + p.height * (w / p.width), 0) + gap * (pages.length - 1);
   while(tot(imgW) > ANS.H - top - bottom && imgW > 60) imgW -= 2;
   const x0 = (ANS.W - imgW) / 2; let y = top;
-  const placed = pages.map(p => { const s = imgW / p.width, o = {page: p, x: x0, y, w: imgW, h: p.height * s, s, role: G.pageRole[p.num]}; y += o.h + gap; return o; });
+  const placed = pages.map((p, i) => { const s = imgW / p.width, o = {page: p, idx: i, x: x0, y, w: imgW, h: p.height * s, s, role: p.img ? (i === 0 ? 'vor' : 'verso') : G.pageRole[p.num]}; y += o.h + gap; return o; });
   // étiquettes
   const items = [];
   placed.forEach(pl => {
-    G.fields.filter(f => f.page === pl.page.num && f.template && !f.dismissed).forEach(f => {
+    if(!pl.page.img) G.fields.filter(f => f.page === pl.page.num && f.template && !f.dismissed).forEach(f => {
       const b = gzdFieldBox(f);
       items.push({ key: 'f' + f.id, text: ansLabelOf(f, pl.role), box: {x: pl.x + b.x * pl.s, y: pl.y + b.y * pl.s, w: b.w * pl.s, h: b.h * pl.s}, pl });
     });
-    if(pl.role === 'vor' && (G.colorCols.back || !G.cols.length)){
+    G.ansManual.filter(m => m.p === pl.idx).forEach(m => items.push({ key: 'm' + m.id, text: m.text, box: {x: pl.x + m.fx * pl.w, y: pl.y + m.fy * pl.h, w: 0, h: 0}, pl }));
+    if(!pl.page.img && pl.role === 'vor' && (G.colorCols.back || !G.cols.length)){
       items.push({ key: 'colorback', text: 'ColorBack', box: {x: pl.x + pl.w * 0.5, y: pl.y + pl.h * 0.93, w: 0, h: 0}, pl });
     }
   });
@@ -2640,7 +2655,7 @@ function ansSVG(forPrint){
   const title = (el('ckCourse') && el('ckCourse').value) || (el('eventTitle') && el('eventTitle').value) || '';
   let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ANS.W} ${ANS.H}"${forPrint ? ' width="210mm" height="297mm"' : ''}><rect width="${ANS.W}" height="${ANS.H}" fill="#fff"/>`;
   out += `<text x="${ANS.W / 2}" y="11" text-anchor="middle" font-family="Georgia, serif" font-size="4.2" fill="#4A4E69">Ansteuerung${title ? ' · ' + ansEsc(title) : ''}</text>`;
-  L.placed.forEach(pl => { out += `<image href="${pl.page._url || (pl.page._url = pl.page.base.toDataURL('image/jpeg', .9))}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}"/><rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="#ccc" stroke-width=".25"/>`; });
+  L.placed.forEach(pl => { out += `<image class="ans-img" data-p="${pl.idx}" href="${pl.page.url || pl.page._url || (pl.page._url = pl.page.base.toDataURL('image/jpeg', .9))}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}"/><rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="#ccc" stroke-width=".25"/>`; });
   L.items.forEach(it => {
     const p = Object.assign({}, it.def, G.ans[it.key] || {});
     if(p.hide) return;
@@ -2653,16 +2668,60 @@ function ansSVG(forPrint){
   return out + '</svg>';
 }
 function ansRender(){
-  const ready = G.pages.length > 0 && G.fields.some(f => f.template && !f.dismissed);
+  const ready = G.ansImgs.length > 0 || (G.pages.length > 0 && G.fields.some(f => f.template && !f.dismissed));
+  if(el('ansImgInfo')){ el('ansImgInfo').style.display = G.ansImgs.length ? 'block' : 'none'; el('ansImgInfo').innerHTML = G.ansImgs.length ? `${G.ansImgs.length} capture(s) : ${G.ansImgs.map((_, i) => i === 0 ? 'recto' : 'verso').join(' + ')} · <a href="#" id="ansImgClear">enlever les captures</a>` : ''; }
+  ansFillSel();
   if(!el('ansWrap')) return;
   el('ansEmpty').style.display = ready ? 'none' : 'block';
   el('ansWrap').style.display = ready ? 'block' : 'none';
   if(ready) el('ansSheet').innerHTML = ansSVG(false);
 }
+const ANS_LABELS = ['Stnr', 'ColorStnr', 'ColorBack', 'VorName', 'NachName', 'ShowName', 'ShowKombi', 'ShowKombiOrt', 'KatBez', 'Kat', 'Startzeit', 'Finishzeit'];
+function ansFillSel(){
+  const sel = el('ansAddSel'); if(!sel) return;
+  const cur = sel.value, opts = [...new Set([...ANS_LABELS, ...G.cols])];
+  if(sel.options.length !== opts.length) sel.innerHTML = opts.map(o => `<option>${ansEsc(o)}</option>`).join('');
+  if(cur) sel.value = cur;
+}
+async function ansAddImages(files){
+  for(const f of files){
+    if(!/^image\//.test(f.type)) continue;
+    const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+    const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = url; });
+    // réduit à 1800 px pour garder la sauvegarde légère
+    const k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    if(G.ansImgs.length >= 2) G.ansImgs = [];
+    G.ansImgs.push({url: c.toDataURL('image/jpeg', .88), w: c.width, h: c.height});
+  }
+  ansRender(); persistSoon();
+}
+el('ansImgDrop').addEventListener('click', () => el('ansImgInput').click());
+el('ansImgInput').addEventListener('change', e => { ansAddImages([...e.target.files]); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(ev => el('ansImgDrop').addEventListener(ev, e => { e.preventDefault(); el('ansImgDrop').classList.add('drag'); }));
+['dragleave', 'drop'].forEach(ev => el('ansImgDrop').addEventListener(ev, e => { e.preventDefault(); el('ansImgDrop').classList.remove('drag'); }));
+el('ansImgDrop').addEventListener('drop', e => ansAddImages([...e.dataTransfer.files]));
+document.addEventListener('paste', e => {
+  if(!el('tabPanel3') || !el('tabPanel3').classList.contains('active')) return;
+  const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if(files.length){ e.preventDefault(); ansAddImages(files); }
+});
+document.addEventListener('click', e => {
+  if(e.target.id === 'ansImgClear'){ e.preventDefault(); G.ansImgs = []; ansRender(); persistSoon(); }
+});
+el('ansClearManual').addEventListener('click', () => { G.ansManual.forEach(m => delete G.ans['m' + m.id]); G.ansManual = []; ansRender(); persistSoon(); });
 let ansDrag = null;
 function ansPt(svg, e){ const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
 function ansCur(k){ const L = ansLayout(), it = L && L.items.find(x => x.key === k); return it ? Object.assign({}, it.def, G.ans[k] || {}) : null; }
 document.addEventListener('pointerdown', e => {
+  const im = e.target.closest && e.target.closest('#ansSheet .ans-img');
+  if(im){
+    const svg = im.ownerSVGElement, pt = ansPt(svg, e), L = ansLayout(), pl = L.placed[+im.dataset.p];
+    const text = (el('ansAddTxt').value || '').trim() || el('ansAddSel').value;
+    if(!pl || !text) return;
+    G.ansManual.push({id: G.ansMid++, p: pl.idx, fx: (pt.x - pl.x) / pl.w, fy: (pt.y - pl.y) / pl.h, text});
+    el('ansAddTxt').value = ''; ansRender(); persistSoon(); return;
+  }
   const t = e.target.closest && e.target.closest('#ansSheet .ans-lab, #ansSheet .ans-end'); if(!t) return;
   const svg = t.ownerSVGElement, k = t.dataset.k, p0 = ansPt(svg, e), cur = ansCur(k); if(!cur) return;
   ansDrag = {svg, k, end: t.classList.contains('ans-end'), p0, cur}; e.preventDefault();
@@ -3044,6 +3103,7 @@ function persistSnapshot(){
     checklist: clean(CK),
     t1: { excel: PERSIST_FILES.excel, rows: clean(rows), rowIdCounter, eventTitle: el('eventTitle').value },
     t2: { bibsRows: clean(T2.bibsRows), bibsIdCounter: T2.bibsIdCounter, bons: clean(T2.bons), bonIdCounter: T2.bonIdCounter, eventTitle2: el('eventTitle2').value },
+    ans: { imgs: G.ansImgs, manual: clean(G.ansManual), mid: G.ansMid, pos: clean(G.ans || {}) },
     t3: PERSIST_FILES.pdf ? {
       pdf: PERSIST_FILES.pdf, fields: clean(G.fields), fieldId: G.fieldId, pageRole: clean(G.pageRole),
       colorMap: clean(G.colorMap), showAll: G.showAll, curPage: G.curPage, ans: clean(G.ans || {})
@@ -3090,6 +3150,7 @@ async function persistRestore(){
         el('eventTitle2').value = s.t2.eventTitle2 || '';
         renderBibsRows2();
       }
+      if(s.ans){ G.ansImgs = s.ans.imgs || []; G.ansManual = s.ans.manual || []; G.ansMid = s.ans.mid || 1; G.ans = Object.assign({}, s.ans.pos || {}); setTimeout(() => { try{ ansRender(); }catch(e){} }, 0); }
       // onglet 3
       if(s.t3 && s.t3.pdf){
         PERSIST_FILES.pdf = s.t3.pdf;
