@@ -693,8 +693,8 @@ async function saveWorkbook(wb, filename){
     <div id="gzdPdfDrop" class="dropzone">
       <div class="dz-icon">🖼️</div>
       <div class="dz-main">Dépose le GZD ici</div>
-      <div class="dz-sub">ou clique pour choisir un fichier (.pdf)</div>
-      <input type="file" id="gzdPdfInput" accept=".pdf,application/pdf">
+      <div class="dz-sub">ou clique pour choisir un fichier : pdf, ou tes captures d'écran (recto + verso, aussi avec ctrl+v)</div>
+      <input type="file" id="gzdPdfInput" accept=".pdf,application/pdf,image/*" multiple>
     </div>
     <div id="gzdPdfStatus" class="ocr-status" style="display:none;"></div>
   </div>
@@ -1954,7 +1954,17 @@ function gzdMeasure(text, font, sizePt){
 }
 
 // ---------- lecture du PDF ----------
-setupDropzone(el('gzdPdfDrop'), el('gzdPdfInput'), handleGzdPdf);
+// pdf → lecture du gzd ; image(s) → captures pour l'ansteuerung (étape 5)
+function gzdDropFiles(files){
+  files = [...files]; const imgs = files.filter(f => /^image\//.test(f.type)), pdf = files.find(f => !/^image\//.test(f.type));
+  if(imgs.length){ ansAddImages(imgs).then(() => { const c = el('ansSheet'); if(c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); }); }
+  else if(pdf) handleGzdPdf(pdf);
+}
+el('gzdPdfDrop').addEventListener('click', () => el('gzdPdfInput').click());
+el('gzdPdfInput').addEventListener('change', e => { gzdDropFiles(e.target.files); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(ev => el('gzdPdfDrop').addEventListener(ev, e => { e.preventDefault(); el('gzdPdfDrop').classList.add('drag'); }));
+['dragleave', 'drop'].forEach(ev => el('gzdPdfDrop').addEventListener(ev, e => { e.preventDefault(); el('gzdPdfDrop').classList.remove('drag'); }));
+el('gzdPdfDrop').addEventListener('drop', e => gzdDropFiles(e.dataTransfer.files));
 
 async function handleGzdPdf(file, restoring){
   const st = el('gzdPdfStatus');
