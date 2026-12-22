@@ -1988,7 +1988,7 @@ async function handleGzdPdf(file, restoring){
     }
     G.pages = pages;
     G.pdfName = file.name;
-    G.fields = []; G.fieldId = 1; G.curPage = 1; G.selId = null; G.people = [];
+    G.fields = []; G.fieldId = 1; G.curPage = 1; G.selId = null; G.people = []; if(!restoring) G.ans = {};
     G.pageRole = gzdAutoRoles(pages);
     pages.forEach(p => p.items.forEach(it => G.fields.push(gzdFieldFromItem(p, it))));
     gzdAutoMapAll(true);
@@ -2607,7 +2607,7 @@ function ansLabelOf(f, role){
 function ansLayout(){
   const pages = ansPages(); if(!pages.length) return null;
   const gap = 14, top = 20, bottom = 12;
-  let imgW = 140;
+  let imgW = pages.length === 1 ? 176 : 150;
   const tot = w => pages.reduce((a, p) => a + p.height * (w / p.width), 0) + gap * (pages.length - 1);
   while(tot(imgW) > ANS.H - top - bottom && imgW > 60) imgW -= 2;
   const x0 = (ANS.W - imgW) / 2; let y = top;
@@ -2617,9 +2617,10 @@ function ansLayout(){
   placed.forEach(pl => {
     if(!pl.page.img) G.fields.filter(f => f.page === pl.page.num && f.template && !f.dismissed).forEach(f => {
       const b = gzdFieldBox(f);
-      items.push({ key: 'f' + f.id, text: ansLabelOf(f, pl.role), box: {x: pl.x + b.x * pl.s, y: pl.y + b.y * pl.s, w: b.w * pl.s, h: b.h * pl.s}, pl });
+      const lt = ansLabelOf(f, pl.role); if(!lt) return;
+      items.push({ key: 'f' + f.id, text: lt, box: {x: pl.x + b.x * pl.s, y: pl.y + b.y * pl.s, w: b.w * pl.s, h: b.h * pl.s}, pl });
     });
-    G.ansManual.filter(m => m.p === pl.idx).forEach(m => items.push({ key: 'm' + m.id, text: m.text, box: {x: pl.x + m.fx * pl.w, y: pl.y + m.fy * pl.h, w: 0, h: 0}, pl }));
+    G.ansManual.filter(m => m.p === pl.idx && (m.text || '').trim()).forEach(m => items.push({ key: 'm' + m.id, text: m.text, box: {x: pl.x + m.fx * pl.w, y: pl.y + m.fy * pl.h, w: 0, h: 0}, pl }));
     if(!pl.page.img && pl.role === 'vor' && (G.colorCols.back || !G.cols.length)){
       items.push({ key: 'colorback', text: 'ColorBack', box: {x: pl.x + pl.w * 0.5, y: pl.y + pl.h * 0.93, w: 0, h: 0}, pl });
     }
@@ -2669,7 +2670,7 @@ function ansSVG(forPrint){
 }
 function ansRender(){
   const ready = G.ansImgs.length > 0 || (G.pages.length > 0 && G.fields.some(f => f.template && !f.dismissed));
-  if(el('ansImgInfo')){ el('ansImgInfo').style.display = G.ansImgs.length ? 'block' : 'none'; el('ansImgInfo').innerHTML = G.ansImgs.length ? `${G.ansImgs.length} capture(s) : ${G.ansImgs.map((_, i) => i === 0 ? 'recto' : 'verso').join(' + ')} · <a href="#" id="ansImgClear">enlever les captures</a>` : ''; }
+  if(el('ansImgInfo')){ el('ansImgInfo').style.display = G.ansImgs.length ? 'block' : 'none'; el('ansImgInfo').innerHTML = G.ansImgs.length ? `${G.ansImgs.length === 1 ? '1 capture (recto + verso)' : G.ansImgs.length + ' captures : recto + verso'} · <button class="btn btn-ghost" id="ansImgClear" style="padding:3px 10px;">supprimer ce gzd</button> <small>(ou dépose simplement le nouveau : il remplace l'ancien)</small>` : ''; }
   ansFillSel();
   if(!el('ansWrap')) return;
   el('ansEmpty').style.display = ready ? 'none' : 'block';
@@ -2683,15 +2684,24 @@ function ansFillSel(){
   if(sel.options.length !== opts.length) sel.innerHTML = opts.map(o => `<option>${ansEsc(o)}</option>`).join('');
   if(cur) sel.value = cur;
 }
+let ansLastAdd = 0;
 async function ansAddImages(files){
+  // un nouvel envoi remplace l'ancien gzd ; deux collages à moins d'une minute = recto puis verso
+  if(Date.now() - ansLastAdd > 60000 && G.ansImgs.length){ G.ansImgs = []; G.ansManual = []; G.ans = {}; }
+  ansLastAdd = Date.now();
   for(const f of files){
     if(!/^image\//.test(f.type)) continue;
     const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
     const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = url; });
     // réduit à 1800 px pour garder la sauvegarde légère
-    const k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    if(G.ansImgs.length >= 2) G.ansImgs = [];
+    // coupe les bords blancs de la capture
+    const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const tx = t.getContext('2d'); tx.drawImage(im, 0, 0);
+    const d = tx.getImageData(0, 0, im.width, im.height).data; let x0 = im.width, y0 = im.height, x1 = -1, y1 = -1;
+    for(let y = 0; y < im.height; y += 2) for(let x = 0; x < im.width; x += 2){ const i = (y * im.width + x) * 4; if(d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; } }
+    if(x1 < 0){ x0 = 0; y0 = 0; x1 = im.width - 1; y1 = im.height - 1; }
+    const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.015); x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(im.width - 1, x1 + pad); y1 = Math.min(im.height - 1, y1 + pad);
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, k = Math.min(1, 2000 / Math.max(cw, ch)), c = document.createElement('canvas');
+    c.width = Math.round(cw * k); c.height = Math.round(ch * k); c.getContext('2d').drawImage(t, x0, y0, cw, ch, 0, 0, c.width, c.height);
     G.ansImgs.push({url: c.toDataURL('image/jpeg', .88), w: c.width, h: c.height});
   }
   ansRender(); persistSoon();
@@ -2707,7 +2717,7 @@ document.addEventListener('paste', e => {
   if(files.length){ e.preventDefault(); ansAddImages(files); }
 });
 document.addEventListener('click', e => {
-  if(e.target.id === 'ansImgClear'){ e.preventDefault(); G.ansImgs = []; ansRender(); persistSoon(); }
+  if(e.target.id === 'ansImgClear'){ e.preventDefault(); if(!confirm('supprimer ce gzd et ses étiquettes ?')) return; G.ansImgs = []; G.ansManual = []; G.ans = {}; ansRender(); persistSoon(); }
 });
 el('ansClearManual').addEventListener('click', () => { G.ansManual.forEach(m => delete G.ans['m' + m.id]); G.ansManual = []; ansRender(); persistSoon(); });
 let ansDrag = null;
