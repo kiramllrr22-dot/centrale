@@ -2,6 +2,7 @@
 <title>stnr-produktion · tide</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@600;700&family=Outfit:wght@500&display=swap">
 <script src="../js/lib/xlsx.full.min.js"></script>
+<script src="startzeit.js"></script>
 <style>
   :root{
     --bg:#FDF7FA;
@@ -404,6 +405,20 @@
   .pc-wrap{max-height:520px; overflow:auto; border:1px solid var(--pink-line); border-radius:8px; margin-top:10px;}
   .pc-wrap table.pc-table{margin-top:0;}
   .ck-links{display:flex; gap:14px; flex-wrap:wrap;}
+  .hd-on{border-top-color:var(--pink-deep);}
+  .hd-target{display:none; font-size:12.5px; color:var(--pink-deep); margin-left:auto;}
+  .hd-on .hd-target{display:inline;}
+  .hd-text{width:100%; min-height:90px; font-family:inherit; font-size:13.5px; border:1.5px solid var(--pink-line); border-radius:6px; padding:9px 11px; margin-top:8px;}
+  .hd-caps{margin-top:14px; font-size:13.5px;} .hd-caps summary{cursor:pointer; color:var(--violet-deep); font-weight:700;}
+  .hd-cap{margin-top:10px;} .hd-pic{position:relative; border:1px solid var(--pink-line); border-radius:6px; overflow:hidden;} .hd-pic img{display:block; width:100%;}
+  .hd-pic i{position:absolute; left:.4%; right:.4%; border:2px solid var(--mint-ink); border-radius:4px;} .hd-pic i.w{border-color:var(--amber-ink); background:rgba(251,234,199,.35);}
+  .hd-t{width:100%; border-collapse:collapse; margin-top:14px; font-size:14px;} .hd-t th{text-align:left; background:var(--pink); padding:8px 10px; font-size:12.5px;}
+  .hd-t td{padding:7px 10px; border-bottom:1px solid #F7E6EE; vertical-align:middle;} .hd-t tr.w td, .hd-res tr.warn td{background:#FFF8E8;} .hd-res tr.bad td{background:#FDEAF0;} .hd-res td{vertical-align:top;}
+  .hd-crop{width:44%;} .hd-crop canvas{display:block; max-width:100%; max-height:92px; border-radius:4px;}
+  .hd-t input[type=text]{width:100%; padding:6px 9px;} .hd-t input.hd-time{width:92px;} #tabPanel7 select{font-family:inherit; font-size:13.5px; border:1.5px solid var(--pink-line); border-radius:6px; padding:6px; max-width:100%; background:#fff; color:var(--ink);}
+  .hd-why{color:var(--amber-ink); font-size:12.5px;} .hd-mut{color:var(--ink-soft); font-size:12.5px;} .hd-bad{color:#A8123E;} .hd-ic{font-weight:700; width:26px;} .hd-res tr.ok .hd-ic{color:var(--mint-ink);} .hd-res tr.bad .hd-ic{color:#A8123E;}
+  @media (max-width:640px){ .hd-t{display:block; overflow-x:auto;} .hd-t input[type=text]{min-width:120px;} .hd-t input.hd-time{min-width:0;} .hd-crop{min-width:190px;} #tabPanel7 .card{padding:18px 14px;} #tabPanel7 .step-sub{margin-left:0;} }
+  .hd-hint{font-family:inherit; font-size:12.5px; border:1px solid var(--amber-ink); background:#fff; color:var(--amber-ink); border-radius:10px; padding:1px 8px; cursor:pointer;}
 </style>
 <script>
 // ---------- DIALOGUES (remplacent confirm/alert, bloqués dans les artefacts) ----------
@@ -470,6 +485,7 @@ async function saveWorkbook(wb, filename){
     <button class="tab-btn active" id="tabBtn4" data-tab="4">Checklist</button>
     <button class="tab-btn" id="tabBtn3" data-tab="3">Aperçu GZD</button>
     <button class="tab-btn" id="tabBtn6" data-tab="6">Auftrag (EM)</button>
+    <button class="tab-btn" id="tabBtn7" data-tab="7">Heures de départ</button>
     <button class="tab-btn" id="tabBtn1" data-tab="1">Stat simple</button>
     <button class="tab-btn" id="tabBtn2" data-tab="2">Stat multiples</button>
     <button class="tab-btn" id="tabBtn5" data-tab="5">Contrôle PrintCenter</button>
@@ -871,6 +887,48 @@ async function saveWorkbook(wb, filename){
     <div id="aufChecks"></div>
   </div>
   </div><!-- /tabPanel6 -->
+
+  <div id="tabPanel7" class="tab-panel">
+  <div class="card" id="hdCard-org">
+    <div class="step-head"><div class="step-num">1</div><h2>Le site de l'organisateur</h2><span class="hd-target">ctrl+v arrive ici</span></div>
+    <div class="step-sub">Le tableau avec les catégories et leurs heures de départ. Si tu peux copier le texte du site, c'est plus sûr qu'une capture. Les captures peuvent se chevaucher.</div>
+    <div id="hdDrop-org" class="dropzone">
+      <div class="dz-icon">🕙</div>
+      <div class="dz-main">Dépose une ou plusieurs captures ici</div>
+      <div class="dz-sub">ou clique pour choisir, ou passe la souris sur cette carte et colle avec ctrl+v</div>
+      <input type="file" id="hdInput-org" accept="image/*" multiple>
+    </div>
+    <details style="margin-top:10px; font-size:13.5px;"><summary style="cursor:pointer;">coller du texte à la place</summary><textarea class="hd-text" id="hdText-org" placeholder="colle ici le tableau copié"></textarea><button class="btn btn-soft" data-hd="text" data-side="org">lire ce texte</button></details>
+    <div id="hdBody-org"></div>
+  </div>
+  <div class="card" id="hdCard-emm">
+    <div class="step-head"><div class="step-num">2</div><h2>Emm (onglet heures de départ)</h2><span class="hd-target">ctrl+v arrive ici</span></div>
+    <div class="step-sub">Une ou plusieurs captures de l'onglet « heures de départ » dans emm.</div>
+    <div id="hdDrop-emm" class="dropzone">
+      <div class="dz-icon">🕙</div>
+      <div class="dz-main">Dépose une ou plusieurs captures ici</div>
+      <div class="dz-sub">ou clique pour choisir, ou passe la souris sur cette carte et colle avec ctrl+v</div>
+      <input type="file" id="hdInput-emm" accept="image/*" multiple>
+    </div>
+    <details style="margin-top:10px; font-size:13.5px;"><summary style="cursor:pointer;">coller du texte à la place</summary><textarea class="hd-text" id="hdText-emm" placeholder="colle ici le tableau copié"></textarea><button class="btn btn-soft" data-hd="text" data-side="emm">lire ce texte</button></details>
+    <div id="hdBody-emm"></div>
+  </div>
+  <div class="card">
+    <div class="step-head"><div class="step-num">3</div><h2>Le fichier des dossards (colonne Startzeit)</h2></div>
+    <div class="step-sub">L'heure qui sera vraiment imprimée. C'est le même fichier que dans l'aperçu gzd ; ici on ne regarde que des totaux par catégorie.</div>
+    <div id="hdXl"></div>
+    <div class="toolbar"><button class="btn btn-soft" id="hdXlBtn">choisir le fichier excel</button><input type="file" id="hdXlInput" accept=".xlsx,.xls,.csv" style="display:none"></div>
+  </div>
+  <div class="card">
+    <div class="step-head"><div class="step-num">4</div><h2>Les paires</h2></div>
+    <div class="step-sub">Quel départ emm correspond à chaque catégorie ? Les propositions regardent seulement les noms, jamais les heures. Plusieurs catégories peuvent avoir le même départ.</div>
+    <div id="hdPairs"></div>
+  </div>
+  <div class="card">
+    <div class="step-head"><div class="step-num">5</div><h2>Résultat</h2></div>
+    <div id="hdResult"></div>
+  </div>
+  </div><!-- /tabPanel7 -->
 
 
 </div>
@@ -1918,6 +1976,7 @@ function gzdSetRows(rowsArr, fileName){
   gzdBuildColorMaps(); gzdRenderColors();
   if(G.pages.length){ gzdAutoMapAll(false); gzdRenderFields(); gzdRenderOverlay(); }
   gzdUpdatePreviewState(true);
+  HD.pairs = false; hdRender();
 }
 
 function gzdRenderExcelInfo(){
@@ -3068,7 +3127,7 @@ const CHECKLIST = [
   {id:'zuteilen', t:'Startnummern zuteilen', d:'Startnummernzuteilung nach Absprache mit Veranstalter ausführen'},
   {id:'zutest', t:'Startnummer Zuteilung testen', d:'Testen ob Athleten ohne Startnummern (Reports)'},
   {id:'reserve', t:'Startnummer-Reserve festlegen', d:'Anzahl Stnr mit Veranstalter festlegen und ggf. Stnr-Bereiche anpassen'},
-  {id:'startz', t:'Konfiguration Startzeiten überprüfen', d:'Startzeiten im Vier-Augen-Prinzip kontrollieren → (auch Race Result, Welcome Mail & SMS)'},
+  {id:'startz', t:'Konfiguration Startzeiten überprüfen', d:'Startzeiten im Vier-Augen-Prinzip kontrollieren → (auch Race Result, Welcome Mail & SMS)', tab:7, tabLabel:'Heures de départ'},
   {id:'prodcreate', t:'Startnr.-Produktionsdatei erstellen', d:'Produktionsdatei erstellen (Export)'},
   {id:'prodcheck', t:'Startnr.-Produktionsdatei überprüfen', d:'Zusatzfelder überprüfen und ob Anzahl in Produktionsdatei mit Anzahl gemeldeter übereinstimmt', links:[{tab:1, tabLabel:'Stat simple (contrôle du total)'}, {tab:5, tabLabel:'Contrôle PrintCenter'}]},
   {id:'felder', t:'Ansteuerung Felder vorbereiten', d:'Spaltenbezeichnungen aus der Excel-Startnr.-Produktionsdatei auf GzD beschriften', tab:3, tabLabel:'Aperçu GZD'},
@@ -3263,6 +3322,7 @@ function persistSnapshot(){
     checklist: clean(CK),
     t1: { excel: PERSIST_FILES.excel, rows: clean(rows), rowIdCounter, eventTitle: el('eventTitle').value },
     t2: { bibsRows: clean(T2.bibsRows), bibsIdCounter: T2.bibsIdCounter, bons: clean(T2.bons), bonIdCounter: T2.bonIdCounter, eventTitle2: el('eventTitle2').value },
+    hd: hdSnapshot(),
     auf: { fields: AUF.fields, id: AUF.id, raceDate: AUF.raceDate, res: AUF.res },
     ans: { imgs: G.ansImgs, pimg: G.pageImg, manual: clean(G.ansManual), mid: G.ansMid, pos: clean(G.ans || {}), meta: clean(G.ansMeta || {}) },
     t3: PERSIST_FILES.pdf ? {
@@ -3311,6 +3371,7 @@ async function persistRestore(){
         el('eventTitle2').value = s.t2.eventTitle2 || '';
         renderBibsRows2();
       }
+      hdRestore(s.hd);
       if(s.auf){ AUF.fields = s.auf.fields || null; AUF.id = s.auf.id || null; if(s.auf.raceDate) AUF.raceDate = s.auf.raceDate; AUF.res = s.auf.res ?? null; setTimeout(() => { el('aufRace').value = AUF.raceDate; el('aufRes').value = AUF.res ?? ''; aufRenderFill(); aufRenderChecks(); }, 0); }
       if(s.ans){ G.ansImgs = s.ans.imgs || []; G.pageImg = s.ans.pimg || {}; G.ansManual = s.ans.manual || []; G.ansMid = s.ans.mid || 1; G.ans = Object.assign({}, s.ans.pos || {}); G.ansMeta = s.ans.meta || {}; setTimeout(() => { try{ ansRender(); }catch(e){} }, 0); }
       // onglet 3
@@ -3344,6 +3405,7 @@ el('newProdBtn').addEventListener('click', async () => {
   location.reload();
 });
 
+hdInit(); hdRender();
 persistRestore();
 
 </script>
