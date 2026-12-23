@@ -3368,7 +3368,7 @@ async function aufReadTide(){
     const d = await new Promise((res, rej) => { const r = indexedDB.open('centrale', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const v = await new Promise((res, rej) => { const t = d.transaction('kv', 'readonly'), q = t.objectStore('kv').get('centrale.db.v1'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
     const items = Object.values((v && v.items) || {}).filter(r => !r.deleted);
-    return { ev: items.find(r => r.id === new URLSearchParams(location.search).get('ev'))?.data || null, aufs: items.filter(r => r.kind === 'auftrag').map(r => Object.assign({id: r.id}, r.data)) };
+    return { ev: items.find(r => r.id === new URLSearchParams(location.search).get('ev'))?.data || null, aufs: items.filter(r => r.kind === 'auftrag').map(r => Object.assign({id: r.id}, r.data)), res: items.find(r => r.kind === 'reserve' && r.data.event === new URLSearchParams(location.search).get('ev'))?.data.fix ?? null };
   }catch(e){ return { ev: null, aufs: [] }; }
 }
 function aufPrev(){
@@ -3391,7 +3391,11 @@ function aufPlan(race){
   if(wd >= 1 && wd <= 4) mon = aufAdd(mon, -7); // course en semaine : semaine d'avant
   return { prod: aufAdd(mon, 1), konf: aufAdd(mon, 2), ab: aufAdd(mon, 4) };
 }
-function aufAnzahl(){ const n = aufN(); return n ? n + (AUF.res || 0) : 0; }
+// réserve : saisie ici, sinon nombre décidé dans tide (reservenummern) moins les dossards vides déjà dans l'excel
+function aufLeer(){ let k = 0; if(excelBibs) excelBibs.forEach(d => { if(d === false) k++; }); return k; }
+function aufDecided(){ return AUF.tide && AUF.tide.res != null ? AUF.tide.res : null; }
+function aufRes(){ const d = aufDecided(); return AUF.res != null ? AUF.res : d != null && aufN() ? Math.max(0, d - aufLeer()) : 0; }
+function aufAnzahl(){ const n = aufN(); return n ? n + aufRes() : 0; }
 function aufSina(anz){ return Math.ceil(anz * 4 / 1000); }
 function aufRenderFill(){
   const w = el('aufFill'); if(!w) return;
@@ -3399,7 +3403,8 @@ function aufRenderFill(){
   const row = (l, v, src) => `<tr><td>${l}</td><td class="v">${v || '<span class="auf-info">—</span>'}</td><td class="src">${src || ''}</td></tr>`;
   const prevSrc = prev ? `comme ${ansEsc(prev.name)} (${(prev.raceDate || '').slice(0, 4)})` : 'pas encore d\'auftrag gardé pour cette course';
   let h = '<table class="auf-t">';
-  h += row('Anzahl', anz ? String(anz) : '', aufN() ? `${aufN()} dossards dans l'excel${AUF.res ? ' + ' + AUF.res + ' de réserve' : ''}` : 'dépose le fichier des dossards (aperçu gzd, étape 1)');
+  h += row('Anzahl', anz ? String(anz) : '', aufN() ? `${aufN()} dossards dans l'excel${aufRes() ? ' + ' + aufRes() + ' de réserve' : ''}` : 'dépose le fichier des dossards (aperçu gzd, étape 1)');
+  if(aufDecided() != null) h += row('Réserve décidée', String(aufDecided()), 'dans tide' + (aufN() && aufLeer() ? ` ; ${aufLeer()} dossards vides sont déjà dans l'excel` : ''));
   h += row('Produkt-Typ', typ ? 'Startnummern Typ ' + typ + (pf['Produkt'] && /typ\s*\d+\s*(\w)/i.test(pf['Produkt']) ? pf['Produkt'].match(/typ\s*\d+\s*(\w)/i)[1] : '') : (pf['Produkt'] || ''), typ ? 'nom du fichier gzd' : prev ? prevSrc : '');
   h += row('Rückseite', G.pages.length || G.ansImgs.length ? (aufHasVerso() ? (pf['Rückseite'] && !/^-+$/.test(pf['Rückseite']) ? ansEsc(pf['Rückseite']) : 'Spezial, gemäss Vorlage') : 'pas de verso dans le gzd') : '', 'gzd');
   h += row('Sina (x 1000)', anz ? String(aufSina(anz)) : '', anz ? `4 par dossard : ${anz} × 4 = ${anz * 4} → paquets de 1000` : '');
@@ -3494,7 +3499,7 @@ async function aufOnFile(file){
 }
 setupDropzone(el('aufDrop'), el('aufInput'), aufOnFile);
 el('aufRace').addEventListener('input', () => { AUF.raceDate = el('aufRace').value; aufRenderFill(); aufRenderChecks(); persistSoon(); });
-el('aufRes').addEventListener('input', () => { AUF.res = parseInt(el('aufRes').value, 10) || 0; aufRenderFill(); persistSoon(); });
+el('aufRes').addEventListener('input', () => { const v = parseInt(el('aufRes').value, 10); AUF.res = isNaN(v) ? null : v; aufRenderFill(); persistSoon(); });
 el('tabBtn6').addEventListener('click', () => { aufRenderFill(); aufRenderChecks(); });
 (async () => {
   AUF.tide = await aufReadTide();
