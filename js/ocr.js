@@ -12,9 +12,15 @@ export async function shrink(file, max = 1400, q = .8) {
   return c.toDataURL('image/jpeg', q);
 }
 
+function worker(onProgress = () => { }) {
+  if (!workerP) { workerP = import(TESS).then(T => (T.default || T).createWorker('deu+fra+ita', 1, { logger: m => m.status === 'recognizing text' && onProgress(m.progress) })); workerP.catch(() => { workerP = null; }); }
+  return workerP;
+}
+// lignes avec la position de chaque mot (tableaux : heures de départ dans tools/startzeit.js)
+export async function ocrLines(dataUrl) { const { data } = await (await worker()).recognize(dataUrl); return data.lines || []; }
+
 export async function ocr(dataUrl, onProgress = () => { }) {
-  if (!workerP) workerP = import(TESS).then(T => (T.default || T).createWorker('deu+fra+ita', 1, { logger: m => m.status === 'recognizing text' && onProgress(m.progress) }));
-  const w = await workerP;
+  const w = await worker(onProgress);
   const { data } = await w.recognize(dataUrl);
   return data.text || '';
 }
