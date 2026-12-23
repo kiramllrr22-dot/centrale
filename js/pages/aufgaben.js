@@ -12,7 +12,9 @@ const evOf = t => M.evById(t.event) || M.eventForProject(t.project);
 const groupKey = t => evOf(t)?.id || (M.serieForProject(t.project) ? 's:' + M.serieForProject(t.project).id : null) || (t.project && t.project !== INTERN ? 'p:' + t.project : null);
 
 const FILTERS = [['alle', 'alle'], ['heute', 'heute'], ['woche', 'diese woche'], ['dringend', 'dringend'], ['ueberfaellig', 'überfällig'], ['someday', 'someday'], ['erledigt', 'erledigt']];
-const ui = { filter: 'alle', editing: null, full: null, view: local.get('tkView', 'jetzt') };
+const ui = { filter: 'alle', editing: null, full: null, view: local.get('tkView', 'jetzt'), add: local.get('tkAdd', 'schnell') };
+// après « erhalten » : l'ancien titre et l'échéance d'origine, en petit
+const prevTxt = t => t.prev && (t.prev.title || t.prev.due) ? `<small class="tk-prev">${[t.prev.title && 'vorher : ' + esc(t.prev.title), t.prev.due && 'frist ' + fmt(t.prev.due)].filter(Boolean).join(' · ')}</small>` : '';
 
 /* ---------- vue « jetzt » : les tâches lointaines dorment jusqu'à X jours avant leur date ---------- */
 const H = () => +(M.settings().taskHorizon || 14);
@@ -24,7 +26,7 @@ const groupOf = t => { const ev = evOf(t), se = !ev && M.serieForProject(t.proje
 function rowC(t) {
   const g = groupOf(t), done = M.isDone(t);
   const title = ui.editing === t.id ? `<input type="text" class="ttl-edit" data-edit="${t.id}" value="${esc(t.title)}" aria-label="titel">`
-    : `<span class="ttl" data-act="editTask" data-id="${t.id}" title="${esc(t.title)}">${esc(t.title)}</span>`;
+    : `<span class="ttl" data-act="editTask" data-id="${t.id}" title="${esc(t.title)}">${esc(t.title)}${prevTxt(t)}</span>`;
   return `<div class="task tk-c ${done ? 'done' : ''}" style="--gc:${g.color}"><button class="check" data-act="checkTask" data-id="${t.id}" aria-label="erledigt"></button>${title}
     ${t.vorOrt ? '<span class="tag jaune">vor ort</span>' : ''}${t.prio === 'dringend' ? '<span class="tag rouge">!</span>' : ''}<span class="pill-ev" style="--pc:${g.color}">${esc(g.name)}</span>
     <span class="tk-acts"><button class="ico" data-act="taskWait" data-id="${t.id}" title="ich warte auf jemanden" aria-label="wartet auf">⏳</button><button class="ico" data-act="fullTask" data-id="${t.id}" title="bearbeiten" aria-label="bearbeiten">✎</button><button class="ico" data-act="playTask" data-id="${t.id}" title="timer starten" aria-label="timer starten">▶</button><button class="ico" data-act="delTask" data-id="${t.id}" title="löschen" aria-label="löschen">✕</button></span></div>${ui.full === t.id ? taskForm(t) : ''}`;
@@ -48,13 +50,14 @@ function jetzt(all) {
     + (later.length > 7 ? `<button class="linkish" data-act="tkView" data-v="rennen">+ ${later.length - 7} weitere rennen ›</button>` : '');
   return `<div class="tk-grid"><div class="card tk-main">${main || '<p class="muted">nichts zu tun in den nächsten tagen ✿</p>'}</div>
   <aside class="tk-side">
-    <form class="card tk-add" data-form="addTask"><div class="tk-addrow"><input type="text" name="title" placeholder="+ neue aufgabe …" aria-label="neue aufgabe" required><button class="btn primary small">+</button></div>
-      <details class="tk-opts"><summary>projekt, datum …</summary>
+    <form class="card tk-add" data-form="addTask"><div class="tk-h"><b>neue aufgabe</b><span class="toggle">${['schnell', 'komplett'].map(m => `<button type="button" class="${ui.add === m ? 'on' : ''}" aria-pressed="${ui.add === m}" data-act="tkAdd" data-v="${m}">${m}</button>`).join('')}</span></div>
+      <div class="tk-addrow"><input type="text" name="title" placeholder="+ neue aufgabe …" aria-label="neue aufgabe" required><button class="btn primary small">+</button></div>
+      <fieldset class="tk-opts" ${ui.add === 'komplett' ? '' : 'hidden disabled'}>
       <label class="proj-row"><span>projekt</span>${projectSelect('proj', INTERN, null)}</label>
       <div class="add-row"><select name="prio" aria-label="priorität"><option>normal</option><option>dringend</option></select>
         <select name="rec" aria-label="wiederholung"><option value="">einmalig</option><option>täglich</option><option>wöchentlich</option></select>
         <input type="date" name="due" aria-label="fällig am"><button type="button" class="chip" data-act="dueQuick" data-n="0">heute</button><button type="button" class="chip" data-act="dueQuick" data-n="1">morgen</button>
-        <label class="chk"><input type="checkbox" name="vorOrt"> vor ort</label></div></details></form>
+        <label class="chk"><input type="checkbox" name="vorOrt"> vor ort</label></div></fieldset></form>
     <details class="card wt-box no-print" ${A.waits().length ? 'open' : ''}><summary><b>wartet auf</b> <small class="muted">${A.waits().length}${A.dueWaits().length ? ` · <b class="warn">${A.dueWaits().length} nachfassen</b>` : ''}</small></summary>
       ${A.waitForm()}${A.waits().map(w => A.waitRow(w)).join('') || '<p class="muted">niemand, auf den du wartest ✿</p>'}</details>
     <div class="card"><div class="tk-h"><b>später</b><small class="muted">${sleep.length} schlafen noch</small></div>
@@ -68,7 +71,7 @@ export function taskRow(t) {
   const when = t.rec ? t.rec : dt === null ? 'someday' : dt === 0 ? 'heute' : dt === 1 ? 'morgen' : dt < 0 ? `${-dt} t. überfällig` : fmt(t.due);
   const title = ui.editing === t.id
     ? `<input type="text" class="ttl-edit" data-edit="${t.id}" value="${esc(t.title)}" aria-label="titel">`
-    : `<span class="ttl" data-act="editTask" data-id="${t.id}" title="klicken zum umbenennen">${esc(t.title)}${t.vorOrt ? ' <span class="tag jaune">vor ort</span>' : ''}${t.prio === 'dringend' ? ' <span class="tag rouge">dringend</span>' : ''}</span>`;
+    : `<span class="ttl" data-act="editTask" data-id="${t.id}" title="klicken zum umbenennen">${esc(t.title)}${t.vorOrt ? ' <span class="tag jaune">vor ort</span>' : ''}${t.prio === 'dringend' ? ' <span class="tag rouge">dringend</span>' : ''}${prevTxt(t)}</span>`;
   return `<div class="task ${done ? 'done' : ''} ${dt !== null && dt < 0 && !done ? 'late' : ''}" style="--gc:${ev?.color || M.serieForProject(t.project)?.color || (t.project && t.project !== INTERN ? projColor(t.project) : '#B8B2BE')}">
     <button class="check" data-act="checkTask" data-id="${t.id}" aria-label="erledigt"></button>
     <span class="nr num">${pad(t.nr || 0, 3)}</span>${title}
@@ -91,7 +94,7 @@ function taskForm(t) {
 }
 
 // tâches d'aujourd'hui : récurrentes, à faire (échues) et faites aujourd'hui
-export function todayList(all = M.tasks()) {
+export function todayList(all = M.activeTasks()) {
   return all.filter(t => t.rec || (t.done ? t.doneAt === todayIso() : (t.due && daysTo(t.due) <= 0)));
 }
 
@@ -106,8 +109,8 @@ function match(t, f) {
 
 export default {
   render() {
-    const all = M.tasks(), f = ui.filter;
-    const todays = todayList(all);
+    const f = ui.filter, all = f === 'erledigt' && ui.view === 'rennen' ? M.tasks() : M.activeTasks(); // sans celles qui attendent une réponse
+    const todays = todayList();
     const doneToday = todays.filter(M.isDone).length;
     const evs = M.events();
     const projKeys = [...new Set(all.map(t => groupKey(t)).filter(k => k && k.startsWith('p:')))];
@@ -150,6 +153,14 @@ export default {
     ...A.actions,
     ...AB.actions,
     tkView(el, ctx) { ui.view = el.dataset.v; local.set('tkView', ui.view); ctx.render(); },
+    // choix gardé par appareil ; pas de rendu, pour ne pas effacer un titre déjà tapé
+    tkAdd(el) {
+      ui.add = el.dataset.v; local.set('tkAdd', ui.add);
+      el.parentElement.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); });
+      const fs = $('.tk-opts', el.form); fs.hidden = fs.disabled = ui.add !== 'komplett';
+      $('[name=title]', el.form).focus();
+    },
+    taskWait(el, ctx) { if (ui.view === 'ablauf') ui.view = 'jetzt'; A.actions.taskWait(el, ctx); }, // « ablauf » n'a pas de formulaire « wartet auf »
     taskFilter(el, ctx) { ui.filter = el.dataset.f; ctx.render(); },
     dueQuick(el) { el.form.due.value = iso(addDays(today(), +el.dataset.n)); },
     checkTask(el, ctx) { M.toggleTask(db.get(el.dataset.id)); ctx.render(); },
@@ -173,13 +184,13 @@ export default {
     ...AB.forms,
     saveTask(form, ctx) {
       const v = Object.fromEntries(new FormData(form)), t = db.get(form.dataset.id); if (!t || !v.title.trim()) return;
-      db.put('task', { ...t, title: v.title.trim(), ...readProject(v.proj), prio: v.prio, rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt });
+      db.put('task', { ...t, title: v.title.trim(), ...readProject(v.proj), prio: v.prio, rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt, prev: t.prev && (v.due || null) !== (t.due || null) ? { ...t.prev, due: null } : t.prev || null });
       ui.full = null; ctx.render();
     },
     addTask(form, ctx) {
       const v = Object.fromEntries(new FormData(form));
       if (!v.title.trim()) return;
-      db.put('task', { title: v.title.trim(), ...readProject(v.proj), prio: v.prio, rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt, done: false, nr: M.nextNr(), created: todayIso() });
+      db.put('task', { title: v.title.trim(), ...readProject(v.proj || 'p:' + INTERN), prio: v.prio || 'normal', rec: v.rec || null, due: v.rec ? null : (v.due || null), vorOrt: !!v.vorOrt, done: false, nr: M.nextNr(), created: todayIso() });
       ctx.render(); $('[data-form=addTask] [name=title]')?.focus();
     },
   },

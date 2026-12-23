@@ -20,6 +20,10 @@ export function toggleTask(t) {
   if (t.rec) db.put('task', { ...t, lastDone: isDone(t) ? null : todayIso() });
   else db.put('task', { ...t, done: !t.done, doneAt: t.done ? null : todayIso() });
 }
+// tâches bloquées : une attente ouverte (`warten.task`) les retire des listes. rien n'est écrit sur la tâche,
+// donc elle réapparaît dès que l'attente est close ou supprimée.
+export const waitingIds = () => new Set(db.all('warten').filter(w => !w.done && w.task).map(w => w.task));
+export const activeTasks = () => { const W = waitingIds(); return tasks().filter(t => !W.has(t.id)); };
 // date utile pour trier / filtrer (les récurrentes sont « aujourd'hui »)
 export const dueOf = t => t.rec ? (isDone(t) ? null : todayIso()) : t.due || null;
 export const nextNr = () => tasks().reduce((m, t) => Math.max(m, t.nr || 0), 0) + 1;

@@ -191,6 +191,9 @@
   .card-body textarea{flex:1;width:100%;min-height:60px;resize:vertical;font-size:13.5px;line-height:1.45;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--ink);outline:none;}
   .card-body textarea:focus{border-color:var(--violet);}
   .card.done textarea{text-decoration:line-through;text-decoration-color:var(--done);color:var(--ink-soft);background:var(--panel);}
+  .bib-edit{display:grid;grid-template-columns:110px 1fr;gap:8px;}
+  .bib-edit .f{min-width:0;} .bib-edit label{font-size:11.5px;color:var(--ink-soft);display:block;} .bib-edit .field{width:100%;margin-top:3px;}
+  .bib-edit .actions{grid-column:1 / -1;display:flex;gap:8px;justify-content:flex-end;align-items:center;} .bib-edit .status{margin:0;flex:1;}
   .card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;}
   .card-time{font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
   .vu{border:1.5px solid var(--ok);background:transparent;color:var(--ink);font-weight:600;font-size:12.5px;padding:6px 12px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
@@ -1136,16 +1139,36 @@ function renderWaitlist(){
     const time = w.createdAt ? new Date(w.createdAt).toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }) : "";
     card.innerHTML = `<div class="bib-col"><div class="bib"><span class="pin-b l"></span><span class="pin-b r"></span>${esc(w.bib)}</div><div class="bib-name ${w.name ? "" : "empty"}">${esc(w.name || "—")}</div></div>
       <div class="card-body"><textarea id="note-${w.id}" placeholder="note…" aria-label="note pour le dossard ${esc(w.bib)}">${esc(w.note)}</textarea>
-      <div class="card-foot"><span class="card-time">${time ? "ajouté à " + time : ""}</span><span style="display:flex;gap:6px;align-items:center"><button class="remove" type="button" aria-label="supprimer">✕</button><button class="vu" type="button">${w.done ? "✓ vu" : "vu"}</button></span></div></div>`;
+      <div class="card-foot"><span class="card-time">${time ? "ajouté à " + time : ""}</span><span style="display:flex;gap:6px;align-items:center"><button class="remove edit" type="button" title="modifier le dossard et le nom" aria-label="modifier le dossard ${esc(w.bib)}">✎</button><button class="remove del" type="button" aria-label="supprimer">✕</button><button class="vu" type="button">${w.done ? "✓ vu" : "vu"}</button></span></div></div>`;
     card.querySelector("textarea").addEventListener("input", e => { w.note = e.target.value; save(); });
     card.querySelector(".vu").addEventListener("click", e => {
       e.preventDefault();
       const item = state.waitlist.find(x => x.id === w.id); if (!item) return;
       item.done = !item.done; save(); renderWaitlist();
     });
-    card.querySelector(".remove").addEventListener("click", () => { state.waitlist = state.waitlist.filter(x => x !== w); save(); renderWaitlist(); });
+    card.querySelector(".edit").addEventListener("click", () => editBib(card, w));
+    card.querySelector(".del").addEventListener("click", () => { state.waitlist = state.waitlist.filter(x => x !== w); save(); renderWaitlist(); });
     c.appendChild(card);
   });
+}
+/* ✎ : corriger le numéro et le nom directement sur la carte (la note se modifie déjà) */
+function editBib(card, w){
+  if (card.querySelector(".bib-edit")) { card.querySelector(".bib-edit .field").focus(); return; }
+  const box = document.createElement("div"); box.className = "bib-edit";
+  box.innerHTML = `<div class="f"><label>dossard *<input class="field" data-k="bib" inputmode="numeric" autocomplete="off" value="${esc(w.bib)}"></label></div>
+    <div class="f"><label>nom<input class="field" data-k="name" autocomplete="off" value="${esc(w.name)}"></label></div>
+    <div class="actions"><span class="status err" role="alert"></span><button class="btn ghost" type="button" data-k="no">annuler</button><button class="btn" type="button" data-k="ok">enregistrer</button></div>`;
+  const q = k => box.querySelector(`[data-k="${k}"]`), close = () => renderWaitlist();
+  const ok = () => {
+    const bib = q("bib").value.trim();
+    if (!bib) { box.querySelector(".status").textContent = "entre au moins le numéro de dossard."; q("bib").focus(); return; }
+    box.querySelector(".status").textContent = "";
+    const item = state.waitlist.find(x => x.id === w.id); if (!item) return close();
+    item.bib = bib; item.name = q("name").value.trim(); save(); close();
+  };
+  q("ok").addEventListener("click", ok); q("no").addEventListener("click", close);
+  box.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); ok(); } else if (e.key === "Escape") close(); });
+  card.querySelector(".card-body").prepend(box); q("bib").focus(); q("bib").select();
 }
 $("addBib").addEventListener("click", () => { $("newForm").hidden = false; $("addBib").hidden = true; $("nfBib").focus(); });
 $("nfCancel").addEventListener("click", closeForm);

@@ -1,5 +1,5 @@
 // outils de travail partagés : carte d'identité d'une course (liens + contacts), mails types, « wartet auf », 3 prioritäten de la semaine.
-// kinds : `warten` { was, wer, event, seit, relance, done, doneAt } · `mailvorlage` { title, lang de|fr|it|en, betreff, text }
+// kinds : `warten` { was, wer, event, task (aufgabe bloquée), next (nächster schritt), seit, relance, done, doneAt } · `mailvorlage` { title, lang de|fr|it|en, betreff, text }
 // event : links:[{t, url}], kontakte:[{name, rolle, tel, mail}] · settings.wprio { week (lundi iso), items:[{t, event, done}] }
 import * as db from './db.js';
 import * as M from './model.js';
@@ -75,17 +75,33 @@ export function mailTab() {
 export const addWork = (d0, n) => { let d = new Date(d0 + 'T12:00'); while (n > 0) { d = addDays(d, 1); if (d.getDay() % 6) n--; } return iso(d); };
 export const waits = () => db.all('warten').filter(w => !w.done).sort((a, b) => (a.relance || '').localeCompare(b.relance || ''));
 export const dueWaits = () => waits().filter(w => w.relance && w.relance <= todayIso());
+// réponse reçue : la tâche revient dans « heute », avec le nächster schritt comme titre (`prev` garde l'ancien titre et une échéance encore à venir).
+// sans tâche liée (ou tâche récurrente / supprimée), le nächster schritt devient une nouvelle tâche. renvoie le titre à faire, sinon null.
+function resume(w) {
+  const t = w.task && db.get(w.task), next = (w.next || '').trim(), td = todayIso();
+  if (t && !t.rec && (next || !t.done)) {
+    const due = [t.due, t.prev?.due].filter(d => d && d > td).sort()[0] || null;
+    const prev = { title: next && next !== t.title ? t.title : t.prev?.title || null, due };
+    const title = next || t.title;
+    db.put('task', { ...t, title, due: td, done: false, doneAt: null, prev: prev.title || prev.due ? prev : null });
+    return title;
+  }
+  if (next) { db.put('task', { title: next, event: w.event || null, project: t?.project || M.evById(w.event)?.odoo || '', due: td, prio: 'normal', rec: null, vorOrt: false, done: false, nr: M.nextNr(), created: td, prev: { title: t?.title || w.was, due: null } }); return next; }
+  return t && !M.isDone(t) ? t.title : null;
+}
 export function waitRow(w, showEv = true) {
+  const tk = w.task && db.get(w.task);
   const ev = w.event && db.get(w.event), late = w.relance && w.relance <= todayIso();
-  return `<div class="wt-row ${late ? 'due' : ''}" ${ev ? `style="--gc:${ev.color}"` : ''}><span class="wt-txt">⏳ <b>${esc(w.was)}</b>${w.wer ? ` · von ${esc(w.wer)}` : ''}${showEv && ev ? ` · <span class="tag">${esc(ev.name)}</span>` : ''}<br><span class="meta">seit ${fmt(w.seit)}${w.n ? ` · ${w.n}× nachgefragt` : ''} · nachfassen ${late ? '<b>heute</b>' : 'am ' + fmt(w.relance)}</span></span>
+  return `<div class="wt-row ${late ? 'due' : ''}" ${ev ? `style="--gc:${ev.color}"` : ''}><span class="wt-txt">⏳ <b>${esc(w.was)}</b>${w.wer ? ` · von ${esc(w.wer)}` : ''}${showEv && ev ? ` · <span class="tag">${esc(ev.name)}</span>` : ''}<br><span class="meta">seit ${fmt(w.seit)}${w.n ? ` · ${w.n}× nachgefragt` : ''} · nachfassen ${late ? '<b>heute</b>' : 'am ' + fmt(w.relance)}</span>${tk && tk.title !== w.was ? `<br><span class="meta">aufgabe : ${esc(tk.title)}</span>` : ''}${w.next ? `<br><span class="meta">danach → <b>${esc(w.next)}</b></span>` : ''}</span>
     <button class="btn small" data-act="wtNudge" data-id="${w.id}">nachgefragt</button><button class="btn small primary" data-act="wtGot" data-id="${w.id}">erhalten</button><button class="ico" data-act="wtDel" data-id="${w.id}" aria-label="löschen">✕</button></div>`;
 }
 export function waitForm(evId) {
   const pre = !evId && ui.waitPre || {}; // pré-rempli depuis ⏳ d'une aufgabe
   // toutes les courses à venir, aussi celles des collègues (on attend parfois leurs retours)
   const evs = M.events().filter(e => !e.date || e.date >= todayIso()).sort((a, b) => (M.isMine(b) - M.isMine(a)) || (a.date || '').localeCompare(b.date || ''));
-  return `<form class="add-row wt-form" data-form="wtAdd"><input type="text" name="was" placeholder="was ich erwarte (kategorienliste, logo …)" required style="flex:2 1 220px" value="${esc(pre.was || '')}"><input type="text" name="wer" placeholder="von wem" style="flex:1 1 120px" ${pre.was ? 'autofocus' : ''}>
+  return `<form class="add-row wt-form" data-form="wtAdd">${pre.task ? `<input type="hidden" name="task" value="${esc(pre.task)}"><p class="wt-for">⏳ für : <b>${esc(pre.was)}</b> <button type="button" class="linkish" data-act="waitPreX">abbrechen</button></p>` : ''}<input type="text" name="was" placeholder="was ich erwarte (kategorienliste, logo …)" required style="flex:2 1 220px" value="${esc(pre.was || '')}"><input type="text" name="wer" placeholder="von wem" style="flex:1 1 120px" ${pre.was ? 'autofocus' : ''}>
     ${evId ? `<input type="hidden" name="event" value="${evId}">` : `<select name="event" aria-label="event"><option value="">— ohne event —</option>${evs.map(e => `<option value="${e.id}" ${pre.event === e.id ? 'selected' : ''}>${esc(e.name)}${M.isMine(e) ? '' : ' (' + esc(e.kollege || 'kolleg·in') + ')'}</option>`).join('')}</select>`}
+    <input type="text" name="next" placeholder="nächster schritt danach (optional)" aria-label="nächster schritt" style="flex:2 1 220px">
     <label class="meta">nachfassen <input type="date" name="relance" value="${addWork(todayIso(), 3)}"></label><button class="btn primary">+ wartet</button></form>`;
 }
 export function waitPanel(e) {
@@ -111,13 +127,14 @@ export function prioCard() {
 
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('kopiert'); } catch { toast('kopieren nicht möglich'); } };
 export const actions = {
-  taskWait(el, ctx) { const t = db.get(el.dataset.id); ui.waitPre = t ? { was: t.title, event: t.event || null } : null; if (!document.querySelector('.wt-box')) ctx.go('work', 'aufgaben'); else ctx.render(); setTimeout(() => { const f = document.querySelector('.wt-box'); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('input[name=wer]')?.focus(); } }, 50); },
+  taskWait(el, ctx) { const t = db.get(el.dataset.id); ui.waitPre = t ? { task: t.id, was: t.title, event: t.event || null } : null; if (!document.querySelector('.wt-box')) ctx.go('work', 'aufgaben'); else ctx.render(); setTimeout(() => { const f = document.querySelector('.wt-box'); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.querySelector('input[name=wer]')?.focus(); } }, 50); },
   mailOpen(el, ctx) { ui.mailFor = ui.mailFor === el.dataset.id ? null : el.dataset.id; ctx.render(); },
   mailCopy(el) { const e = db.get(ui.mailFor), t = db.get(ui.tpl) || vorlagen()[0]; if (e && t) copy(fill(el.dataset.w === 'b' ? t.betreff : t.text, e)); },
   waitOpen(el, ctx) { ui.waitFor = ui.waitFor === el.dataset.id ? null : el.dataset.id; ctx.render(); },
   wtNudge(el, ctx) { const w = db.get(el.dataset.id); db.put('warten', { ...w, n: (w.n || 0) + 1, relance: addWork(todayIso(), 3) }); toast('nächstes nachfassen in 3 arbeitstagen'); ctx.render(); },
-  wtGot(el, ctx) { const w = db.get(el.dataset.id); db.put('warten', { ...w, done: true, doneAt: todayIso() }); toast('erhalten ✓'); ctx.render(); },
-  wtDel(el, ctx) { if (confirm('löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
+  wtGot(el, ctx) { const w = db.get(el.dataset.id); if (!w) return; db.put('warten', { ...w, done: true, doneAt: todayIso() }); const t = resume(w); toast(t ? `erhalten ✓ · in « heute » : ${t}` : 'erhalten ✓'); ctx.render(); },
+  waitPreX(el, ctx) { ui.waitPre = null; ctx.render(); },
+  wtDel(el, ctx) { const w = db.get(el.dataset.id); if (confirm(w?.task && db.get(w.task) ? 'löschen ? die aufgabe kommt zurück in deine liste.' : 'löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
   prioEdit(el, ctx) { ui.prioEdit = !ui.prioEdit; ctx.render(); },
   prioCheck(el, ctx) { const p = prioThisWeek(); p.items[+el.dataset.i].done = !p.items[+el.dataset.i].done; M.saveSettings({ wprio: p }); ctx.render(); },
   mvEdit(el, ctx) { ui.mvEdit = el.dataset.id; ctx.render(); window.scrollTo(0, 0); },
@@ -127,7 +144,7 @@ export const actions = {
 };
 export const changes = { mailPick(el, ctx) { ui.tpl = el.value; ctx.render(); } };
 export const forms = {
-  wtAdd(f, ctx) { db.put('warten', { was: f.was.value.trim(), wer: f.wer.value.trim(), event: f.event.value || null, seit: todayIso(), relance: f.relance.value || addWork(todayIso(), 3), done: false }); ui.waitFor = null; ui.waitPre = null; ctx.render(); },
+  wtAdd(f, ctx) { db.put('warten', { was: f.was.value.trim(), wer: f.wer.value.trim(), event: f.event.value || null, task: f.task?.value || null, next: f.next.value.trim(), seit: todayIso(), relance: f.relance.value || addWork(todayIso(), 3), done: false }); ui.waitFor = null; ui.waitPre = null; ctx.render(); },
   prioSave(f, ctx) {
     const old = prioThisWeek();
     const items = [0, 1, 2].map(i => ({ t: f['t' + i].value.trim(), event: f['e' + i].value || null, done: !!old?.items.find(x => x.t === f['t' + i].value.trim())?.done })).filter(x => x.t);
