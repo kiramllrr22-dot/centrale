@@ -60,6 +60,8 @@ export function bruecken(y, ctx) {
     if (cost && a && (a.art !== 'ferien' || halbFei)) zu = true; // demi-journée déjà prise par autre chose : une seule absence par jour
     days.push({ k, cost, zu, fei: !we && f ? f.name : null });
   }
+  // une période commence et finit par un jour libre (ou un demi-férié), sauf si le jour d'à côté est bloqué : pas de jour posé « en plus » au bord
+  const rand = (x, n) => x.cost < 1 || !n || n.zu;
   const best = {};
   for (let i = 0; i < days.length; i++) {
     if (days[i].zu || (i && !days[i - 1].zu && !days[i - 1].cost)) continue; // commence au plus tôt : le jour d'avant est travaillé ou bloqué
@@ -72,6 +74,7 @@ export function bruecken(y, ctx) {
       if (sum > ctx.max || Object.entries(cost).some(([yy, n]) => n > ctx.rest(yy))) break;
       const next = days[j + 1];
       if (next && !next.zu && !next.cost) continue; // finit au plus tard
+      if (!rand(days[i], days[i - 1]) || !rand(x, next)) continue;
       if (!sum || !fei.length || first.slice(0, 4) !== String(y)) continue;
       const len = j - i + 1, wert = (len - frei) / sum; // jours gagnés par jour posé
       if (wert <= 1.4 + 1e-9) continue;
