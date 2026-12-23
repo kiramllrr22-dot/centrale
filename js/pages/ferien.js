@@ -16,7 +16,7 @@ export function feierCard() {
   const fe = M.settings().feiertage, list = fe?.list || STD_FEIERTAGE, y0 = today().getFullYear();
   const cell = (f, y) => { const d = datumIn(f, y); if (!d) return '<td class="num muted">—</td>'; return `<td class="num ${['sa', 'so'].includes(wt(d)) ? 'muted' : ''}">${wt(d)} ${fmt(d).slice(0, 5)}</td>`; };
   return `<details class="card" style="margin-top:14px" ${!fe || ui.open ? 'open' : ''}><summary><b>feiertage</b> <small class="muted">${fe ? `aktiv ab ${fmt(fe.ab)} · ${list.filter(f => f.on).length} angekreuzt` : 'noch nicht aktiv'}</small></summary>
-    ${fe ? '' : '<p class="hint">vorschlag für den kanton solothurn. es zählt die liste aus odoo oder vom hr : bitte vergleichen, anpassen und übernehmen. vorher wird nichts gerechnet.</p>'}
+    ${fe ? '' : '<p class="hint">liste aus odoo für 2026, die daten der nächsten jahre sind berechnet. bitte prüfen und übernehmen, vorher wird nichts gerechnet.</p>'}
     <form data-form="feierSave">
       <div style="overflow-x:auto"><table class="entries"><tr><th>frei</th><th>feiertag</th><th>${y0}</th><th>${y0 + 1}</th><th>½ tag</th><th></th></tr>
       ${list.map(f => `<tr><td><input type="checkbox" name="on:${esc(f.k)}" ${f.on ? 'checked' : ''} aria-label="${esc(f.name)} frei"></td><td>${esc(f.name)}${f.info ? ` <small class="muted">${esc(f.info)}</small>` : ''}</td>${cell(f, y0)}${cell(f, y0 + 1)}
@@ -73,7 +73,7 @@ export function brueckenCard() {
   const fe = M.settings().feiertage, y0 = today().getFullYear(), y = ui.year || (today().getMonth() >= 9 ? y0 + 1 : y0);
   const head = `<h2 class="sec" style="margin-top:0">brücken <small>ferientage klug einsetzen</small></h2>`;
   if (!fe) return `<div class="card" style="margin-top:14px">${head}<p class="muted">zuerst oben die feiertage übernehmen, dann erscheinen hier die besten vorschläge.</p></div>`;
-  const ctx = ctxNow(), L = bruecken(y, ctx), rest = M.ferienJahr(y).rest, show = ui.all ? L : L.slice(0, 6);
+  const ctx = ctxNow(), L = bruecken(y, ctx), rest = M.ferienJahr(y).rest, show = ui.all ? L : L.slice(0, 8);
   // fériés sans proposition à cause d'une course ou d'une période bloquée
   const da = new Set(L.flatMap(p => p.fei)), weg = new Map();
   bruecken(y, { ...ctx, gesperrt: {} }).forEach(p => p.fei.filter(f => !da.has(f) && !weg.has(f)).forEach(f => {
@@ -87,7 +87,7 @@ export function brueckenCard() {
         <div class="muted" style="font-size:.85rem">${esc(p.fei.join(' + '))} · ferien am ${p.nehmen.map(d => `${wt(d)} ${fmt(d).slice(0, 5)}`).join(', ')}</div>
         ${p.hinweise.length ? `<div class="warn" style="font-size:.85rem">⚠ ${p.hinweise.slice(0, 4).map(esc).join(' · ')}${p.hinweise.length > 4 ? ` · +${p.hinweise.length - 4}` : ''}</div>` : ''}</div>
       <button class="btn small" data-act="brAdd" data-days="${p.nehmen.join(',')}">+ ferien</button></div>`).join('') || `<p class="muted">${rest <= 0 ? 'keine ferientage mehr übrig für dieses jahr.' : 'keine lohnende brücke gefunden.'}</p>`}
-    ${L.length > 6 ? `<button class="btn small" data-act="brAll">${ui.all ? 'weniger' : `alle ${L.length} zeigen`}</button>` : ''}
+    ${L.length > 8 ? `<button class="btn small" data-act="brAll">${ui.all ? 'weniger' : `alle ${L.length} zeigen`}</button>` : ''}
     ${weg.size ? `<p class="muted" style="font-size:.85rem">nicht möglich : ${[...weg].map(([f, g]) => `${esc(f)} (${esc(g)})`).join(' · ')}</p>` : ''}
     ${plan.length ? `<h3 class="br-h">schon geplant</h3>${plan.map(g => `<div class="ah-row"><span class="num">${span(g.von, g.bis)}</span><small class="muted">${tag(g.tage)}</small><button class="ico" style="margin-left:0" data-act="brDel" data-von="${g.von}" data-bis="${g.bis}" aria-label="ferien löschen">✕</button></div>`).join('')}` : ''}
     <h3 class="br-h">gesperrte zeiten</h3>${sp.map(s => `<div class="ah-row"><span class="num">${span(s.von, s.bis)}${s.grund ? ' · ' + esc(s.grund) : ''}</span><button class="ico" data-act="spDel" data-i="${s.i}" aria-label="löschen">✕</button></div>`).join('')}

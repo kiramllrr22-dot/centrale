@@ -8,22 +8,23 @@ export function ostern(y) {
   return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1);
 }
 
-// liste de départ : canton de soleure (loi 512.41, page « feiertage » de l'inspection du travail). à confirmer avec la liste de l'employeur.
+// liste de départ : export odoo « feiertag » de kira pour 2026 (23|12|26). les autres années sont calculées ; à comparer quand odoo donne la nouvelle liste.
 // o = jours après pâques · md = date fixe chaque année · date = une seule fois. on = compte, halb = demi-jour.
 export const STD_FEIERTAGE = [
   { k: 'neujahr', name: 'neujahr', md: '01-01', on: true },
-  { k: 'berchtold', name: 'berchtoldstag', md: '01-02', on: false, info: 'nur falls die firma ihn gibt' },
+  { k: 'berchtold', name: 'berchtoldstag', md: '01-02', on: true },
   { k: 'karfreitag', name: 'karfreitag', o: -2, on: true },
-  { k: 'ostermontag', name: 'ostermontag', o: 1, on: false, info: 'je nach gemeinde' },
-  { k: 'mai', name: '1. mai', md: '05-01', on: true, halb: true, info: 'ab 12 uhr' },
+  { k: 'ostermontag', name: 'ostermontag', o: 1, on: true },
+  { k: 'mai', name: '1. mai', md: '05-01', on: true, halb: true, info: 'nachmittag' },
   { k: 'auffahrt', name: 'auffahrt', o: 39, on: true },
-  { k: 'pfingstmontag', name: 'pfingstmontag', o: 50, on: false, info: 'je nach gemeinde' },
-  { k: 'fronleichnam', name: 'fronleichnam', o: 60, on: true, info: 'ausser bezirk bucheggberg' },
+  { k: 'pfingstmontag', name: 'pfingstmontag', o: 50, on: true },
+  { k: 'fronleichnam', name: 'fronleichnam', o: 60, on: true },
   { k: 'august', name: '1. august', md: '08-01', on: true },
-  { k: 'maria', name: 'mariä himmelfahrt', md: '08-15', on: true, info: 'ausser bezirk bucheggberg' },
-  { k: 'allerheiligen', name: 'allerheiligen', md: '11-01', on: true, info: 'ausser bezirk bucheggberg' },
+  { k: 'maria', name: 'mariä himmelfahrt', md: '08-15', on: true },
+  { k: 'allerheiligen', name: 'allerheiligen', md: '11-01', on: true },
+  { k: 'heiligabend', name: 'heiliger abend', md: '12-24', on: true, halb: true, info: 'nachmittag' },
   { k: 'weihnachten', name: 'weihnachten', md: '12-25', on: true },
-  { k: 'stephan', name: 'stephanstag', md: '12-26', on: false, info: 'nur falls die firma ihn gibt' },
+  { k: 'stephan', name: 'stephanstag', md: '12-26', on: true },
 ];
 export function datumIn(f, y) {
   if (f.date) return f.date.startsWith(String(y)) ? f.date : null;
@@ -79,7 +80,7 @@ export function bruecken(y, ctx) {
     }
   }
   // par férié : on enlève ce qui coûte plus pour le même résultat, puis les 2 meilleures
-  const cmp = (a, b) => b.wert - a.wert || a.hinweise.length - b.hinweise.length || b.frei - a.frei || a.von.localeCompare(b.von);
+  const cmp = (a, b) => b.frei / b.tage - a.frei / a.tage || a.hinweise.length - b.hinweise.length || b.frei - a.frei || a.von.localeCompare(b.von);
   return Object.values(best).flatMap(L => {
     L.sort(cmp); const keep = [];
     L.forEach(p => { if (!keep.some(q => q.tage <= p.tage && q.frei >= p.frei)) keep.push(p); });
