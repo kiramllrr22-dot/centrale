@@ -353,6 +353,24 @@ if (!doc['horaire-kira-v2']) {
   document.body.appendChild(b);
 }
 const s = document.createElement('script'); s.textContent = document.getElementById('tl-code').textContent; document.body.appendChild(s);
+// étape de transition (23|12|26) : l'horaire type et la date de la boda passent du code (public) à la base privée de kira.
+// une fois fait, ils seront retirés des fichiers.
+(async () => {
+  const say = t => { const n = document.createElement('div'); n.textContent = t; n.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--surface,#fff);border:1px solid #ddd;border-radius:12px;padding:10px 14px;font:14px Georgia,serif;box-shadow:0 2px 8px #0001;z-index:99'; document.body.appendChild(n); };
+  const fini = () => db.status.user && db.status.lastSync && !db.status.error && !db.pending();
+  if (!db.status.user || !db.status.lastSync || db.status.error) return say('pas de connexion : ouvre d’abord tide en ligne, puis reviens ici');
+  if (!db.single('timeline').modele) {
+    const vals = id => [...document.getElementById(id).options].map(o => o.value), base = {};
+    const f = new Function(s.textContent.match(/function baseSchedule[\s\S]*?\n}\n/)[0] + 'return baseSchedule;')();
+    vals('fBase').forEach(w => vals('fMercredi').forEach(m => vals('fCourse').forEach(c => { base[[w, m, c].join('|')] = f(w, m, c); })));
+    const rename = new Function('return ' + s.textContent.match(/const RENAME = (\{[\s\S]*?\n\});/)[1])();
+    db.putSingle('timeline', { ...db.single('timeline'), modele: { base, rename } });
+  }
+  const st = db.single('settings');
+  if (!st.boda?.fecha) db.putSingle('settings', { ...st, boda: { ...(st.boda || {}), fecha: (await import('../js/pages/boda.js')).FECHA } });
+  for (let i = 0; i < 10 && !fini(); i++) { await db.sync(); await new Promise(r => setTimeout(r, 500)); }
+  say(fini() ? '✓ horaire type et date enregistrés dans ta base privée' : 'pas encore enregistré : recharge la page');
+})();
 </script>
 <script type="text/plain" id="tl-code">const DAYS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
 const CAT_LABEL = {bureau:"office", homeoffice:"home office", einsatz:"einsatz", memoire:"mémoire", sport:"sport", trajet:"trajet", social:"social / famille", repos:"repos / perso"};

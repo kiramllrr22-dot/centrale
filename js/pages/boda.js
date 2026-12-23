@@ -14,7 +14,8 @@ const PLANTILLA = [[120, 'definir la lista de invitados'], [120, 'reservar fotó
   [21, 'programa del día (horarios)'], [14, 'prueba final del vestido'], [14, 'confirmar todos los proveedores'], [7, 'preparar los pagos del día'], [7, 'kit de emergencia'],
   [2, 'entregar la decoración al lugar'], [-14, 'mensajes de agradecimiento'], [-14, 'devolver lo alquilado']];
 const ui = { tab: 'tareas', editP: null, editV: null, showDone: false };
-const B = () => ({ fecha: '', total: null, adminLink: '', ...(M.settings().boda || {}) });
+export const FECHA = ''; // passe dans la base (voir tools/timeline.html), puis sera retirée d'ici
+const B = () => ({ fecha: FECHA, total: null, adminLink: '', ...(M.settings().boda || {}) });
 const chf0 = n => n == null || n === '' ? '—' : Math.round(+n).toLocaleString('de-CH');
 const tareas = () => db.all('btarea').sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
 
