@@ -1,5 +1,6 @@
 // règles métier partagées entre les pages
 import * as db from './db.js';
+import { feiertagAm } from './feiertage.js';
 import { iso, todayIso, mondayOf, today, addDays, INTERN, DEFAULT_TASKS, shortOdoo } from './util.js';
 
 export const settings = () => db.single('settings', { weekTarget: 34, dayTarget: 6.8, odooProjects: [], odooTasks: DEFAULT_TASKS, favTasks: [] });
@@ -82,12 +83,27 @@ export function eventForProject(p) { return events().find(e => e.odoo === p) || 
 
 /* ---------- überstunden ---------- */
 // saldo = übertrag (au jour de départ) + Σ (heures saisies − soll) jusqu'à hier.
-// soll : dayTarget lun–ven ; 0 le week-end et les jours d'absence ferien/krank/feiertag (½ si halb). kompensation : soll reste, 0 h saisie.
+// soll : dayTarget lun–ven ; 0 le week-end, les jours fériés validés et les jours d'absence ferien/krank/feiertag (½ si halb). kompensation : soll reste, 0 h saisie.
+// férié de la liste + « feiertag » saisi à la main le même jour = compté une seule fois.
 export const absenzen = () => db.all('absenz');
 export function sollOf(d, abs) {
   const wd = new Date(d + 'T12:00').getDay(), base = wd === 0 || wd === 6 ? 0 : settings().dayTarget;
-  const a = abs[d]; if (!a || a.art === 'kompensation') return base;
-  return a.halb ? base / 2 : 0;
+  const a = abs[d], f = feiertag(d), wert = x => !x ? 0 : x.halb ? .5 : 1, frei = wert(f);
+  if (!a || a.art === 'kompensation') return base * (1 - frei);
+  return base * (1 - (a.art === 'feiertag' ? Math.max(frei, wert(a)) : Math.min(1, frei + wert(a))));
+}
+// vacances : ce qu'un jour « ferien » coûte vraiment (0 le week-end ou un férié, au plus ½ si férié l'après-midi)
+export const feiertag = d => feiertagAm(settings().feiertage, d);
+export function ferienWert(a) {
+  if ([0, 6].includes(new Date(a.date + 'T12:00').getDay())) return 0;
+  const f = feiertag(a.date), v = a.halb ? .5 : 1;
+  return !f ? v : f.halb ? Math.min(v, .5) : 0;
+}
+// par année civile : anspruch (settings.ferien, défaut 20 = 4 semaines), pris, prévus, restants
+export function ferienJahr(y) {
+  const td = todayIso(), list = absenzen().filter(a => a.art === 'ferien' && a.date.startsWith(String(y))), sum = L => L.reduce((s, a) => s + ferienWert(a), 0);
+  const ans = (settings().ferien || {})[y] ?? 20, taken = sum(list.filter(a => a.date <= td)), plan = sum(list.filter(a => a.date > td));
+  return { ans, taken, plan, rest: ans - taken - plan };
 }
 export function ueberSaldo(upto = iso(addDays(today(), -1))) {
   const u = settings().ueber || {}; if (!u.start) return null;
