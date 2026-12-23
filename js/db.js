@@ -72,8 +72,10 @@ const SINGLE = { settings: '00000000-0000-4000-8000-000000000001', timer: '00000
 export const single = (kind, def = {}) => ({ ...def, ...(get(SINGLE[kind]) || {}), id: SINGLE[kind] });
 export const putSingle = (kind, obj) => put(kind, { ...obj, id: SINGLE[kind] });
 
+const rev = {}; // nombre de modifications par élément : repère ce qui change pendant un envoi
 function queue(id) {
   dirty();
+  rev[id] = (rev[id] || 0) + 1;
   if (!cache.queue.includes(id)) cache.queue.push(id);
   persist(); emit();
   clearTimeout(pushT); pushT = setTimeout(sync, 800);
@@ -118,20 +120,24 @@ export async function sync() {
   running = true; status.syncing = true; status.error = null; emit();
   try {
     // 1) envoyer les changements locaux
-    const ids = [...cache.queue];
+    const ids = [...cache.queue], sent = Object.fromEntries(ids.map(id => [id, rev[id]]));
     if (ids.length) {
       const rows = ids.map(id => cache.items[id]).filter(Boolean).map(r => ({ id: r.id, kind: r.kind, data: r.data, deleted: r.deleted }));
       for (let i = 0; i < rows.length; i += 200) {
         const { error } = await sb.from('items').upsert(rows.slice(i, i + 200));
         if (error) throw error;
       }
-      cache.queue = cache.queue.filter(id => !ids.includes(id));
+      // un élément modifié pendant l'envoi reste en attente : sa nouvelle version part à la synchro suivante
+      cache.queue = cache.queue.filter(id => !(id in sent) || rev[id] !== sent[id]);
     }
     // 2) recevoir les changements des autres appareils
-    let from = cache.lastPull, more = true, changed = 0;
+    // pages de 1000 : la suivante reprend à la même heure (gte), car plusieurs lignes peuvent avoir la même heure.
+    // `fullPull` : une seule fois par appareil, tout relire pour récupérer ce qui a pu manquer avant le 23|12|26.
+    const first = !cache.fullPull;
+    let from = first ? null : cache.lastPull, more = true, changed = 0, page = 0, skip = 0;
     while (more) {
-      let q = sb.from('items').select('*').order('updated_at', { ascending: true }).limit(1000);
-      if (from) q = q.gt('updated_at', from);
+      let q = sb.from('items').select('*').order('updated_at', { ascending: true }).order('id', { ascending: true }).range(skip, skip + 999);
+      if (from) q = page ? q.gte('updated_at', from) : q.gt('updated_at', from);
       const { data, error } = await q;
       if (error) throw error;
       data.forEach(r => {
@@ -140,18 +146,21 @@ export async function sync() {
         if (!old || old.deleted !== r.deleted || JSON.stringify(old.data) !== JSON.stringify(r.data)) changed++;
         cache.items[r.id] = { id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updated_at: r.updated_at };
       });
-      if (data.length) from = data[data.length - 1].updated_at;
+      const last = data.length ? data[data.length - 1].updated_at : from;
+      skip = page && last === from ? skip + data.length : 0; // toute la page a la même heure : on avance dedans
+      from = last; page++;
       more = data.length === 1000;
     }
     const moved = cache.lastPull !== from;
-    cache.lastPull = from;
+    cache.lastPull = from; cache.fullPull = true;
     if (changed) { status.remoteVersion++; dirty(); }
     status.lastSync = new Date();
-    if (changed || moved || ids.length) persist(); // pas de réécriture de toute la copie locale si rien n'a changé
+    if (changed || moved || first || ids.length) persist(); // pas de réécriture de toute la copie locale si rien n'a changé
   } catch (e) {
     status.error = e.message || String(e);
   } finally {
     running = false; status.syncing = false; emit();
+    if (cache.queue.length && !status.error) { clearTimeout(pushT); pushT = setTimeout(sync, 800); }
   }
 }
 export const pending = () => cache.queue.length;
