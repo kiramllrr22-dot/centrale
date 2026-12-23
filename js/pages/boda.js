@@ -14,13 +14,12 @@ const PLANTILLA = [[120, 'definir la lista de invitados'], [120, 'reservar fotó
   [21, 'programa del día (horarios)'], [14, 'prueba final del vestido'], [14, 'confirmar todos los proveedores'], [7, 'preparar los pagos del día'], [7, 'kit de emergencia'],
   [2, 'entregar la decoración al lugar'], [-14, 'mensajes de agradecimiento'], [-14, 'devolver lo alquilado']];
 const ui = { tab: 'tareas', editP: null, editV: null, showDone: false };
-export const FECHA = ''; // passe dans la base (voir tools/timeline.html), puis sera retirée d'ici
-const B = () => ({ fecha: FECHA, total: null, adminLink: '', ...(M.settings().boda || {}) });
+const B = () => ({ fecha: '', total: null, adminLink: '', ...(M.settings().boda || {}) });
 const chf0 = n => n == null || n === '' ? '—' : Math.round(+n).toLocaleString('de-CH');
 const tareas = () => db.all('btarea').sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
 
 function etapa(due, fecha) {
-  if (!due) return 'sin fecha';
+  if (!due || !fecha) return 'sin fecha';
   const d = Math.round((parseIso(fecha) - parseIso(due)) / 864e5);
   return d < 0 ? 'después' : d === 0 ? 'el día' : d <= 7 ? 'la última semana' : d <= 31 ? 'el último mes' : d <= 92 ? '1 a 3 meses antes' : 'más de 3 meses antes';
 }
@@ -29,7 +28,7 @@ function tareasTab(b) {
   const T = tareas(), open = T.filter(t => !t.done), done = T.filter(t => t.done);
   const grupos = ['más de 3 meses antes', '1 a 3 meses antes', 'el último mes', 'la última semana', 'el día', 'después', 'sin fecha'];
   return `<form class="card add" data-form="btAdd"><div class="add-row"><input type="text" name="titulo" placeholder="nueva tarea …" required><input type="date" name="due"><button class="btn primary">añadir</button></div></form>
-    ${!T.length ? `<div class="card"><p>¿empezamos con una lista modelo? son ${PLANTILLA.length} tareas clásicas con fechas calculadas desde el ${fmt(b.fecha)} : después puedes cambiar, borrar o añadir lo que quieras.</p><button class="btn primary" data-act="btModelo">usar la lista modelo</button></div>` : ''}
+    ${!T.length ? `<div class="card"><p>¿empezamos con una lista modelo? son ${PLANTILLA.length} tareas clásicas con fechas calculadas desde ${b.fecha ? 'el ' + fmt(b.fecha) : 'la fecha de la boda'} : después puedes cambiar, borrar o añadir lo que quieras.</p><button class="btn primary" data-act="btModelo">usar la lista modelo</button></div>` : ''}
     ${grupos.map(g => { const L = open.filter(t => etapa(t.due, b.fecha) === g); return L.length ? `<h2 class="sec">${g} <small>${L.length}</small></h2>${L.map(row).join('')}` : ''; }).join('')}
     ${done.length ? `<h2 class="sec">hecho <small><button class="btn small" data-act="btShowDone">${ui.showDone ? 'ocultar' : 'mostrar'} (${done.length})</button></small></h2>${ui.showDone ? done.map(row).join('') : ''}` : ''}`;
 }
@@ -89,9 +88,9 @@ function ajustesTab(b) {
 }
 
 function render() {
-  const b = B(), d = daysTo(b.fecha), T = tareas(), open = T.filter(t => !t.done);
+  const b = B(), d = b.fecha ? daysTo(b.fecha) : null, T = tareas(), open = T.filter(t => !t.done);
   const TABS = [['tareas', 'tareas'], ['presupuesto', 'presupuesto'], ['proveedores', 'proveedores'], ['ajustes', 'ajustes']];
-  return `<h1 class="title">boda</h1><p class="subtitle">${d > 0 ? `faltan <b>${d}</b> días · ${fmt(b.fecha)}` : d === 0 ? '¡hoy es el día! ✿' : `fue el ${fmt(b.fecha)} ✿`} · ${open.length} tareas abiertas
+  return `<h1 class="title">boda</h1><p class="subtitle">${d === null ? 'pon la fecha en « ajustes »' : d > 0 ? `faltan <b>${d}</b> días · ${fmt(b.fecha)}` : d === 0 ? '¡hoy es el día! ✿' : `fue el ${fmt(b.fecha)} ✿`} · ${open.length} tareas abiertas
       ${b.adminLink ? ` · <a href="${esc(b.adminLink)}" target="_blank" rel="noopener">web de la boda ↗</a>` : ''}</p>
     <div class="filters">${TABS.map(([k, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="bTab" data-v="${k}">${l}</button>`).join('')}</div>
     ${ui.tab === 'tareas' ? tareasTab(b) : ui.tab === 'presupuesto' ? presupuestoTab(b) : ui.tab === 'proveedores' ? provTab() : ajustesTab(b)}`;
@@ -101,7 +100,7 @@ export default {
   render,
   actions: {
     bTab(el, ctx) { ui.tab = el.dataset.v; ctx.render(); },
-    btModelo(el, ctx) { const f = B().fecha; PLANTILLA.forEach(([n, t]) => db.put('btarea', { titulo: t, due: iso(addDays(parseIso(f), -n)), done: false })); toast('lista modelo añadida ✿'); ctx.render(); },
+    btModelo(el, ctx) { const f = B().fecha; if (!f) return toast('primero pon la fecha en « ajustes »'); PLANTILLA.forEach(([n, t]) => db.put('btarea', { titulo: t, due: iso(addDays(parseIso(f), -n)), done: false })); toast('lista modelo añadida ✿'); ctx.render(); },
     btDone(el, ctx) { const t = db.get(el.dataset.id); db.put('btarea', { ...t, done: !t.done }); ctx.render(); },
     btDel(el, ctx) { db.del(el.dataset.id); ctx.render(); },
     btShowDone(el, ctx) { ui.showDone = !ui.showDone; ctx.render(); },
