@@ -705,3 +705,7 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
 .egg-wob { transform-box: fill-box; transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: no-preference) { .egg-wob { animation: eggWob 1.4s ease-in-out infinite; } }
 @keyframes eggWob { 0%,60%,100% { transform: rotate(0); } 70% { transform: rotate(-6deg); } 80% { transform: rotate(5deg); } 90% { transform: rotate(-3deg); } }
+/* zeit : propositions de ponts */
+.br-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--ligne-douce); }
+.add-row + .br-row { border-top: none; } .br-row .btn { flex: none; }
+.br-h { font-size: .9rem; font-weight: 600; margin: 16px 0 4px; }

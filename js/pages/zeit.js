@@ -1,6 +1,7 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
 import { $, local, esc, fmt, iso, addDays, today, todayIso, mondayOf, hhmm, pad, parseDuration, shortOdoo, shortTask, download, toast, INTERN } from '../util.js';
+import { feierCard, brueckenCard, actions as feAct, forms as feForms, changes as feChg } from './ferien.js';
 import { eggSVG, eggText, pieCard, dinoOf, parkHTML } from '../widgets.js';
 
 const ui = { monday: null, editEntry: null, again: false, view: local.get('zeitView', 'kalender'), day: null };
@@ -72,9 +73,9 @@ function weekCalendar(monday, days, wh) {
       return `<button class="zk-block ${size}" data-act="editEntry" data-id="${e.id}" style="top:${y(s)}px;height:${hpx}px;--c:${c}" title="${esc(e.von)}–${esc(e.bis)} · ${esc(p ? shortOdoo(p) : 'zu klassieren')} · ${esc(shortTask(e.task))}${e.desc && e.desc !== '/' ? ' · ' + esc(e.desc) : ''}">
         <b>${esc(p ? shortOdoo(p) : '⚠ zu klassieren')}</b><span>${esc(shortTask(e.task))}</span><small>${esc(e.von)}–${esc(e.bis)}</small></button>`;
     }).join('');
-    const ok = h >= st.dayTarget - 0.01;
+    const ok = h >= st.dayTarget - 0.01, fei = i < 5 && M.feiertag(d);
     return `<div class="zk-col ${d === todayIso() ? 'today' : ''} ${ui.day === d ? 'sel' : ''}">
-      <button class="zk-head" data-act="zDay" data-d="${d}"><b>${WD[i]} ${d.slice(8)}|${d.slice(5, 7)}</b><span class="num ${ok ? 'ok' : ''}">${hhmm(h)}</span><i style="width:${Math.min(100, h / st.dayTarget * 100)}%"></i></button>
+      <button class="zk-head" data-act="zDay" data-d="${d}"><b>${WD[i]} ${d.slice(8)}|${d.slice(5, 7)}</b><span class="num ${ok ? 'ok' : ''}" ${fei ? `title="feiertag : ${esc(fei.name)}"` : ''}>${fei && !h ? `${esc(fei.name)}${fei.halb ? ' ½' : ''}` : hhmm(h)}</span><i style="width:${Math.min(100, h / st.dayTarget * 100)}%"></i></button>
       ${uH ? `<div class="zk-untimed" style="height:${uH}px">${untimed.map(e => `<button data-act="editEntry" data-id="${e.id}" style="--c:${colorOf(e)}" title="ohne uhrzeit">${esc(shortOdoo(M.projectOf(e) || '') || '⚠')} · ${hhmm(e.h)}</button>`).join('')}</div>` : ''}
       <div class="zk-body" style="height:${span / 60 * H}px">${hours.map(m => `<i class="zk-line" style="top:${y(m)}px"></i>`).join('')}${blocks}</div></div>`;
   }).join('');
@@ -128,20 +129,16 @@ function garden() {
     return { monday: m, h, extra: h - st.weekTarget, kw: 1 + Math.round(((t - y0) / 864e5 - 3 + ((y0.getDay() + 6) % 7)) / 7) };
   });
 }
-// ferien par année civile : jours ouvrables (lu–ve) notés « ferien » dans les absences ; ½ = 0,5. anspruch : settings.ferien { 'aaaa': jours } (défaut 20 = 4 wochen)
+// ferien par année civile (calcul : M.ferienJahr)
 function ferienCard() {
-  const fe = M.settings().ferien || {}, td = todayIso(), y0 = today().getFullYear();
-  const days = M.absenzen().filter(a => a.art === 'ferien' && [1, 2, 3, 4, 5].includes(new Date(a.date + 'T12:00').getDay()));
-  const n = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+  const y0 = today().getFullYear(), n = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
   const row = y => {
-    const ys = String(y), list = days.filter(a => a.date.startsWith(ys)), val = a => a.halb ? .5 : 1;
-    const taken = list.filter(a => a.date <= td).reduce((s, a) => s + val(a), 0), plan = list.filter(a => a.date > td).reduce((s, a) => s + val(a), 0);
-    const ans = fe[ys] ?? 20, left = ans - taken - plan;
-    return `<tr><td><b>${ys}</b></td><td><input type="number" step=".5" min="0" value="${ans}" data-change="ferienAns" data-y="${ys}" aria-label="anspruch ${ys}" style="width:70px"></td><td class="num">${n(taken)}</td><td class="num">${n(plan)}</td><td class="num"><b class="${left < 0 ? 'warn' : ''}">${n(left)}</b></td></tr>`;
+    const f = M.ferienJahr(y);
+    return `<tr><td><b>${y}</b></td><td><input type="number" step=".5" min="0" value="${f.ans}" data-change="ferienAns" data-y="${y}" aria-label="anspruch ${y}" style="width:70px"></td><td class="num">${n(f.taken)}</td><td class="num">${n(f.plan)}</td><td class="num"><b class="${f.rest < 0 ? 'warn' : ''}">${n(f.rest)}</b></td></tr>`;
   };
   return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">ferien <small>pro jahr, in arbeitstagen</small></h2>
     <table class="entries"><tr><th>jahr</th><th>anspruch</th><th>bezogen</th><th>geplant</th><th>übrig</th></tr>${row(y0)}${row(y0 + 1)}</table>
-    <p class="muted" style="font-size:.8rem;margin:6px 0 0">zählt die abwesenheiten « ferien » mo–fr (½ tag = 0,5). wochenenden zählen nicht. 4 wochen = 20 tage (anpassbar pro jahr).</p></div>`;
+    <p class="muted" style="font-size:.8rem;margin:6px 0 0">zählt die abwesenheiten « ferien » mo–fr (½ tag = 0,5). wochenenden und feiertage zählen nicht. 4 wochen = 20 tage (anpassbar pro jahr).</p></div>`;
 }
 function ueberCard() {
   const u = M.settings().ueber || {}, saldo = M.ueberSaldo();
@@ -154,10 +151,10 @@ function ueberCard() {
         : `<div class="stat num" ${saldo < 0 ? 'style="color:#C0587E"' : ''}>${sgn(saldo)}</div><div class="stat-label">saldo · ${inTagen(saldo)}${week != null ? ` · diese woche ${sgn(week)}` : ''}</div>`}
       <form data-form="ueberCfg" class="add-row" style="margin-top:10px"><label class="mini">ab<input type="date" name="start" value="${esc(u.start || '')}" required></label>
         <label class="mini">übertrag (h)<input type="text" name="uebertrag" value="${u.uebertrag != null ? String(u.uebertrag) : ''}" placeholder="z.b. 12.5 oder -3"></label><button class="btn small">ok</button></form>
-      <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr. wochenende = alles überstunden.</p></div>
+      <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr. wochenende und feiertage = alles überstunden.</p></div>
     <div><form data-form="absenz" class="add"><div class="add-row"><input type="date" name="von" required aria-label="von"><input type="date" name="bis" aria-label="bis (optional)">
         <select name="art" aria-label="art">${ART.map(a => `<option>${a}</option>`).join('')}</select><label class="chk"><input type="checkbox" name="halb"> ½ tag</label><button class="btn small">+ abwesenheit</button></div></form>
-      ${abs.slice(0, 12).map(a => `<div class="ah-row"><span class="num muted">${fmt(a.date)}</span><span>${esc(a.art)}${a.halb ? ' · ½' : ''}</span><button class="ico" data-act="absDel" data-id="${a.id}" aria-label="löschen">×</button></div>`).join('') || '<p class="muted" style="font-size:.85rem">ferien, krank, feiertage und kompensation (überstunden beziehen) hier eintragen.</p>'}</div></div></div>`;
+      ${abs.slice(0, 12).map(a => `<div class="ah-row"><span class="num muted">${fmt(a.date)}</span><span>${esc(a.art)}${a.halb ? ' · ½' : ''}${a.art === 'ferien' && !M.ferienWert(a) ? ' · feiertag, zählt nicht' : ''}</span><button class="ico" data-act="absDel" data-id="${a.id}" aria-label="löschen">×</button></div>`).join('') || '<p class="muted" style="font-size:.85rem">ferien, krank, feiertage und kompensation (überstunden beziehen) hier eintragen.</p>'}</div></div></div>`;
 }
 
 export default {
@@ -206,7 +203,7 @@ export default {
       <div class="week-lbl" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<span>${WD[i]} · ${hhmm(h)}</span>`).join('')}</div>
     </div>`}
 
-    ${ueberCard()}${ferienCard()}
+    ${ueberCard()}${feierCard()}${ferienCard()}${brueckenCard()}
     <div class="grid-2 pies" style="margin-top:14px">${pieCard('projekte', [...byProject.values()])}${pieCard('aufgaben', [...byTask.values()])}</div>
 
     <h2 class="sec">${ed ? 'eintrag bearbeiten' : 'eintrag von hand'}</h2>
@@ -236,6 +233,7 @@ export default {
     <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo. in der spalte « odoo » : ○ = wird exportiert, ✓ = schon in odoo – anklicken zum ändern.</p>`;
   },
   actions: {
+    ...feAct,
     toggleTimer(el, ctx) {
       const f = el.form, t = M.timer();
       if (t.running) { M.stopTimer(); toast('eintrag gespeichert ✿'); }
@@ -277,6 +275,7 @@ export default {
     },
   },
   forms: {
+    ...feForms,
     timerForm() { },
     ueberCfg(form, ctx) { const n = parseFloat(form.uebertrag.value.replace(',', '.').replace('−', '-')); M.saveSettings({ ueber: { start: form.start.value, uebertrag: isNaN(n) ? 0 : n } }); toast('gespeichert'); ctx.render(); },
     absenz(form, ctx) {
@@ -293,6 +292,7 @@ export default {
     },
   },
   changes: {
+    ...feChg,
     ferienAns(el, ctx) { const v = parseFloat(el.value); M.saveSettings({ ferien: { ...(M.settings().ferien || {}), [el.dataset.y]: isNaN(v) ? 20 : v } }); ctx.render(); },
     // changer projet / tâche pendant que le timer tourne
     timerForm(form) { const t = M.timer(); db.putSingle('timer', { ...t, ...readProject(form.proj.value), task: form.task.value }); },
