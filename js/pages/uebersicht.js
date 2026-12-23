@@ -19,9 +19,10 @@ function bilanz() {
   const notExp = M.entries().filter(e => !e.exported && e.date <= todayIso()), notExpH = notExp.reduce((a, e) => a + e.h, 0);
   const zuKl = notExp.filter(e => !e.project || !known.has(e.project));
   const doneW = M.tasks().filter(t => !t.rec && t.done && t.doneAt && String(t.doneAt).slice(0, 10) >= m0).length;
-  const late = M.tasks().filter(t => !M.isDone(t) && M.dueOf(t) && M.dueOf(t) < todayIso());
-  const meet = M.tasks().filter(t => t.meeting && !M.isDone(t));
-  const nextT = M.tasks().filter(t => !M.isDone(t) && t.due && t.due >= nm0 && t.due <= nm1);
+  const act = M.activeTasks(); // sans les tâches qui attendent une réponse
+  const late = act.filter(t => !M.isDone(t) && M.dueOf(t) && M.dueOf(t) < todayIso());
+  const meet = act.filter(t => t.meeting && !M.isDone(t));
+  const nextT = act.filter(t => !M.isDone(t) && t.due && t.due >= nm0 && t.due <= nm1);
   const nextMs = M.myEvents().flatMap(e => [...(e.date >= nm0 && e.date <= nm1 ? [{ e, l: 'rennen', dt: e.date }] : []), ...(e.ms || []).filter(m => m.date >= nm0 && m.date <= nm1).map(m => ({ e, l: m.label, dt: m.date }))]).sort((a, b) => a.dt.localeCompare(b.dt));
   const nmt = nextMeeting();
   const line = (ok, txt, act = '') => `<li class="${ok ? 'ok' : 'todo'}">${ok ? '✓' : '○'} ${txt}${act}</li>`;
@@ -87,8 +88,7 @@ export default {
   edits: aufgabenPage.edits,
   inputs: aufgabenPage.inputs,
   actions: {
-    ...aufgabenPage.actions,
-    ...A.actions,
+    ...aufgabenPage.actions, // contient aussi A.actions
     bilanz(el, ctx) { ui.bilanz = el.dataset.v === '1'; ctx.render(); },
     goto(el, ctx) { ctx.go('work', el.dataset.pg); },
     termView(el, ctx) { local.set('termView', el.dataset.v); ctx.render(); },

@@ -632,7 +632,9 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
 .tk-more { margin-top: 10px; border-top: 1px solid var(--ligne-douce); padding-top: 6px; }
 .tk-more summary { cursor: pointer; font-size: .85rem; color: var(--gris); }
 .tk-addrow { display: flex; gap: 6px; } .tk-addrow input { flex: 1; min-width: 0; }
-.tk-opts summary { cursor: pointer; font-size: .8rem; color: var(--gris); margin-top: 6px; }
+.tk-opts { border: 0; margin: 10px 0 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; } .tk-opts[hidden] { display: none; }
+.tk-prev { display: block; font-size: .78rem; color: var(--gris); overflow: hidden; text-overflow: ellipsis; }
+.wt-for { flex: 1 1 100%; margin: 0; font-size: .9rem; }
 .tk-opts .add-row { flex-wrap: wrap; }
 .tk-side .wt-form { flex-wrap: wrap; } .tk-side .wt-form > * { flex: 1 1 100% !important; }
 .tk-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }

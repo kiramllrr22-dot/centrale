@@ -33,7 +33,7 @@ function carry(mid) {
 function liste() {
   meetings().filter(m => m.date < todayIso()).forEach(m => carry(m.id));
   const nm = nextMeeting(), offen = punkte().filter(p => !p.meeting), q = ui.q.toLowerCase();
-  const openTasks = M.tasks().filter(t => t.meeting && !M.isDone(t));
+  const openTasks = M.activeTasks().filter(t => t.meeting && !M.isDone(t));
   const M_ = meetings().filter(m => (!ui.b || (m.notizen || []).some(n => n.bereich === ui.b)) &&
     (!q || [m.protokoll, ...(m.notizen || []).map(n => n.t), ...punkte().filter(p => p.meeting === m.id).map(p => p.text + ' ' + (p.note || ''))].join(' ').toLowerCase().includes(q)));
   return `<h1 class="title">ssm-meetings</h1><p class="subtitle">nächstes meeting : <b>di ${fmt(nm)}</b> · ${hoch(nm) ? 'hochsaison, jeden dienstag' : 'nebensaison, jeden zweiten dienstag'}</p>
