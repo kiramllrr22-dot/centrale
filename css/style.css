@@ -408,6 +408,23 @@ mark { background: var(--jaune-pale); border-radius: 3px; }
 .stnr-row .bar { width: 5px; align-self: stretch; border-radius: 5px; background: var(--gc); }
 .stnr-main { flex: 1; min-width: 200px; }
 .stnr-row.ok { opacity: .6; }
+/* reservenummern */
+.rs-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; }
+.rs-grid h2:not(.sec) { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; } .rs-in > h2:not(:first-child) { margin-top: 20px !important; }
+.rs-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; } .rs-line input { width: 140px; flex: none; }
+.rs-line small, .rs-ranges small, .rs-name small, .rs-f small { display: block; font-size: .8rem; color: var(--gris); }
+.rs-ranges { padding: 6px 0; }
+.rs-imp { margin-bottom: 14px; border-color: var(--acc); } .rs-imp h2 { font-size: 1.1rem; margin: 0 0 4px; } .rs-imp p { margin: 6px 0; font-size: .9rem; }
+.rs-tab { overflow-x: auto; } .rs-tr { display: grid; grid-template-columns: 60px minmax(150px, 1fr) 100px 90px 90px; gap: 8px; align-items: center; padding: 5px 0; min-width: 530px; } .rs-tr.h { font-size: .82rem; color: var(--gris); } .rs-tr input { width: 100%; padding: 6px 9px; } .rs-tr input[type=checkbox] { width: auto; justify-self: start; }
+.rs-hint { font-size: .82rem; color: var(--gris); margin: 14px 0 0; }
+.rs-top { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 10px; } .rs-top input { width: 92px; } .rs-total { margin-left: auto; } .rs-total input { font-weight: 600; font-size: 1.2rem; }
+.rs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--ligne-douce); }
+.rs-name { flex: 1 1 120px; min-width: 0; } .rs-name input { width: 100%; padding: 6px 9px; } .rs-f input { width: 76px; padding: 6px 8px; } .rs-f input.man { border-color: var(--acc); font-weight: 600; }
+.rs-row .rsb { flex: 0 1 245px; font-size: .84rem; display: grid; gap: 4px; } .rs-row .rsb > div { display: flex; align-items: center; gap: 8px; white-space: nowrap; } .rs-row .rsb i, .rs-row .rsb em { font-style: normal; color: var(--gris); }
+.rs-row .bar2, .rs-row .bar3 { display: block; flex: none; height: 13px; border-radius: 4px; overflow: hidden; background: #BFE9E6; } .rs-row .bar2 b { display: block; height: 100%; background: #22A39F; } .rs-row .bar3 { background: #3568E0; }
+.rs-chart { display: block; font-family: inherit; } .rs-chart .g { fill: var(--gris); } .rs-chart .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.rs-more { margin-bottom: 10px; } .rs-more summary { cursor: pointer; color: var(--gris); } .rs-more .fgrid { margin-top: 8px; }
+@media (max-width: 900px) { .rs-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- académique ---------- */
 .pool { width: 100%; max-width: 520px; display: block; margin: 0 auto; }
