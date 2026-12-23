@@ -299,6 +299,7 @@ details summary { cursor: pointer; color: var(--acc-fonce); margin: 6px 0; }
 .proj-row { display: flex; align-items: center; gap: 10px; }
 .proj-row span { color: var(--gris); font-size: .92rem; flex: 0 0 auto; }
 .proj-row select { flex: 1; min-width: 0; }
+.proj-row > .psel { flex: 1 1 0; min-width: 0; } /* sinon la largeur suit le plus long nom de projet */
 .hint { margin: 0; font-size: .85rem; color: #8A6D1F; background: var(--jaune-pale); border-radius: 10px; padding: 6px 10px; }
 
 /* ---------- finanzen ---------- */
@@ -627,7 +628,9 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
 .tk-c .check { width: 18px; height: 18px; flex: none; }
 .pill-ev { font-size: .75rem; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--pc) 22%, var(--surface)); color: var(--encre); white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis; flex: none; }
 .tk-acts { display: flex; gap: 2px; flex: none; }
-@media (hover: hover) { .tk-c .tk-acts { opacity: 0; transition: opacity .15s; } .tk-c:hover .tk-acts, .tk-c:focus-within .tk-acts { opacity: 1; } }
+/* souris : les boutons prennent la place de la pastille au survol, sans laisser de vide à droite le reste du temps */
+@media (hover: hover) { .tk-c { position: relative; } .tk-c .tk-acts { position: absolute; right: 0; opacity: 0; pointer-events: none; }
+  .tk-c:hover .tk-acts, .tk-c:focus-within .tk-acts { position: static; opacity: 1; pointer-events: auto; } .tk-c:hover .pill-ev, .tk-c:focus-within .pill-ev { display: none; } }
 @media (hover: none) { .tk-c .tk-acts [data-act=delTask] { display: none; } }
 .tk-more { margin-top: 10px; border-top: 1px solid var(--ligne-douce); padding-top: 6px; }
 .tk-more summary { cursor: pointer; font-size: .85rem; color: var(--gris); }
@@ -642,7 +645,7 @@ html[data-theme=dark] .pool rect { fill: #2D3346; } html[data-theme=dark] .pool 
 .tk-sp span:last-child { color: var(--gris); white-space: nowrap; }
 .tk-hz { display: block; margin-top: 10px; font-size: .8rem; }
 @media (max-width: 860px) { .tk-grid { grid-template-columns: minmax(0, 1fr); } .tk-side { display: contents; } .tk-add { order: -1; } }
-@media (max-width: 600px) { .tk-c { flex-wrap: wrap; } .tk-c .ttl { white-space: normal; flex: 1 1 60%; } .tk-c .pill-ev { max-width: 100%; margin-left: 26px; } .tk-c .tk-acts { margin-left: auto; } }
+@media (max-width: 600px) { .tk-c { flex-wrap: wrap; } .tk-c .ttl { white-space: normal; flex: 1 1 60%; } .tk-c .pill-ev { max-width: calc(100% - 26px); margin-left: 26px; } .tk-c .tk-acts { margin-left: auto; } }
 
 /* aufgaben · ablauf (frise standard) */
 .ab-h { font-size: 1.1rem; font-weight: 600; color: var(--encre); margin: 0 0 2px; }
