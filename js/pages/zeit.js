@@ -153,7 +153,7 @@ function ueberCard() {
       <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr. wochenende und feiertage = alles überstunden.</p></div>
     <div><form data-form="absenz" class="add"><div class="add-row"><input type="date" name="von" required aria-label="von"><input type="date" name="bis" aria-label="bis (optional)">
         <select name="art" aria-label="art">${ART.map(a => `<option>${a}</option>`).join('')}</select><label class="chk"><input type="checkbox" name="halb"> ½ tag</label><button class="btn small">+ abwesenheit</button></div></form>
-<p class="muted" style="font-size:.8rem">oder direkt im kalender unten anklicken.</p></div></div></div>`;
+<p class="muted" style="font-size:.8rem">oder ganz unten im kalender « freie tage » anklicken.</p></div></div></div>`;
 }
 
 export default {
@@ -202,7 +202,7 @@ export default {
       <div class="week-lbl" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<span>${WD[i]} · ${hhmm(h)}</span>`).join('')}</div>
     </div>`}
 
-    ${ueberCard()}${kalenderCard()}${ferienCard()}${brueckenCard()}
+    ${ueberCard()}
     <div class="grid-2 pies" style="margin-top:14px">${pieCard('projekte', [...byProject.values()])}${pieCard('aufgaben', [...byTask.values()])}</div>
 
     <h2 class="sec">${ed ? 'eintrag bearbeiten' : 'eintrag von hand'}</h2>
@@ -229,7 +229,10 @@ export default {
     </div>
     ${noId.length ? `<p class="warn" style="font-size:.9rem">diese aufgabe gibt es im projekt in odoo nicht – zurückgehalten, bitte die aufgabe ändern : ${noId.map(esc).join(' · ')}</p>` : ''}
     <div class="add-row" style="margin-top:6px"><button class="btn small" data-act="yearExp" data-y="${m0.slice(0, 4)}">jahr ${m0.slice(0, 4)} exportieren (excel)</button>${m0.slice(0, 4) !== String(today().getFullYear()) ? '' : `<button class="btn small" data-act="yearExp" data-y="${today().getFullYear() - 1}">jahr ${today().getFullYear() - 1}</button>`}</div>
-    <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo. in der spalte « odoo » : ○ = wird exportiert, ✓ = schon in odoo – anklicken zum ändern.</p>`;
+    <p class="muted" style="font-size:.85rem">in odoo : zeiterfassung → importieren → diese datei wählen. die spalten heissen schon wie in odoo. in der spalte « odoo » : ○ = wird exportiert, ✓ = schon in odoo – anklicken zum ändern.</p>
+
+    <h2 class="sec">frei &amp; ferien</h2>
+    ${kalenderCard()}${ferienCard()}${brueckenCard()}`;
   },
   actions: {
     ...feAct,
