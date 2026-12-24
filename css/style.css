@@ -600,7 +600,7 @@ abbr.gl { text-decoration: underline dotted var(--acc); text-underline-offset: 3
 .fgrid label[hidden] { display: none; }
 .gm { width: 100%; border-spacing: 3px; font-size: .86rem; } .gm th { font-weight: 400; color: var(--gris); text-align: right; padding: 2px 6px; } .gm th[scope=row] { color: var(--encre); text-align: left; white-space: nowrap; padding-left: 0; }
 .gm td { text-align: right; padding: 7px 6px; border-radius: 8px; white-space: nowrap; } .gm td.lim { padding: 0; } .gm .lim input { width: 66px; padding: 4px 6px; text-align: right; font-size: .84rem; }
-.gm button { all: unset; cursor: pointer; display: block; margin: -7px -6px; padding: 7px 6px; border-radius: 8px; text-align: right; } .gm button:focus-visible { outline: 2px solid var(--acc-fonce); }
+.gm button { all: unset; cursor: pointer; display: block; margin: -7px -6px; padding: 7px 6px; border-radius: 8px; width: 100%; box-sizing: content-box; text-align: right; } .gm button:focus-visible { outline: 2px solid var(--acc-fonce); }
 .gm .g0 { background: var(--ligne-douce); } .gm .g1 { background: color-mix(in srgb, var(--acc) 12%, transparent); } .gm .g2 { background: color-mix(in srgb, var(--acc) 30%, transparent); } .gm .g3 { background: color-mix(in srgb, var(--acc) 62%, transparent); font-weight: 600; } .gm .sel { outline: 2px solid var(--acc-fonce); }
 .gm .tot td, .gm .tot th { font-weight: 600; border-top: 1px solid var(--ligne); border-radius: 0; }
 
