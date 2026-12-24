@@ -115,6 +115,27 @@ button:focus-visible, select:focus-visible, input:focus-visible, [data-idx]:focu
 .block.tiny{padding-top:1px; padding-bottom:1px;}
 .block.tiny small{display:none;}
 
+/* heures travaillées (zeit) = plein avec trait à gauche ; travail prévu du même jour = bande étroite en pointillé */
+.block.reel, .item.reel{background:var(--cat-bureau); border-left:4px solid var(--bleu-fonce); cursor:pointer;}
+.block.reel .t{font-weight:600;}
+.block.reel.tiny{padding-top:0; padding-bottom:0; line-height:1.05; font-size:.68rem;}
+.block.reel small.det{opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.block.reel.live{border-right:4px dotted var(--bleu-fonce);}
+.block.plan{background:transparent!important; border:1.5px dashed var(--bleu); color:var(--gris); padding:4px 0; display:flex; align-items:flex-start; justify-content:center;}
+.block.plan .t{writing-mode:vertical-rl; font-size:.66rem; max-height:100%;}
+.block.plan small{display:none;}
+.daywork.reel{background:var(--bleu-fonce); border-color:var(--bleu-fonce); color:var(--sur-accent);}
+.daywork.prevu{background:none; border-style:dashed; color:var(--gris);}
+.untimed{font-size:.7rem; line-height:1.25; padding:2px 6px; border-radius:6px; border-left:4px solid var(--bleu-fonce); background:var(--cat-bureau); color:var(--texte-bloc); cursor:pointer; overflow-wrap:anywhere;}
+.tl-item.reel::before{background:var(--bleu-fonce);}
+.tl-item.plan, .item.plan{opacity:.65;}
+.item.plan{background:transparent!important; border:1.5px dashed var(--bleu); color:var(--gris);}
+.legend i.l-reel{background:var(--cat-bureau); border-left:4px solid var(--bleu-fonce);}
+.legend i.l-plan{border:1.5px dashed var(--bleu);}
+.toolbtn[aria-pressed="true"]{background:var(--bleu-pale); border-color:var(--bleu-fonce);}
+.reelbox p{margin:0 0 6px; font-size:.88rem; line-height:1.4;}
+.reelbox a{color:var(--bleu-fonce);}
+
 /* timeline et cartes */
 .day-block{margin-bottom:26px;}
 .day-block h3, .card h3{font-weight:400; margin:0 0 8px;}
@@ -234,13 +255,15 @@ footer{margin-top:30px; font-size:.78rem; color:var(--gris); text-align:center;}
       <button data-view="todo">to do</button>
     </div>
     <div class="hours">
-      <span>heures de travail : <b id="hoursCount">–</b> / 35h</span>
+      <span><span id="hoursLabel">heures de travail</span> : <b id="hoursCount">–</b> / 35h</span>
+      <span id="reelWrap" hidden>travaillé : <b id="reelCount">–</b></span>
       <span class="sub-total">sport : <b id="sportCount">–</b></span>
       <span class="sub-total">mémoire : <b id="memoireCount">–</b></span>
       <span class="badge" id="cycleBadge">semaine a</span>
       <span class="pdfmsg" id="pdfMsg" hidden></span>
     </div>
     <div class="actions">
+      <button class="toolbtn" id="toggleReel" aria-pressed="true">heures travaillées</button>
       <button class="toolbtn" id="printPdf">imprimer (pdf)</button>
       <button class="toolbtn" id="toggleWeek">semaine a/b</button>
       <button class="toolbtn primary" id="togglePanel">composer la semaine</button>
@@ -314,6 +337,8 @@ footer{margin-top:30px; font-size:.78rem; color:var(--gris); text-align:center;}
   </div>
 </div>
 
+<div class="editor reelbox" id="reelBox" hidden role="dialog" aria-label="heures travaillées"></div>
+
 <div class="dropask" id="dropAsk" hidden role="dialog" aria-label="copier ou déplacer l'activité">
   <p id="dropAskText"></p>
   <div class="btns">
@@ -327,8 +352,11 @@ footer{margin-top:30px; font-size:.78rem; color:var(--gris); text-align:center;}
 <script type="module">
 /* centrale : la timeline est synchronisée via la base de centrale (même connexion). */
 import * as db from '../js/db.js';
+import * as M from '../js/model.js';
+import { iso, addDays, shortOdoo, shortTask, INTERN } from '../js/util.js';
 const KEYS = ['horaire-kira', 'horaire-kira-v2', 'horaire-kira-todo'];
 const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+await db.ready;
 try { await timeout(db.init(), 5000); await timeout(db.sync(), 6000); } catch (e) {}
 const doc = db.single('timeline');
 KEYS.forEach(k => { if (doc[k] != null) try { localStorage.setItem(k, doc[k]); } catch (e) {} });
@@ -359,7 +387,23 @@ if (!doc.modele) {
   n.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--surface,#fff);border:1px solid #ddd;border-radius:12px;padding:10px 14px;font:14px Georgia,serif;box-shadow:0 2px 8px #0001;z-index:99';
   document.body.appendChild(n);
 }
+// heures travaillées (zeit) : lues seulement, jamais écrites dans la timeline
+const reelOf = e => {
+  const p = M.projectOf(e), desc = e.desc && e.desc !== '/' ? e.desc : '', task = shortTask(e.task);
+  const race = e.event ? M.evById(e.event)?.name : p && p !== INTERN ? shortOdoo(p) : '';
+  return { date: e.date, von: e.von || '', bis: e.bis || '', h: e.h, live: !!e.live, title: race || desc || task || 'travail', sub: [race || desc ? task : '', race ? desc : ''].filter(Boolean).join(' · ') };
+};
+window.TL_REEL = monday => {
+  const a = iso(monday), b = iso(addDays(monday, 7)), t = M.timer(), list = M.entries().filter(e => e.date >= a && e.date < b);
+  if (t.running) {
+    const d0 = new Date(t.start), n = new Date(), hm = d => d.toTimeString().slice(0, 5), date = iso(d0);
+    if (date >= a && date < b) list.push({ ...t, date, von: hm(d0), bis: date === iso(n) ? hm(n) : '23:59', h: M.runningHours(), live: true });
+  }
+  return list.map(reelOf);
+};
 const s = document.createElement('script'); s.textContent = document.getElementById('tl-code').textContent; document.body.appendChild(s);
+db.onChange(() => window.dispatchEvent(new Event('tl-reel')));
+setInterval(() => window.dispatchEvent(new Event('tl-reel')), 60000);
 </script>
 <script type="text/plain" id="tl-code">const DAYS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
 const CAT_LABEL = {bureau:"office", homeoffice:"home office", einsatz:"einsatz", memoire:"mémoire", sport:"sport", trajet:"trajet", social:"social / famille", repos:"repos / perso"};
@@ -529,16 +573,52 @@ const weekCatMin = cat => DAYS.reduce((m,d)=> m + catMin(d, cat), 0);
 function dayWorkTag(d){
   const w = dayWorkMin(d), sp = catMin(d, "sport"), me = catMin(d, "memoire");
   let h = "";
-  if(w) h += `<span class="daywork" title="office + home office + trajets travaillés">${fmtH(w)} travail</span>`;
+  const re = reelDayMin(d);
+  if(re) h += `<span class="daywork reel" title="heures saisies dans zeit">${fmtH(re)} travaillé</span>`;
+  if(w && re) h += `<span class="daywork prevu" title="office + home office + trajets travaillés">prévu ${fmtH(w)}</span>`;
+  else if(w) h += `<span class="daywork" title="office + home office + trajets travaillés">${fmtH(w)} travail</span>`;
   if(sp) h += `<span class="daywork sport">${fmtH(sp)} sport</span>`;
   if(me) h += `<span class="daywork memoire">${fmtH(me)} mémoire</span>`;
   return h ? `<span class="daytotals">${h}</span>` : "";
 }
 
+/* ---- heures travaillées (page zeit) : affichées par-dessus la semaine, jamais enregistrées dans la timeline ---- */
+const REEL_LS = "timeline-reel";
+let showReel = localStorage.getItem(REEL_LS) !== "non", reel = [], reelSig = "";
+function loadReel(){
+  let list = [];
+  try { list = window.TL_REEL ? window.TL_REEL(monday) : []; } catch(e){}
+  reel = list.map(r => ({...r, day: DAYS[(new Date(r.date + "T12:00").getDay()+6)%7]}));
+  reelSig = JSON.stringify([curKey(), list]);
+}
+const reelMin = r => Math.round(r.h*60);
+const reelOf = d => showReel ? reel.map((r,ri)=>({...r, ri})).filter(r=>r.day===d).sort((x,y)=>toMin(x.von)-toMin(y.von)) : [];
+const reelTimed = d => reelOf(d).filter(r=>r.von && r.bis);
+const reelDayMin = d => reelOf(d).reduce((m,r)=>m+reelMin(r),0);
+/* fin d'un bloc travaillé ; après minuit = jusqu'à la fin de la journée */
+const reelEnd = r => toMin(r.bis) < toMin(r.von) ? 1440 : toMin(r.bis);
+/* un bloc de travail prévu s'efface à côté du réel ; aujourd'hui, ce qui n'a pas encore commencé reste en grand */
+function isPlan(b, d){
+  if(!isOffice(b) && b.cat!=="einsatz") return false;
+  const R = reelTimed(d); if(!R.length) return false;
+  const s = toMin(b.start), e = toMin(b.end), n = new Date();
+  if(R.some(r => toMin(r.von) < e && s < reelEnd(r))) return true;
+  return isOffice(b) && !(dayIdx(d)===TODAY && s >= n.getHours()*60+n.getMinutes());
+}
+const reelTime = r => r.von && r.bis ? `${r.von}–${r.live ? "en cours" : r.bis}` : fmtH(reelMin(r)) + " · sans horaire";
+const reelTip = r => esc([r.title, r.sub, reelTime(r)].filter(Boolean).join(" · "));
+const reelAttrs = r => `data-reel="${r.ri}" tabindex="0" role="button" title="${reelTip(r)}"`;
+/* liste et cartes : prévu et réel mélangés, dans l'ordre de la journée */
+const mixedDay = d => [...sortedDay(d).map(x=>({...x, s:toMin(x.b.start)})), ...reelOf(d).map(r=>({r, s: r.von ? toMin(r.von) : -1}))].sort((x,y)=>x.s-y.s);
+
 function renderHeader(){
   $("weekLabel").textContent = "semaine " + state.week + " — " + (state.week==="A" ? "grosse semaine, on gagne des heures" : "semaine plus légère, journée mémoire");
   $("cycleBadge").textContent = "semaine " + state.week;
   $("hoursCount").textContent = workHours() + "h";
+  const weekReel = DAYS.reduce((m,d)=>m+reelDayMin(d),0);
+  $("reelWrap").hidden = !weekReel; $("hoursLabel").textContent = weekReel ? "prévu" : "heures de travail"; $("reelCount").textContent = fmtH(weekReel);
+  $("toggleReel").setAttribute("aria-pressed", showReel);
+  $("toggleReel").textContent = (showReel ? "✓ " : "") + "heures travaillées";
   $("sportCount").textContent = fmtH(weekCatMin("sport"));
   $("memoireCount").textContent = fmtH(weekCatMin("memoire"));
   $("kwLabel").textContent = "kw" + isoWeek(monday);
@@ -553,7 +633,8 @@ function renderHeader(){
 let resetArmed = false;
 
 function renderLegend(){
-  $("legend").innerHTML = Object.keys(CAT_LABEL).map(k=>`<span><i style="background:${CAT_COLOR[k]}"></i>${CAT_LABEL[k]}</span>`).join("");
+  $("legend").innerHTML = Object.keys(CAT_LABEL).map(k=>`<span><i style="background:${CAT_COLOR[k]}"></i>${CAT_LABEL[k]}</span>`).join("")
+    + (showReel ? `<span><i class="l-reel"></i>travaillé (zeit)</span><span><i class="l-plan"></i>prévu</span>` : "");
 }
 
 const workedMark = (b, d) => b.cat==="trajet" && trajetWorked(b, d) ? " · ✓ " + fmtH(trajetWorkMin(b)) : "";
@@ -561,8 +642,10 @@ const attrs = (d, idx) => `data-day="${d}" data-idx="${idx}" tabindex="0" role="
 const isEditing = (d, idx) => editing && editing.day===d && editing.idx===idx ? " is-editing" : "";
 
 /* répartit les blocs qui se chevauchent en colonnes côte à côte */
-function layoutDay(d){
+function layoutDay(d, withReel){
   const items = state.schedule[d].map((b,idx)=>({b, idx, s:toMin(b.start), e:Math.max(toMin(b.end), toMin(b.start)+10)}))
+    .filter(it => !withReel || !isPlan(it.b, d))
+    .concat(withReel ? reelTimed(d).map(r=>({r, s:toMin(r.von), e:Math.max(reelEnd(r), toMin(r.von)+15)})) : [])
     .sort((x,y)=>x.s-y.s || y.e-x.e);
   let cluster = [], clusterEnd = -1;
   const flush = () => {
@@ -585,20 +668,29 @@ function layoutDay(d){
 
 function renderGrid(){
   const total = (END_H-START_H)*HOUR_PX;
-  let html = `<div class="dayhead"></div>` + DAYS.map((d,i)=>`<div class="dayhead${todayCls(d)}">${d}<small>${shortDate(DATES[i])}</small>${dayWorkTag(d)}</div>`).join("");
+  let html = `<div class="dayhead"></div>` + DAYS.map((d,i)=>`<div class="dayhead${todayCls(d)}">${d}<small>${shortDate(DATES[i])}</small>${dayWorkTag(d)}${reelOf(d).filter(r=>!(r.von && r.bis)).map(r=>`<div class="untimed" ${reelAttrs(r)}>${esc(r.title)} · ${fmtH(reelMin(r))}</div>`).join("")}</div>`).join("");
   html += `<div class="hourcol" style="height:${total}px">`;
   for(let h=START_H; h<END_H; h++) html += `<span style="top:${(h-START_H)*HOUR_PX}px">${String(h).padStart(2,"0")}h</span>`;
   html += `</div>`;
   for(const d of DAYS){
     html += `<div class="daycol${todayCls(d)}" data-col="${d}" title="clique pour ajouter une activité" style="height:${total}px; --h:${HOUR_PX}px">`;
-    for(const it of layoutDay(d)){
-      const top = Math.max(0, (it.s - START_H*60) / 60 * HOUR_PX);
+    const plans = state.schedule[d].map((b,idx)=>({b,idx})).filter(x=>isPlan(x.b, d)), gut = plans.length ? 20 : 0;   // bande de gauche pour le prévu
+    for(const {b,idx} of plans){
+      const top = Math.max(0, (toMin(b.start) - START_H*60) / 60 * HOUR_PX), bottom = Math.min(total, (toMin(b.end) - START_H*60) / 60 * HOUR_PX);
+      html += `<div class="block plan${isEditing(d,idx)}" ${attrs(d,idx)} style="top:${top}px; height:${Math.max(16, bottom-top)}px; left:2px; width:17px" title="prévu : ${esc(b.title)} · ${b.start}–${b.end}"><span class="t">${esc(b.title)}</span></div>`;
+    }
+    for(const it of layoutDay(d, true)){
+      const top = Math.min(total - 13, Math.max(0, (it.s - START_H*60) / 60 * HOUR_PX));
       const bottom = Math.min(total, (it.e - START_H*60) / 60 * HOUR_PX);
-      const height = Math.max(16, bottom - top);
-      const w = 100 / it.lanes;
+      const height = Math.max(it.r ? 13 : 16, bottom - top);
       const tiny = height < 34 ? " tiny" : "";
+      const pos = `top:${top}px; height:${height}px; left:calc(${gut}px + (100% - ${gut}px) * ${it.lane/it.lanes} + 2px); width:calc((100% - ${gut}px) / ${it.lanes} - 4px)`;
+      if(it.r){
+        html += `<div class="block reel${tiny}${it.r.live ? " live" : ""}" ${reelAttrs(it.r)} style="${pos}"><span class="t">${esc(it.r.title)}</span>${it.r.sub && height >= 50 ? `<small class="det">${esc(it.r.sub)}</small>` : ""}<small>${reelTime(it.r)}</small></div>`;
+        continue;
+      }
       html += `<div class="block${tiny}${isEditing(d,it.idx)}" ${attrs(d,it.idx)}
-        style="top:${top}px; height:${height}px; left:calc(${w*it.lane}% + 2px); width:calc(${w}% - 4px); background:${CAT_COLOR[it.b.cat]}"
+        style="${pos}; background:${CAT_COLOR[it.b.cat]}"
         title="${esc(it.b.title)} · ${it.b.start}–${it.b.end}">
         <span class="t">${esc(it.b.title)}</span><small>${it.b.start}–${it.b.end}${workedMark(it.b,d)}</small></div>`;
     }
@@ -612,12 +704,14 @@ function sortedDay(d){ return state.schedule[d].map((b,idx)=>({b,idx})).sort((x,
 function renderTimeline(){
   let html = "";
   for(const d of DAYS){
-    const items = sortedDay(d);
+    const items = mixedDay(d);
     html += `<div class="day-block${todayCls(d)}"><h3>${d}<small>${shortDate(DATES[dayIdx(d)])}</small>${dayWorkTag(d)}</h3>`;
     if(!items.length) html += `<div class="empty">rien de prévu</div>`;
-    items.forEach(({b,idx})=>{
-      html += `<div class="tl-item${isEditing(d,idx)}" ${attrs(d,idx)}><div class="tl-time">${b.start}–${b.end}</div>
-        <div class="tl-title">${esc(b.title)}<small class="worked-mark">${workedMark(b,d)}</small><span class="tag" style="background:${CAT_COLOR[b.cat]}">${CAT_LABEL[b.cat]}</span></div></div>`;
+    items.forEach(({b,idx,r})=>{
+      if(r){ html += `<div class="tl-item reel" ${reelAttrs(r)}><div class="tl-time">${reelTime(r)}</div><div class="tl-title">${esc(r.title)}${r.sub ? ` · <small>${esc(r.sub)}</small>` : ""}<span class="tag" style="background:var(--cat-bureau)">travaillé</span></div></div>`; return; }
+      const plan = isPlan(b, d);
+      html += `<div class="tl-item${plan ? " plan" : ""}${isEditing(d,idx)}" ${attrs(d,idx)}><div class="tl-time">${b.start}–${b.end}</div>
+        <div class="tl-title">${esc(b.title)}<small class="worked-mark">${workedMark(b,d)}</small><span class="tag" style="background:${CAT_COLOR[b.cat]}">${plan ? "prévu · " : ""}${CAT_LABEL[b.cat]}</span></div></div>`;
     });
     html += "</div>";
   }
@@ -627,10 +721,12 @@ function renderTimeline(){
 function renderCards(){
   let html = "";
   for(const d of DAYS){
-    const items = sortedDay(d);
+    const items = mixedDay(d);
     html += `<div class="card${todayCls(d)}"><h3>${d}<small>${shortDate(DATES[dayIdx(d)])}</small>${dayWorkTag(d)}</h3>`;
     if(!items.length) html += `<div class="empty">rien de prévu</div>`;
-    items.forEach(({b,idx})=>{ html += `<div class="item${isEditing(d,idx)}" style="background:${CAT_COLOR[b.cat]}" ${attrs(d,idx)}>${esc(b.title)}<small>${b.start}–${b.end}${workedMark(b,d)}</small></div>`; });
+    items.forEach(({b,idx,r})=>{
+      if(r){ html += `<div class="item reel" ${reelAttrs(r)}>${esc(r.title)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}<small>${reelTime(r)}</small></div>`; return; }
+      html += `<div class="item${isPlan(b,d) ? " plan" : ""}${isEditing(d,idx)}" style="background:${CAT_COLOR[b.cat]}" ${attrs(d,idx)}>${esc(b.title)}<small>${b.start}–${b.end}${workedMark(b,d)}</small></div>`; });
     html += "</div>";
   }
   $("cardsWrap").innerHTML = html;
@@ -643,7 +739,7 @@ function renderView(){
   renderTodo();
 }
 function syncForm(){ $("fBase").value = state.week; $("fCourse").value = state.course; $("fMercredi").value = state.mercredi; }
-function renderAll(){ renderHeader(); renderGrid(); renderTimeline(); renderCards(); renderView(); syncForm(); }
+function renderAll(){ loadReel(); $("reelBox").hidden = true; renderHeader(); renderLegend(); renderGrid(); renderTimeline(); renderCards(); renderView(); syncForm(); }
 
 /* ---- édition au clic : le bloc reste en place, l'éditeur s'ouvre juste en dessous ---- */
 let editing = null, armedDelete = false, editDay = null;
@@ -748,9 +844,31 @@ function saveEditor(){
   closeEditor(); save(); renderAll();
 }
 
+/* détail d'une heure travaillée : lecture seule, elle se corrige dans zeit */
+function openReel(el){
+  const r = reel[+el.dataset.reel], box = $("reelBox"); if(!r) return;
+  box.innerHTML = `<h2>travaillé · ${r.day} ${shortDate(DATES[dayIdx(r.day)])}</h2><p><b>${esc(r.title)}</b>${r.sub ? `<br>${esc(r.sub)}` : ""}</p>
+    <p>${reelTime(r)}${r.von && r.bis ? " · " + fmtH(reelMin(r)) : ""}</p><p><a href="../?go=timer" target="_top">corriger dans zeit</a></p>`;
+  box.hidden = false;
+  const c = el.getBoundingClientRect(), w = box.offsetWidth;
+  box.style.left = window.scrollX + Math.max(16, Math.min(c.left, document.documentElement.clientWidth - w - 16)) + "px";
+  box.style.top = window.scrollY + Math.min(c.bottom + 6, Math.max(16, window.innerHeight - box.offsetHeight - 16)) + "px";
+}
+$("toggleReel").addEventListener("click", ()=>{ showReel = !showReel; try { localStorage.setItem(REEL_LS, showReel ? "oui" : "non"); } catch(e){} closeEditor(); renderAll(); });
+/* nouvelle entrée ou timer dans zeit : redessine, sauf pendant une modification */
+window.addEventListener("tl-reel", ()=>{
+  if(editing || drag || pendingDrop || !$("reelBox").hidden) return;
+  const old = reelSig; loadReel();
+  if(reelSig !== old) renderAll();
+});
+
 let suppressClick = false;
 document.addEventListener("click", e=>{
   if(suppressClick){ suppressClick = false; e.stopPropagation(); return; }
+  if($("reelBox").contains(e.target)) return;
+  const re = e.target.closest("[data-reel]");
+  if(re){ closeEditor(); openReel(re); return; }
+  if(!$("reelBox").hidden){ $("reelBox").hidden = true; return; }
   const el = e.target.closest("[data-day][data-idx]");
   if(el){ openEditor(el); return; }
   if(editor.contains(e.target)) return;
@@ -759,6 +877,9 @@ document.addEventListener("click", e=>{
   if(!editor.hidden) closeEditor();
 });
 document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && !$("reelBox").hidden){ $("reelBox").hidden = true; return; }
+  const re = e.target.closest && e.target.closest("[data-reel]");
+  if(re && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); openReel(re); return; }
   if(e.key==="Escape" && !editor.hidden){ closeEditor(); return; }
   if(e.key==="Enter" && !editor.hidden && editor.contains(e.target) && e.target.tagName==="INPUT"){ e.preventDefault(); saveEditor(); return; }
   const el = e.target.closest && e.target.closest("[data-day][data-idx]");
