@@ -1,4 +1,4 @@
-// espace personal (en espagnol) : resumen, timeline, facturas, calendario & plazos, presupuesto
+// espace personal (en espagnol) : timeline, facturas, calendario & plazos, presupuesto
 import * as db from '../db.js';
 import { esc, fmt, iso, todayIso, parseIso, addDays, daysTo, toast } from '../util.js';
 import { calendar } from '../widgets.js';
@@ -9,24 +9,10 @@ const plazos = () => db.all('plazo');
 const REC = [['', 'única'], ['mensual', 'mensual'], ['trimestral', 'trimestral'], ['anual', 'anual']];
 const PER_MONTH = { mensual: 1, trimestral: 1 / 3, anual: 1 / 12 };
 const chf = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const cuando = d => { const n = daysTo(d); return n < 0 ? `hace ${-n} d` : n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} d`; };
+export const cuando = d => { const n = daysTo(d); return n < 0 ? `hace ${-n} d` : n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} d`; };
 const nextDate = (d, rec) => { const x = parseIso(d); x.setMonth(x.getMonth() + { mensual: 1, trimestral: 3, anual: 12 }[rec]); return iso(x); };
-const pendientes = () => facturas().filter(f => !f.pagada).sort((a, b) => (a.vence || '9').localeCompare(b.vence || '9'));
-const abiertos = () => plazos().filter(p => !p.done).sort((a, b) => a.date.localeCompare(b.date));
-
-/* ---------- resumen ---------- */
-function resumen() {
-  const P = pendientes(), soon = P.filter(f => f.vence && daysTo(f.vence) <= 14), late = P.filter(f => f.vence && daysTo(f.vence) < 0);
-  const L = abiertos().filter(p => daysTo(p.date) <= 30);
-  return `<h1 class="title">resumen</h1><p class="subtitle">lo que viene en las próximas semanas</p>
-    <div class="grid-2"><div class="card"><div class="stat num">${P.length}</div><div class="stat-label">facturas pendientes${late.length ? ` · <b style="color:#C0587E">${late.length} atrasada${late.length > 1 ? 's' : ''}</b>` : ''}</div>
-      <div class="stat num" style="margin-top:8px">${chf(soon.reduce((s, f) => s + (+f.monto || 0), 0))}</div><div class="stat-label">chf a pagar en 14 días</div></div>
-      <div class="card"><h2 class="sec" style="margin-top:0">abrir</h2>
-        <p><a class="btn primary" href="tools/timeline.html">timeline · semana y to do</a></p>
-        <p class="muted" style="font-size:.85rem">tu horario de la semana y tus listas por tema, igual que antes.</p></div></div>
-    <h2 class="sec">próximos 14 días · facturas</h2>${soon.map(facturaRow).join('') || '<p class="muted">nada que pagar pronto ✿</p>'}
-    <h2 class="sec">próximos 30 días · plazos</h2>${L.map(plazoRow).join('') || '<p class="muted">ningún plazo cercano</p>'}`;
-}
+export const pendientes = () => facturas().filter(f => !f.pagada).sort((a, b) => (a.vence || '9').localeCompare(b.vence || '9'));
+export const abiertos = () => plazos().filter(p => !p.done).sort((a, b) => a.date.localeCompare(b.date));
 
 /* ---------- timeline ---------- */
 function timeline() {
@@ -132,7 +118,6 @@ const files = {
 };
 
 const page = render => ({ render, actions, forms, files, reset() { ui.draft = null; } });
-export const resumenPage = page(resumen);
 export const timelinePage = page(timeline);
 export const facturasP = page(facturasPage);
 export const calendarioP = page(calendarioPage);

@@ -15,7 +15,8 @@ import protokolle from './pages/protokolle.js';
 import prios from './pages/prios.js';
 import stnr from './pages/stnr.js';
 import { apercuPage, versionPage, filrougePage, frisePage, refsPage } from './pages/akad.js';
-import { resumenPage, timelinePage, facturasP, calendarioP } from './pages/perso.js';
+import resumen from './pages/resumen.js';
+import { timelinePage, facturasP, calendarioP } from './pages/perso.js';
 import presupuestoP from './pages/presupuesto.js';
 import casa from './pages/casa.js';
 import ideas from './pages/ideas.js';
@@ -36,7 +37,7 @@ const SPACES = {
     ['resumen', 'resumen'], ['timeline', 'timeline'], ['facturas', 'facturas'], ['calendario', 'calendario & plazos'],
     ['presupuesto', 'presupuesto'], ['casa', 'casa'], ['ideas', 'ideas'], ['boda', 'boda'], ['salud', 'nutrición & deporte']] },
 };
-const PAGES = { salud, uebersicht, ssm, wiki, saison, casa, ideas, boda, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
+const PAGES = { salud, uebersicht, ssm, wiki, saison, casa, ideas, boda, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
 const SOON = {
   finanzen: ['einsätze & pauschalen aus den events (rolle → betrag automatisch)', 'tarife trainee bis 31.07.26 / junior ab 01.08.26', 'kuchendiagramme pro monat & jahr, vergleich mit 100 %-lohn', 'spesen : ticket fotografieren → formular .xlsx herunterladen'],
   durchfuehrung: ['ein blatt pro event, aus einer vorlage erzeugt', 'füllt sich automatisch mit „vor ort“-punkten und aufgaben', 'pdf für den einsatz'],
