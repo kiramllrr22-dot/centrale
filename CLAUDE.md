@@ -24,7 +24,7 @@
 |---|---|---|
 | workspace (datasport) | allemand | übersicht · events · saison · aufgaben · zeit · finanzen · durchführung · stnr-produktion · protokolle · wiki (news · seiten · glossar · ssm-meetings) |
 | académique (mémoire nid-du-crô) | français | aperçu · dernière version · fil rouge · frise & to-do |
-| personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · casa · ideas · boda · nutrición & deporte (p6) |
+| personal | espagnol (vénézuélien : alcancía, pasaje, monto ; dates es-VE) | resumen · timeline · facturas · calendario & plazos · presupuesto · casa · ideas · boda · nutrición & deporte (deporte ✓, nutrición à définir) |
 
 - **focus** : verrouille les autres espaces, pendant 25/50/90 min ou sans limite.
 - sur l'ordi de travail, l'espace personal est masqué par défaut (à faire en phase 1).
@@ -155,7 +155,11 @@ une course est saisie une seule fois. tout s'y rattache :
 - casa (`js/pages/casa.js`) : kind `cosa` { nombre, cuarto, prioridad 1|2|3, precio, link, estado idea|buscando|comprado, nota, compradoEl } ; « comprado » ajoute une ligne `{ t: 'casa · …', m, cosa }` aux grandes gastos du mois (presmes), retirée si on revient en arrière.
 - ideas (`js/pages/ideas.js`) : kind `idea` { titulo, link, img (jpeg 800 px), nota, tipo (libre, liste de base + créés), tiempo 1h|medio|dia|varios, material:[{t, ok}], para (regalo), estado idea|quiero|curso|hecho, foto (résultat), created } ; grille de cartes, détail, filtres por hacer / regalos (groupés par personne) / hechas + temps + type ; coller une capture avec ctrl+v ; raccourci `?go=idea`.
 - boda (`js/pages/boda.js`, **tout en espagnol, et kira veut qu'on lui parle de la boda en espagnol**) : `settings.boda` { fecha (seulement dans la base), total (plus tard), adminLink } ; kinds `btarea` { titulo, due, done } (lista modelo `PLANTILLA` = jours avant la boda, groupée par étape), `bpartida` { nombre, previsto, real, nota, orden } (édition directe dans le tableau, partidas modelo), `bprov` { nombre, servicio, contacto, presupuesto, sena, saldoFecha, estado contactar|contactado|reservado|pagado, nota } ; alcancía « boda » affichée (`saldoHucha` de presupuesto) ; tâches boda aussi dans calendario. accès de dan : plus tard.
-- medikinet retiré ; chiffrement côté client pas fait (données protégées par la connexion + rls) — à rediscuter si besoin. nutrition & sport : à définir avec kira (p6).
+- medikinet retiré ; chiffrement côté client pas fait (données protégées par la connexion + rls) — à rediscuter si besoin.
+- **nutrición & deporte** (24|12|26, page `salud`) : l'appli « hybride » de kira (artefact claude) reprise dans tide. `js/deporte.js` = moteur (calculs seuls : exercices, sports, `plan`, `session`, `carga`, `parse`, `progress`, `fromHybride`), `js/pages/deporte.js` = page (hoy · objetivos · progresión · cronómetro · ajustes). objet unique `deporte` { eq, min, rest, sports:[{tipo, n, day, time, on}], goals, lv, st, recup, dias } ; kinds `dsesion` { date, t, title, ex, feel, antes }, `dextra` (séance racontée) { date, txt, z, hit, km, min, i }, `dpeso` { date, kg }.
+  - semaine : sports fixes d'abord, puis renfo / course autour, jambes lourdes pas deux jours de suite si possible ; jours de course vor ort, einsätze (et la veille si anreise) = « trabajo », rien de prévu ; `dias` { jour: 'libre' (s'entraîner quand même) | 'descanso' } ; une séance terminée ne bouge plus (`hechas`). séance racontée = remplace la séance fixe du jour dans la charge (pas comptée deux fois). 2 × « fácil » = étape suivante, 2 × « duro » = étape d'avant.
+  - reprise : bouton « copier mes données » dans l'appli → coller dans ajustes (réimport sans doublons). ses objectifs, horaires et poids sont **seulement dans la base**, jamais dans le code (`DEF` est vide).
+  - nutrición : pas commencée, à définir avec kira.
 
 ## import d'anciens outils
 - ⚙ sauvegarde → « importer (ancien outil) » : fichier `tide-import.json` { type: 'tide-import', events:[{k, name, ort, date, notes}], tasks:[{event: k, title, due}], wiki:[fiches wseite] } préparé par claude ; sans doublons (event = même date + un mot commun sur 5 lettres → complété, pas recréé ; tâche = même titre dans l'event ; fiche = même titre) ; projet odoo deviné (année + mots du nom). + einsaetze:[{name, ort, date, rolle, dauer, anreise, feiertag, first?}] (rattachés à l’event de même date si trouvé, sans doublon date+event/nom). champs optionnels : event `alt` (ancienne date → l'event et ses einsätze sont déplacés), `serie` (bout de nom de série, ex. « zürilauf »), `mine: false` + `kollege` (course rendue : grisée, ses einsätze supprimés) ; un einsatz déjà saisi sans event le même jour est rattaché à l'event au lieu d'être doublé. 2e import le 05|12|26 : `tide-import-2027.json` depuis la projektverteilung 2027 v2 (code « kir », 20 courses, 19 einsätze el ; dates 2026 dans la v2 → même jour de semaine en 2027, marqué « datum provisorisch »). puis partage du tpv avec lorin (variante choisie le 05|12|26) : kira = printanier #2 #3, estival #2 #3 + finale ; lorin = printanier #1 #4 + finale, estival #1 #4. fait le 05|12|26 depuis « mes événements » (9 courses, 20 aufgaben futures, fiche wiki « nützliche links » sans mots de passe) + 33 jours d’einsatz tirés du dossier outlook « einsatz tm | zm | el » (mars 2026 – févr. 2027). fichier jamais dans le dépôt.
@@ -191,7 +195,7 @@ une course est saisie une seule fois. tout s'y rattache :
 3. 3a ✓ durchführung + protokolle + prios · 3b ✓ stnr-produktion · 3c ssm-meetings ✓
 4. académique ✓ (aperçu, dernière version, fil rouge, frise & to-do, références)
 5. personal ✓ (resumen, timeline, facturas, calendario & plazos, presupuesto)
-6. nutrición & deporte (à définir)
+6. deporte ✓ · nutrición (à définir)
 
 ## anciens outils à reprendre
 artefacts claude : `orga · tasks` (base préférée pour aufgaben), `heures`, `event durchführung`, `stnr production`, `protocoles ssm`, `zkb · préparation courses`, `event · zlc`. docs : débriefs ste-catherine, yb stadionlauf, zlc suivi, jurace 2027 ; mémoire : fil rouge, tableau de bord, fiche de cadrage.
