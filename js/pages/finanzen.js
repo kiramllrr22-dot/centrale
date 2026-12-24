@@ -105,7 +105,7 @@ function progSim(P, plus) {
 function progCard(P) {
   if (!P) return '';
   const head = `<h2 class="sec" style="margin-top:0">prognose ${ui.year} <small>ø bis ende jahr</small></h2>`;
-  if (P.fehlt) return `<div class="card" style="margin-top:14px">${head}<p class="hint">zuerst den lohn eintragen (unten, « tarife & lohn »).</p></div>`;
+  if (P.fehlt) return `<div class="card" style="margin-top:14px">${head}<p class="hint">zuerst den lohn eintragen (« tarife & lohn », gleich oberhalb).</p></div>`;
   const pct = x => Math.floor(x / P.voll * 1000 + 1e-6) / 10 + ' %', plus = Math.min(ui.plus ?? P.tageNoch ?? 0, progMax(P));
   const box = (t, x, sub) => `<div><div class="stat-label">${t}</div><div class="stat num">${chf0(x / P.n)}</div><div class="stat-label">brutto / monat · netto ≈ ${chf0(netto(x / P.n))}<br>${pct(x)} vom 100 %-lohn${sub}</div></div>`;
   return `<div class="card" style="margin-top:14px">${head}
@@ -229,7 +229,6 @@ export default {
       <div class="card"><div class="stat num">${avgB ? chf0(avgB) : '—'}</div><div class="stat-label">ø brutto / monat${avgN ? ` · netto ≈ ${chf0(avgN)}` : ''}</div></div>
       <div class="card"><div class="stat num">${chf0(Object.entries(f.paid || {}).filter(([k]) => k.startsWith(ui.year + '-')).reduce((a, [, x]) => a + x, 0))}</div><div class="stat-label">ausbezahlt ${ui.year} (chf netto)</div></div>
     </div>
-    ${progCard(prognose(ui.year))}
     <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">monate <small>klick auf einen monat für details</small></h2>${bars(rows)}</div>
     <div style="margin-top:14px">${monthDetail(cur)}</div>
     <div class="grid-2 pies" style="margin-top:14px">
@@ -245,7 +244,8 @@ export default {
     ${form()}
     ${einsatzTable('als ssm · meine events', all.filter(isSsm), 'noch keine einsätze bei deinen events.')}
     ${einsatzTable('weitere einsätze · ohne vorbereitung', all.filter(e => !isSsm(e)), 'noch keine. z.b. als tm bei einem rennen von kolleg·innen : oben ohne event erfassen.')}
-    <div style="margin-top:14px">${ui.showCfg || noCfg ? config() : '<button class="btn small" data-act="showCfg">tarife & lohn bearbeiten</button>'}</div>`;
+    <div style="margin-top:14px">${ui.showCfg || noCfg ? config() : '<button class="btn small" data-act="showCfg">tarife & lohn bearbeiten</button>'}</div>
+    ${progCard(prognose(ui.year))}`;
   },
   actions: {
     yearMove(el, ctx) { ui.year += +el.dataset.n; ui.month = null; ui.plus = null; ctx.render(); },
