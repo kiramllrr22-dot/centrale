@@ -1,16 +1,17 @@
 // listas (personal, espagnol du venezuela) : listes et notes stylées. style « marea + collage » : une affiche de formes découpées
 // par liste, et une mer en papier qui monte à mesure qu'on coche.
-// kind `lista` { nombre, tipo lista|regalos|nota, color, forma, fija, items:[{ id, t, sec (section ou personne), done | est 0|1|2, precio, link }], texto (nota), created, tocada }
+// kind `lista` { nombre, tipo lista|regalos|nota|deseos (envies en images, voir deseos.js), color, forma, fija, items:[{ id, t, sec (section ou personne), done | est 0|1|2, precio, link }], texto (nota), created, tocada }
 import * as db from '../db.js';
 import { esc, uuid, toast } from '../util.js';
+import * as des from './deseos.js';
 
 // f = fond, m = mer, a = forme découpée, t = texte et cases
-const COLOR = {
+export const COLOR = {
   terracota: ['#F3D9D3', '#C75B4A', '#E9B44C', '#A4432F'], mostaza: ['#E9B44C', '#28536B', '#F7EFE2', '#28536B'], salvia: ['#C9D5C0', '#3F6B4F', '#C75B4A', '#3F6B4F'], rosa: ['#F7E6DC', '#D98DAE', '#28536B', '#A84D77'],
   noche: ['#28536B', '#E3A79A', '#F3D9D3', '#28536B'], lila: ['#E6DDF1', '#7A66AC', '#E9B44C', '#66529A'], cielo: ['#D5E6EC', '#3E7C9B', '#D98DAE', '#2F6681'], coral: ['#D4705E', '#F7E9DA', '#28536B', '#A4432F'],
 };
 // formes découpées, 172 × 200 : a = couleur de la forme, m = couleur de la mer
-const FORMA = {
+export const FORMA = {
   sol: '<circle cx="112" cy="70" r="37"/>',
   rama: '<path d="M84 210C78 160 90 105 86 40l6-1c5 62-6 120-1 171ZM87 150q-58 2-66-50 60 0 66 50ZM90 112q58 0 64-54-60 4-64 54ZM88 74Q50 62 52 20q38 10 36 54Z"/>',
   arco: '<path d="M28 210V92a58 58 0 0 1 116 0v118h-24V92a34 34 0 0 0-68 0v118Z"/><path d="M68 210V94a18 18 0 0 1 36 0v116Z" class="m"/>',
@@ -20,7 +21,7 @@ const FORMA = {
   luna: '<path d="M116 28a50 50 0 1 0 26 74 42 42 0 1 1-26-74Z"/><circle cx="40" cy="40" r="6" class="m"/><circle cx="146" cy="40" r="4" class="m"/>',
   hoja: '<path d="M40 176C10 110 40 40 134 24c16 86-20 142-94 152Z"/><path d="M36 196C56 140 78 100 112 56" class="l"/>',
 };
-const TIPO = { lista: ['para marcar', 'terracota', 'sol'], regalos: ['ideas de regalo', 'mostaza', 'arco'], nota: ['nota libre', 'salvia', 'rama'] };
+const TIPO = { lista: ['para marcar', 'terracota', 'sol'], regalos: ['ideas de regalo', 'mostaza', 'arco'], nota: ['nota libre', 'salvia', 'rama'], deseos: ['deseos con foto', 'cielo', 'vela'] };
 const EST = ['idea', 'comprado', 'envuelto'];
 
 const ui = { id: null, q: '', estilo: false, edit: null, nueva: false, draft: {} };
@@ -32,9 +33,9 @@ const hecho = i => !!(i.est || i.done);
 const suma = I => I.reduce((a, i) => a + (+i.precio || 0), 0);
 const est = l => { const c = COLOR[l.color] || COLOR.terracota; return `style="--f:${c[0]};--m:${c[1]};--a:${c[2]};--tt:${c[3]};--n:${nivel(l)}"`; };
 // niveau de la mer : 0,16 (rien de coché) → 0,74 (tout coché)
-const nivel = l => { const I = l.items || []; return l.tipo === 'nota' ? .4 : +(.16 + .58 * (I.length ? I.filter(hecho).length / I.length : 0)).toFixed(3); };
+const nivel = l => { const I = l.items || []; if (l.tipo === 'deseos') return +(.16 + .58 * (l.id ? des.nivel(l) : 0)).toFixed(3); return l.tipo === 'nota' ? .4 : +(.16 + .58 * (I.length ? I.filter(hecho).length / I.length : 0)).toFixed(3); };
 // la mer : une couche claire derrière, une couche devant avec les fines lignes ondulées ; `k` décale les vagues d'une liste à l'autre
-function mar(k) {
+export function mar(k) {
   const y = (x, j, z) => 9 + j * 8.5 + Math.sin(x / 172 * 7 + j * .38 + z) * (6.5 - j * .15) + Math.sin(x / 172 * 15 + j * .3 + z) * 1.7;
   const linea = (j, z) => { let o = ''; for (let x = 0; x <= 172; x += 4) o += `${x ? 'L' : 'M'}${x} ${y(x, j, z).toFixed(1)}`; return o; };
   return `<svg class="ls-mar" viewBox="0 0 172 200" preserveAspectRatio="none" aria-hidden="true"><path class="d" d="${linea(0, k + 2.4)}V200H0Z" transform="translate(0 -7)"/><path class="m" d="${linea(0, k)}V200H0Z"/>${[...Array(20)].map((_, j) => `<path class="o" d="${linea(j + 1, k)}"/>`).join('')}</svg>`;
@@ -45,6 +46,7 @@ const conItems = (l, f) => guarda({ ...l, items: f([...(l.items || [])]) });
 const cuenta = l => {
   const I = l.items || [], k = I.filter(hecho).length;
   if (l.tipo === 'nota') return 'nota';
+  if (l.tipo === 'deseos') return des.cuenta(l);
   if (!I.length) return 'todavía vacía';
   const n = I.length - k, q = !n ? '¡todo listo! ✿' : n === 1 ? 'queda 1' : `quedan ${n}`;
   if (l.tipo !== 'regalos') return q;
@@ -55,20 +57,20 @@ const cuenta = l => {
 /* ---------- le mur de cartes ---------- */
 const tarjeta = l => `<button class="ls-c" ${est(l)} data-act="lsAbre" data-id="${l.id}">${cartel(l)}<b>${esc(l.nombre)}</b><small>${cuenta(l)}</small></button>`;
 function muro() {
-  const q = llano(ui.q), R = listas().filter(l => !q || llano([l.nombre, l.texto, ...(l.items || []).flatMap(i => [i.t, i.sec])].join(' ')).includes(q));
+  const q = llano(ui.q), R = listas().filter(l => !q || llano([l.nombre, l.texto, l.tipo === 'deseos' ? des.texto(l) : '', ...(l.items || []).flatMap(i => [i.t, i.sec])].join(' ')).includes(q));
   const F = R.filter(l => l.fija), O = R.filter(l => !l.fija);
   if (q && !R.length) return '<p class="muted">nada con esas palabras</p>';
   return `${F.length ? `<h2 class="ls-h">fijadas</h2><div class="ls-muro">${F.map(tarjeta).join('')}</div>` : ''}
     ${F.length && O.length ? '<h2 class="ls-h">todas</h2>' : ''}<div class="ls-muro">${O.map(tarjeta).join('')}${q ? '' : '<button class="ls-c ls-mas" data-act="lsNueva"><span class="ls-car" aria-hidden="true">+</span><b>nueva lista</b></button>'}</div>`;
 }
-const formNueva = () => `<form class="card ls-nueva" data-form="lsCrea"><label>¿cómo se llama?<input type="text" name="nombre" placeholder="libros por leer, maleta, deseos …" autocomplete="off" required></label>
+const formNueva = () => `<form class="card ls-nueva" data-form="lsCrea"><label>¿cómo se llama?<input type="text" name="nombre" placeholder="libros por leer, maleta, mis deseos …" autocomplete="off" required></label>
     <div class="ls-tipos">${Object.entries(TIPO).map(([k, [t, color, forma]], n) => `<label ${est({ color, forma, tipo: 'nota' })}><input type="radio" name="tipo" value="${k}" ${n ? '' : 'checked'}>${cartel({ forma })}<span>${t}</span></label>`).join('')}</div>
     <div class="dlg-actions"><button type="button" class="btn" data-act="lsNoNueva">cancelar</button><button class="btn primary">crear</button></div></form>`;
 function mural() {
   const n = listas().length;
   return `<h1 class="title">listas</h1><p class="subtitle">cuanto más marcas, más sube la marea</p>
     ${ui.nueva ? formNueva() : ''}
-    ${n ? `<input type="search" class="ls-q" data-input="lsBusca" value="${esc(ui.q)}" placeholder="buscar en todas mis listas" aria-label="buscar en todas mis listas">` : `<p>empieza con una de estas, o crea la tuya :</p><div class="filters">${[['cosas por hacer', 'lista'], ['ideas de regalo', 'regalos'], ['compras', 'lista'], ['libros por leer', 'lista']].map(([t, k]) => `<button data-act="lsInicio" data-t="${t}" data-k="${k}">+ ${t}</button>`).join('')}</div>`}
+    ${n ? `<input type="search" class="ls-q" data-input="lsBusca" value="${esc(ui.q)}" placeholder="buscar en todas mis listas" aria-label="buscar en todas mis listas">` : `<p>empieza con una de estas, o crea la tuya :</p><div class="filters">${[['cosas por hacer', 'lista'], ['mis deseos', 'deseos'], ['ideas de regalo', 'regalos'], ['compras', 'lista'], ['libros por leer', 'lista']].map(([t, k]) => `<button data-act="lsInicio" data-t="${t}" data-k="${k}">+ ${t}</button>`).join('')}</div>`}
     <div id="lsMuro">${muro()}</div>`;
 }
 
@@ -97,6 +99,7 @@ function hoja(l) {
       <datalist id="lsSecs">${S.filter(Boolean).map(s => `<option value="${esc(s)}">`).join('')}</datalist></form>`;
 }
 function abiertaHtml(l) {
+  if (l.tipo === 'deseos') { des.enLista(l.id); return des.vista(l, ui.estilo && `<div ${est(l)}>${estilo(l)}</div>`); }
   const I = l.items || [], tot = suma(I), n = I.filter(hecho).length;
   requestAnimationFrame(crece);
   return `<div class="ls-lista" ${est(l)}><div class="ls-cab">${cartel(l)}<div class="ls-ac"><button data-act="lsCierra">‹ listas</button><span></span><button data-act="lsFija" aria-pressed="${!!l.fija}">${l.fija ? 'fijada ✓' : 'fijar'}</button><button data-act="lsEstilo" aria-expanded="${ui.estilo}">estilo</button></div></div>
@@ -120,19 +123,21 @@ function alDia() {
     if (i && Object.keys(v).some(k => (i[k] ?? '') !== (v[k] ?? ''))) conItems(l, I => I.map(x => x.id === i.id ? { ...x, ...v } : x));
   }
 }
+// la couleur ou la forme la moins utilisée
+export const menos = (L, O, k, ya = () => 0) => Object.keys(O).map((x, i) => [L.filter(l => l[k] === x).length + ya(x) * .5, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][2];
 function crear(nombre, tipo) {
-  // le moins utilisé, et de préférence pas deux fois la même affiche
-  const L = listas(), menos = (O, k, ya = () => 0) => Object.keys(O).map((x, i) => [L.filter(l => l[k] === x).length + ya(x) * .5, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][2];
-  const color = menos(COLOR, 'color'), forma = menos(FORMA, 'forma', f => L.filter(l => l.color === color && l.forma === f).length * 3);
+  // de préférence pas deux fois la même affiche
+  const L = listas(), color = menos(L, COLOR, 'color'), forma = menos(L, FORMA, 'forma', f => L.filter(l => l.color === color && l.forma === f).length * 3);
   return guarda({ nombre, tipo, color, forma, fija: false, items: [], texto: '', created: new Date().toISOString() });
 }
 const nuevos = (l, textos, x) => conItems(l, I => [...I, ...textos.map(t => ({ id: uuid(), t, ...x }))]);
-const ir = (id, ctx) => { ui.id = id; ui.estilo = false; ui.edit = null; ui.nueva = false; ui.draft = {}; ctx.render(); window.scrollTo(0, 0); };
+const ir = (id, ctx) => { ui.id = id; ui.estilo = false; ui.edit = null; ui.nueva = false; ui.draft = {}; des.reset(); ctx.render(); window.scrollTo(0, 0); };
 const foco = s => document.querySelector(s)?.focus();
 
 export default {
   render: () => { const l = abierta(); return l ? abiertaHtml(l) : mural(); },
   actions: {
+    ...des.actions,
     lsAbre(el, ctx) { ir(el.dataset.id, ctx); },
     lsCierra(el, ctx) { alDia(); ir(null, ctx); },
     lsNueva(el, ctx) { ui.nueva = true; ctx.render(); window.scrollTo(0, 0); foco('[data-form=lsCrea] [name=nombre]'); },
@@ -162,7 +167,7 @@ export default {
     lsQuita(el, ctx) { conItems(abierta(), I => I.filter(x => x.id !== el.dataset.id)); ui.edit = null; ctx.render(); },
     lsReinicia(el, ctx) { alDia(); conItems(abierta(), I => I.map(x => ({ ...x, done: false, ...(x.est ? { est: 0 } : {}) }))); ctx.render(); },
     lsLimpia(el, ctx) { alDia(); if (confirm('¿quitar todo lo marcado?')) conItems(abierta(), I => I.filter(x => !hecho(x))); ctx.render(); },
-    lsBorra(el, ctx) { if (!confirm('¿borrar toda la lista?')) return; clearTimeout(notaT); notaPend = null; db.del(ui.id); ir(null, ctx); toast('lista borrada'); },
+    lsBorra(el, ctx) { if (!confirm('¿borrar toda la lista y lo que tiene dentro?')) return; clearTimeout(notaT); notaPend = null; des.borraLista(ui.id); db.del(ui.id); ir(null, ctx); toast('lista borrada'); },
     async lsCopia() {
       alDia(); const l = abierta(), I = l.items || [];
       const txt = l.tipo === 'nota' ? l.texto || '' : [...new Set(I.map(i => i.sec || ''))].sort((a, b) => !!a - !!b).map(s => (s ? s + '\n' : '') + I.filter(i => (i.sec || '') === s).map(i => `${hecho(i) ? '✓' : '○'} ${i.t}${i.precio ? ` · ${chf0(i.precio)} chf` : ''}${i.link ? ' ' + i.link : ''}`).join('\n')).join('\n\n');
@@ -170,6 +175,7 @@ export default {
     },
   },
   forms: {
+    ...des.forms,
     lsCrea(f, ctx) { const n = f.nombre.value.trim(), t = f.tipo.value; if (!n) return; ir(crear(n, t), ctx); foco(t === 'nota' ? '.ls-txt' : '.ls-add [name=t]'); },
     lsItem(f, ctx) { alDia(); ui.edit = null; ctx.render(); },
     lsAnade(f, ctx) {
@@ -183,8 +189,9 @@ export default {
     lsDraft(el) { ui.draft[el.name] = el.value; },
     lsTexto(el) { crece(); notaPend = { id: el.dataset.id, v: el.value }; clearTimeout(notaT); notaT = setTimeout(guardaNota, 500); },
   },
-  changes: { lsNombre(el, ctx) { alDia(); const n = el.value.trim(); if (n) guarda({ ...abierta(), nombre: n }); ctx.render(); } },
-  reset() { alDia(); ui.id = null; ui.edit = null; ui.nueva = false; ui.q = ''; ui.draft = {}; },
+  files: des.files,
+  changes: { ...des.changes, lsNombre(el, ctx) { alDia(); const n = el.value.trim(); if (n) guarda({ ...abierta(), nombre: n }); ctx.render(); } },
+  reset() { alDia(); ui.id = null; ui.edit = null; ui.nueva = false; ui.q = ''; ui.draft = {}; des.reset(); },
 };
 
 addEventListener('pagehide', guardaNota);

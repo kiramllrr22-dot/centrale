@@ -35,6 +35,12 @@ export const saldoHucha = h => saldo(h);
 function saldo(h, upto = '9999-12') {
   return (+h.inicial || 0) + db.all('presmes').filter(m => m.ym <= upto).reduce((a, m) => a + (+m.ahorro?.[h.id] || 0), 0);
 }
+// pour les envies de listas : une alcancía de plus, et un montant ajouté (ou retiré) au mois en cours
+export const crearHucha = v => db.put('hucha', { fecha: null, inicial: 0, color: COLORS[huchas().length % COLORS.length], orden: huchas().length, ...v });
+export function depositar(id, monto) {
+  const d = mesDoc(todayIso().slice(0, 7));
+  saveMes({ ...d, ahorro: { ...(d.ahorro || {}), [id]: Math.round(((+d.ahorro?.[id] || 0) + monto) * 100) / 100 } });
+}
 function sugerencia(h, ym) {
   if (!h.objetivo || !h.fecha) return null;
   const rest = h.objetivo - saldo(h, addYm(ym, -1)), n = Math.max(1, monthsBetween(ym, h.fecha.slice(0, 7)) + 1);
