@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
 import { $, local, esc, fmt, iso, addDays, today, todayIso, mondayOf, hhmm, pad, parseDuration, shortOdoo, shortTask, download, toast, INTERN } from '../util.js';
-import { feierCard, brueckenCard, actions as feAct, forms as feForms, changes as feChg } from './ferien.js';
+import { kalenderCard, brueckenCard, actions as feAct, forms as feForms, changes as feChg } from './ferien.js';
 import { eggSVG, eggText, pieCard, dinoOf, parkHTML } from '../widgets.js';
 
 const ui = { monday: null, editEntry: null, again: false, view: local.get('zeitView', 'kalender'), day: null };
@@ -144,7 +144,6 @@ function ueberCard() {
   const u = M.settings().ueber || {}, saldo = M.ueberSaldo();
   const mon = iso(mondayOf(today())), y = iso(addDays(today(), -1));
   const week = saldo == null || y < mon ? null : saldo - M.ueberSaldo(iso(addDays(mondayOf(today()), -1)));
-  const abs = M.absenzen().filter(a => a.date >= iso(addDays(today(), -60))).sort((a, b) => b.date.localeCompare(a.date));
   return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">überstunden <small>stand gestern abend</small></h2>
     <div class="grid-2"><div>
       ${saldo == null ? '<p class="hint">startdatum und übertrag eintragen (z.b. saldo laut letzter lohnabrechnung), dann rechnet centrale weiter.</p>'
@@ -154,7 +153,7 @@ function ueberCard() {
       <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr. wochenende und feiertage = alles überstunden.</p></div>
     <div><form data-form="absenz" class="add"><div class="add-row"><input type="date" name="von" required aria-label="von"><input type="date" name="bis" aria-label="bis (optional)">
         <select name="art" aria-label="art">${ART.map(a => `<option>${a}</option>`).join('')}</select><label class="chk"><input type="checkbox" name="halb"> ½ tag</label><button class="btn small">+ abwesenheit</button></div></form>
-      ${abs.slice(0, 12).map(a => `<div class="ah-row"><span class="num muted">${fmt(a.date)}</span><span>${esc(a.art)}${a.halb ? ' · ½' : ''}${a.art === 'ferien' && !M.ferienWert(a) ? ' · feiertag, zählt nicht' : ''}</span><button class="ico" data-act="absDel" data-id="${a.id}" aria-label="löschen">×</button></div>`).join('') || '<p class="muted" style="font-size:.85rem">ferien, krank, feiertage und kompensation (überstunden beziehen) hier eintragen.</p>'}</div></div></div>`;
+<p class="muted" style="font-size:.8rem">oder direkt im kalender unten anklicken.</p></div></div></div>`;
 }
 
 export default {
@@ -203,7 +202,7 @@ export default {
       <div class="week-lbl" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<span>${WD[i]} · ${hhmm(h)}</span>`).join('')}</div>
     </div>`}
 
-    ${ueberCard()}${feierCard()}${ferienCard()}${brueckenCard()}
+    ${ueberCard()}${kalenderCard()}${ferienCard()}${brueckenCard()}
     <div class="grid-2 pies" style="margin-top:14px">${pieCard('projekte', [...byProject.values()])}${pieCard('aufgaben', [...byTask.values()])}</div>
 
     <h2 class="sec">${ed ? 'eintrag bearbeiten' : 'eintrag von hand'}</h2>
@@ -244,7 +243,6 @@ export default {
     zDay(el, ctx) { ui.day = ui.day === el.dataset.d || !el.dataset.d ? null : el.dataset.d; ctx.render(); },
     weekMove(el, ctx) { ui.day = null; ui.monday = addDays(ui.monday || mondayOf(today()), 7 * +el.dataset.n); ctx.render(); },
     weekNow(el, ctx) { ui.monday = null; ctx.render(); },
-    absDel(el, ctx) { db.del(el.dataset.id); ctx.render(); },
     editEntry(el, ctx) { ui.editEntry = el.dataset.id; ctx.render(); $('[data-form=saveEntry]')?.scrollIntoView({ block: 'center' }); },
     cancelEntry(el, ctx) { ui.editEntry = null; ctx.render(); },
     delEntry(el, ctx) { if (confirm('eintrag löschen ?')) { db.del(el.dataset.id); ctx.render(); } },
