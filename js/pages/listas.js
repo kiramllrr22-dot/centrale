@@ -1,35 +1,27 @@
-// listas (personal, espagnol du venezuela) : listes et notes stylées, une carte pastel avec un grand dessin par liste.
-// kind `lista` { nombre, tipo lista|regalos|nota, color, dibujo, papel, fija, items:[{ id, t, sec (section ou personne), done | est 0|1|2, precio, link }], texto (nota), created, tocada }
+// listas (personal, espagnol du venezuela) : listes et notes stylées. style « marea + collage » : une affiche de formes découpées
+// par liste, et une mer en papier qui monte à mesure qu'on coche.
+// kind `lista` { nombre, tipo lista|regalos|nota, color, forma, fija, items:[{ id, t, sec (section ou personne), done | est 0|1|2, precio, link }], texto (nota), created, tocada }
 import * as db from '../db.js';
 import { esc, uuid, toast } from '../util.js';
 
-const COLOR = { rosa: '#E3A0BC', lila: '#B7A3DE', azul: '#9DB8E6', salvia: '#A3CDAF', mantequilla: '#EBCB7C', durazno: '#EFB08F', coral: '#E39A9E', cielo: '#9CCFD6' };
-const TIPO = { lista: ['para marcar', 'lista'], regalos: ['ideas de regalo', 'regalo'], nota: ['nota libre', 'nota'] };
-const EST = ['idea', 'comprado', 'envuelto'], PAPEL = ['liso', 'rayas', 'cuadros', 'puntos'];
-
-// dessins 100 × 100 : t = trait foncé, w = blanc, v = couleur de la liste
-const T = 'class="t"', W = 'class="w"', V = 'class="v"', L = 'class="l"';
-const DIBUJO = {
-  lista: `<rect x="20" y="16" width="60" height="76" rx="7" ${W}/><rect x="36" y="8" width="28" height="15" rx="5" ${T}/><circle cx="33" cy="39" r="5" ${T}/><circle cx="33" cy="57" r="5" ${T}/><circle cx="33" cy="75" r="4.5" ${W}/><path d="M45 39h24M45 57h18M45 75h22" ${L}/>`,
-  regalo: `<path d="M50 32C30 30 24 12 34 9c10-2 15 12 16 23 1-11 6-25 16-23 10 3 4 21-16 23Z" ${W}/><rect x="17" y="46" width="66" height="44" rx="4" ${W}/><rect x="11" y="32" width="78" height="17" rx="4" ${V}/><path d="M43 33h14v57H43z" ${T}/>`,
-  cesta: `<path d="m27 46 14-30M73 46 59 16" ${L}/><path d="M34 44q-4-18 8-18 9 0 8 18ZM54 44q0-14 10-14t8 14Z" ${V}/><path d="M13 44h74l-9 41q-1 5-6 5H28q-5 0-6-5Z" ${W}/><path d="M36 57v20M50 57v20M64 57v20" ${L}/>`,
-  maleta: `<path d="M37 28V14q0-5 5-5h16q5 0 5 5v14" ${L}/><rect x="15" y="27" width="70" height="58" rx="10" ${W}/><path d="M29 28h9v56h-9zM62 28h9v56h-9z" class="v0"/><circle cx="50" cy="55" r="8" ${T}/><path d="M28 91h6M66 91h6" ${L}/>`,
-  libro: `<g transform="rotate(-5 50 78)"><rect x="17" y="69" width="66" height="18" rx="3" ${W}/><path d="M28 69v18" ${L}/></g><rect x="22" y="48" width="60" height="18" rx="3" ${T}/><rect x="28" y="28" width="50" height="18" rx="3" ${V}/><path d="M40 29v16" ${L}/><path d="M49 27c-9-1-8-13 1-12-1-7 9-9 11-2 9-2 10 10 2 14Z" ${W}/>`,
-  peli: `<path d="M15 40h70v44q0 5-5 5H20q-5 0-5-5Z" ${W}/><g transform="rotate(-9 15 40)"><rect x="15" y="22" width="70" height="17" rx="3" ${T}/><path d="m28 23-7 15h11l7-15ZM50 23l-7 15h11l7-15ZM72 23l-7 15h11l7-15Z" class="w0"/></g><path d="M43 53v23l20-11.500Z" ${V}/>`,
-  taza: `<path d="M72 46h9q9 0 9 11t-13 14h-7" ${L}/><path d="M18 40h56v26q0 20-20 20H38q-20 0-20-20Z" ${W}/><path d="M20 52h52v11H20z" class="v0"/><path d="M34 30q-6-6 0-12t0-12M52 30q-6-6 0-12t0-12M12 92h68" ${L}/>`,
-  torta: `<path d="M50 34V20" ${L}/><path d="M50 18q-7-6 0-14 7 8 0 14Z" ${V}/><path d="M27 60V40q0-6 6-6h34q6 0 6 6v20" ${W}/><path d="M27 42q8 10 15 0 8 10 16 0 7 10 15 0" ${L}/><rect x="15" y="58" width="70" height="28" rx="6" ${V}/><path d="M16 66q8 10 17 0 9 10 17 0 8 10 17 0 9 10 17 0M9 91h82" ${L}/>`,
-  corazon: `<path d="M50 86C10 60 8 36 20 24q16-14 30 6 14-20 30-6c12 12 10 36-30 62Z" ${V}/><path d="M23 45q-1-10 8-14" class="l w1"/>`,
-  flor: `<path d="M50 52v42M50 78q-22 2-25-16 20-2 25 16ZM50 86q20 0 25-15-19-1-25 15Z" ${W}/><circle cx="50" cy="18" r="12" ${V}/><circle cx="67" cy="30" r="12" ${V}/><circle cx="61" cy="50" r="12" ${V}/><circle cx="39" cy="50" r="12" ${V}/><circle cx="33" cy="30" r="12" ${V}/><circle cx="50" cy="36" r="10" ${T}/>`,
-  planta: `<path d="M50 60V28" ${L}/><path d="M50 44Q26 46 20 22q26-2 30 22ZM50 34q0-24 26-26 2 24-26 26Z" ${V}/><path d="M50 58q4-18 26-18-2 18-26 18Z" ${W}/><path d="M28 66h44l-6 24q-1 3-4 3H38q-3 0-4-3Z" ${W}/><rect x="23" y="57" width="54" height="12" rx="4" ${T}/>`,
-  gato: `<path d="M22 46V14l18 14h20l18-14v32q6 40-28 42-34-2-28-42Z" ${W}/><path d="M28 24v12l9-6ZM72 24v12l-9-6Z" class="v0"/><circle cx="37" cy="52" r="4" ${T}/><circle cx="63" cy="52" r="4" ${T}/><path d="M46 60h8l-4 5Z" ${V}/><path d="M50 65q-3 8-10 5M50 65q3 8 10 5M26 62 8 58M26 69 9 73M74 62l18-4M74 69l17 4" ${L}/>`,
-  sol: `<path d="M50 6v11M50 83v11M6 50h11M83 50h11M19 19l8 8M73 73l8 8M81 19l-8 8M27 73l-8 8" ${L}/><circle cx="50" cy="50" r="24" ${V}/><path d="M42 53q8 9 16 0M42 44v2M58 44v2" ${L}/>`,
-  musica: `<path d="M34 74V22l46-10v52" ${L}/><path d="M34 22 80 12v14L34 36Z" ${T}/><ellipse cx="24" cy="76" rx="13" ry="10" ${V}/><ellipse cx="70" cy="66" rx="13" ry="10" ${V}/>`,
-  estrella: `<path d="m50 9 12 26 28 4-20 20 5 28-25-14-25 14 5-28L10 39l28-4Z" ${W}/><path d="M41 50q9 9 18 0M40 41v2M60 41v2" ${L}/>`,
-  nota: `<path d="M20 12h60v56L60 90H20Z" ${W}/><path d="M80 68H64q-4 0-4 4v18Z" ${V}/><path d="M32 31h36M32 46h36M32 61h18" ${L}/>`,
+// f = fond, m = mer, a = forme découpée, t = texte et cases
+const COLOR = {
+  terracota: ['#F3D9D3', '#C75B4A', '#E9B44C', '#A4432F'], mostaza: ['#E9B44C', '#28536B', '#F7EFE2', '#28536B'], salvia: ['#C9D5C0', '#3F6B4F', '#C75B4A', '#3F6B4F'], rosa: ['#F7E6DC', '#D98DAE', '#28536B', '#A84D77'],
+  noche: ['#28536B', '#E3A79A', '#F3D9D3', '#28536B'], lila: ['#E6DDF1', '#7A66AC', '#E9B44C', '#66529A'], cielo: ['#D5E6EC', '#3E7C9B', '#D98DAE', '#2F6681'], coral: ['#D4705E', '#F7E9DA', '#28536B', '#A4432F'],
 };
-// dessin deviné d'après le nom (modifiable ensuite)
-const PISTAS = [['regalo', /regalo|navidad/], ['torta', /cumple|torta|receta|postre|fiesta/], ['cesta', /compra|mercado|super|comida/], ['maleta', /viaje|maleta|vacacion|visitar|lugares/], ['libro', /libro|leer/],
-  ['peli', /peli|serie|ver\b/], ['musica', /musica|cancion|concierto|disco/], ['planta', /planta|jardin|balcon/], ['gato', /gato|mascota|perro/], ['taza', /cafe|restaurante|desayuno/], ['sol', /verano|playa|domingo/], ['corazon', /amor|feliz|gracias|deseo/]];
+// formes découpées, 172 × 200 : a = couleur de la forme, m = couleur de la mer
+const FORMA = {
+  sol: '<circle cx="112" cy="70" r="37"/>',
+  rama: '<path d="M84 210C78 160 90 105 86 40l6-1c5 62-6 120-1 171ZM87 150q-58 2-66-50 60 0 66 50ZM90 112q58 0 64-54-60 4-64 54ZM88 74Q50 62 52 20q38 10 36 54Z"/>',
+  arco: '<path d="M28 210V92a58 58 0 0 1 116 0v118h-24V92a34 34 0 0 0-68 0v118Z"/><path d="M68 210V94a18 18 0 0 1 36 0v116Z" class="m"/>',
+  piedras: '<path d="M30 176q-6-32 34-36 58-6 78 16 12 26-26 34-74 10-86-14Z"/><path d="M46 124q-2-26 34-28 42-2 48 18 4 22-32 24-46 4-50-14Z" class="m"/><path d="M62 82q0-22 26-22 26 2 26 20t-28 18q-24 0-24-16Z"/>',
+  alga: '<path d="M80 212c4-30-26-38-22-62s-28-28-20-50 24-2 22 16 20 12 18-12-20-38-4-58 30 6 20 28 10 34 20 14 26-20 24 0-30 24-26 50 22 14 26 30-24 14-26 44Z"/>',
+  vela: '<path d="M92 24q50 58 46 112H92ZM82 48v88H40q6-52 42-88Z"/><path d="M26 146h122q-10 34-34 36H60q-26-2-34-36Z" class="m"/>',
+  luna: '<path d="M116 28a50 50 0 1 0 26 74 42 42 0 1 1-26-74Z"/><circle cx="40" cy="40" r="6" class="m"/><circle cx="146" cy="40" r="4" class="m"/>',
+  hoja: '<path d="M40 176C10 110 40 40 134 24c16 86-20 142-94 152Z"/><path d="M36 196C56 140 78 100 112 56" class="l"/>',
+};
+const TIPO = { lista: ['para marcar', 'terracota', 'sol'], regalos: ['ideas de regalo', 'mostaza', 'arco'], nota: ['nota libre', 'salvia', 'rama'] };
+const EST = ['idea', 'comprado', 'envuelto'];
 
 const ui = { id: null, q: '', estilo: false, edit: null, nueva: false, draft: {} };
 const llano = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -38,40 +30,43 @@ const listas = () => db.all('lista').sort((a, b) => (b.tocada || '').localeCompa
 const abierta = () => ui.id ? db.get(ui.id) : null;
 const hecho = i => !!(i.est || i.done);
 const suma = I => I.reduce((a, i) => a + (+i.precio || 0), 0);
-const est = l => `style="--c:${COLOR[l.color] || COLOR.rosa}"`;
-const dibujo = k => `<svg class="ls-dib" viewBox="0 0 100 100" aria-hidden="true">${DIBUJO[k] || DIBUJO.estrella}</svg>`;
-const papel = l => PAPEL.includes(l.papel) ? l.papel : 'liso';
+const est = l => { const c = COLOR[l.color] || COLOR.terracota; return `style="--f:${c[0]};--m:${c[1]};--a:${c[2]};--tt:${c[3]};--n:${nivel(l)}"`; };
+// niveau de la mer : 0,16 (rien de coché) → 0,74 (tout coché)
+const nivel = l => { const I = l.items || []; return l.tipo === 'nota' ? .4 : +(.16 + .58 * (I.length ? I.filter(hecho).length / I.length : 0)).toFixed(3); };
+// la mer : une couche claire derrière, une couche devant avec les fines lignes ondulées ; `k` décale les vagues d'une liste à l'autre
+function mar(k) {
+  const y = (x, j, z) => 9 + j * 8.5 + Math.sin(x / 172 * 7 + j * .38 + z) * (6.5 - j * .15) + Math.sin(x / 172 * 15 + j * .3 + z) * 1.7;
+  const linea = (j, z) => { let o = ''; for (let x = 0; x <= 172; x += 4) o += `${x ? 'L' : 'M'}${x} ${y(x, j, z).toFixed(1)}`; return o; };
+  return `<svg class="ls-mar" viewBox="0 0 172 200" preserveAspectRatio="none" aria-hidden="true"><path class="d" d="${linea(0, k + 2.4)}V200H0Z" transform="translate(0 -7)"/><path class="m" d="${linea(0, k)}V200H0Z"/>${[...Array(20)].map((_, j) => `<path class="o" d="${linea(j + 1, k)}"/>`).join('')}</svg>`;
+}
+const cartel = l => `<span class="ls-car"><svg class="ls-for" viewBox="0 0 172 200" aria-hidden="true">${FORMA[l.forma] || FORMA.sol}</svg>${mar([...String(l.id || l.forma)].reduce((a, c) => a + c.charCodeAt(0), 0) % 7)}</span>`;
 const guarda = l => db.put('lista', { ...l, tocada: new Date().toISOString() });
 const conItems = (l, f) => guarda({ ...l, items: f([...(l.items || [])]) });
 const cuenta = l => {
   const I = l.items || [], k = I.filter(hecho).length;
   if (l.tipo === 'nota') return 'nota';
   if (!I.length) return 'todavía vacía';
-  if (l.tipo !== 'regalos') return k === I.length ? '¡todo listo! ✿' : `${k} de ${I.length}`;
+  const n = I.length - k, q = !n ? '¡todo listo! ✿' : n === 1 ? 'queda 1' : `quedan ${n}`;
+  if (l.tipo !== 'regalos') return q;
   const p = new Set(I.map(i => i.sec).filter(Boolean)).size;
-  return `${p ? `${p} persona${p > 1 ? 's' : ''} · ` : ''}${k} de ${I.length} listos`;
+  return `${p ? `${p} persona${p > 1 ? 's' : ''} · ` : ''}${q}`;
 };
 
 /* ---------- le mur de cartes ---------- */
-function anillo(l) {
-  const n = (l.items || []).length, k = (l.items || []).filter(hecho).length, c = 2 * Math.PI * 17;
-  if (l.tipo === 'nota' || !n) return '';
-  return `<svg class="ls-ani" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="20.5" class="f"/>${k ? `<circle cx="21" cy="21" r="17" class="p" stroke-dasharray="${c * k / n} ${c}" transform="rotate(-90 21 21)"/>` : ''}<text x="21" y="26" text-anchor="middle">${n - k || '✓'}</text></svg>`;
-}
-const tarjeta = l => `<button class="ls-c ls-k ${l.fija ? 'fija' : ''}" ${est(l)} data-act="lsAbre" data-id="${l.id}"><b>${esc(l.nombre)}</b><small>${cuenta(l)}</small>${dibujo(l.dibujo)}${anillo(l)}</button>`;
+const tarjeta = l => `<button class="ls-c" ${est(l)} data-act="lsAbre" data-id="${l.id}">${cartel(l)}<b>${esc(l.nombre)}</b><small>${cuenta(l)}</small></button>`;
 function muro() {
   const q = llano(ui.q), R = listas().filter(l => !q || llano([l.nombre, l.texto, ...(l.items || []).flatMap(i => [i.t, i.sec])].join(' ')).includes(q));
   const F = R.filter(l => l.fija), O = R.filter(l => !l.fija);
   if (q && !R.length) return '<p class="muted">nada con esas palabras</p>';
   return `${F.length ? `<h2 class="ls-h">fijadas</h2><div class="ls-muro">${F.map(tarjeta).join('')}</div>` : ''}
-    ${F.length && O.length ? '<h2 class="ls-h">todas</h2>' : ''}<div class="ls-muro" style="margin-top:14px">${O.map(tarjeta).join('')}${q ? '' : '<button class="ls-c ls-mas" data-act="lsNueva"><span aria-hidden="true">+</span>nueva lista</button>'}</div>`;
+    ${F.length && O.length ? '<h2 class="ls-h">todas</h2>' : ''}<div class="ls-muro">${O.map(tarjeta).join('')}${q ? '' : '<button class="ls-c ls-mas" data-act="lsNueva"><span class="ls-car" aria-hidden="true">+</span><b>nueva lista</b></button>'}</div>`;
 }
 const formNueva = () => `<form class="card ls-nueva" data-form="lsCrea"><label>¿cómo se llama?<input type="text" name="nombre" placeholder="libros por leer, maleta, deseos …" autocomplete="off" required></label>
-    <div class="ls-tipos">${Object.entries(TIPO).map(([k, [t, d]], n) => `<label class="ls-k" style="--c:${Object.values(COLOR)[[4, 0, 5][n]]}"><input type="radio" name="tipo" value="${k}" ${n ? '' : 'checked'}>${dibujo(d)}<span>${t}</span></label>`).join('')}</div>
+    <div class="ls-tipos">${Object.entries(TIPO).map(([k, [t, color, forma]], n) => `<label ${est({ color, forma, tipo: 'nota' })}><input type="radio" name="tipo" value="${k}" ${n ? '' : 'checked'}>${cartel({ forma })}<span>${t}</span></label>`).join('')}</div>
     <div class="dlg-actions"><button type="button" class="btn" data-act="lsNoNueva">cancelar</button><button class="btn primary">crear</button></div></form>`;
 function mural() {
   const n = listas().length;
-  return `<h1 class="title">listas</h1><p class="subtitle">todo lo que no quieres olvidar</p>
+  return `<h1 class="title">listas</h1><p class="subtitle">cuanto más marcas, más sube la marea</p>
     ${ui.nueva ? formNueva() : ''}
     ${n ? `<input type="search" class="ls-q" data-input="lsBusca" value="${esc(ui.q)}" placeholder="buscar en todas mis listas" aria-label="buscar en todas mis listas">` : `<p>empieza con una de estas, o crea la tuya :</p><div class="filters">${[['cosas por hacer', 'lista'], ['ideas de regalo', 'regalos'], ['compras', 'lista'], ['libros por leer', 'lista']].map(([t, k]) => `<button data-act="lsInicio" data-t="${t}" data-k="${k}">+ ${t}</button>`).join('')}</div>`}
     <div id="lsMuro">${muro()}</div>`;
@@ -91,9 +86,8 @@ function fila(l, i) {
     <button class="ls-t" data-act="lsEdita" data-id="${i.id}" title="editar"><i>${esc(i.t)}</i></button>${link}${i.precio ? `<small class="num">${chf0(i.precio)} chf</small>` : ''}${l.tipo === 'regalos' ? `<button class="ls-est ${i.est ? 'ok' : ''}" data-act="lsEst" data-id="${i.id}">${EST[i.est || 0]}</button>` : ''}</div>`;
 }
 const estilo = l => `<div class="ls-estilo"><input type="text" class="ls-nom" data-change="lsNombre" value="${esc(l.nombre)}" aria-label="nombre de la lista">
-    <p>color</p><div class="ls-cols">${Object.entries(COLOR).map(([k, c]) => `<button class="ls-k ${l.color === k ? 'on' : ''}" style="--c:${c}" data-act="lsSet" data-k="color" data-v="${k}" aria-label="${k}" aria-pressed="${l.color === k}"></button>`).join('')}</div>
-    <p>dibujo</p><div class="ls-dibs">${Object.keys(DIBUJO).map(k => `<button class="${l.dibujo === k ? 'on' : ''}" data-act="lsSet" data-k="dibujo" data-v="${k}" aria-label="${k}" aria-pressed="${l.dibujo === k}">${dibujo(k)}</button>`).join('')}</div>
-    <p>papel</p><div class="ls-paps">${PAPEL.map(k => `<button class="ls-p-${k} ${papel(l) === k ? 'on' : ''}" data-act="lsSet" data-k="papel" data-v="${k}" aria-pressed="${papel(l) === k}"><span>${k}</span></button>`).join('')}</div></div>`;
+    <p>colores</p><div class="ls-cols">${Object.keys(COLOR).map(k => `<button class="${l.color === k ? 'on' : ''}" ${est({ color: k, tipo: 'nota' })} data-act="lsSet" data-k="color" data-v="${k}" aria-label="${k}" aria-pressed="${l.color === k}"></button>`).join('')}</div>
+    <p>forma</p><div class="ls-fors">${Object.keys(FORMA).map(k => `<button class="${l.forma === k ? 'on' : ''}" data-act="lsSet" data-k="forma" data-v="${k}" aria-label="${k}" aria-pressed="${l.forma === k}">${cartel({ forma: k })}</button>`).join('')}</div></div>`;
 function hoja(l) {
   if (l.tipo === 'nota') return `<textarea class="ls-txt" data-input="lsTexto" data-id="${l.id}" rows="8" placeholder="escribe aquí …" aria-label="nota">${esc(l.texto)}</textarea>`;
   const I = l.items || [], r = l.tipo === 'regalos', S = [...new Set(I.map(i => i.sec || ''))].sort((a, b) => !!a - !!b), d = ui.draft;
@@ -105,10 +99,10 @@ function hoja(l) {
 function abiertaHtml(l) {
   const I = l.items || [], tot = suma(I), n = I.filter(hecho).length;
   requestAnimationFrame(crece);
-  return `<div class="ls-lista ls-k" ${est(l)}><div class="ls-cab"><div class="ls-ac"><button data-act="lsCierra">‹ listas</button><span></span><button data-act="lsFija" aria-pressed="${!!l.fija}">${l.fija ? 'fijada ✓' : 'fijar'}</button><button data-act="lsEstilo" aria-expanded="${ui.estilo}">estilo</button></div>
-      <h1>${esc(l.nombre)}</h1><p>${cuenta(l)}${tot ? ` · ${chf0(tot)} chf` : ''}</p>${dibujo(l.dibujo)}</div>
+  return `<div class="ls-lista" ${est(l)}><div class="ls-cab">${cartel(l)}<div class="ls-ac"><button data-act="lsCierra">‹ listas</button><span></span><button data-act="lsFija" aria-pressed="${!!l.fija}">${l.fija ? 'fijada ✓' : 'fijar'}</button><button data-act="lsEstilo" aria-expanded="${ui.estilo}">estilo</button></div></div>
+    <div class="ls-tit"><h1>${esc(l.nombre)}</h1><p>${cuenta(l)}${tot ? ` · ${chf0(tot)} chf` : ''}</p></div>
     ${ui.estilo ? estilo(l) : ''}
-    <div class="ls-hoja ls-p-${papel(l)}">${hoja(l)}</div>
+    <div class="ls-hoja">${hoja(l)}</div>
     <div class="ls-pie">${n ? `<button data-act="lsReinicia">desmarcar todo</button><button data-act="lsLimpia">quitar lo marcado (${n})</button>` : ''}<button data-act="lsCopia">copiar</button><button data-act="lsBorra">borrar la lista</button></div></div>`;
 }
 
@@ -127,20 +121,12 @@ function alDia() {
   }
 }
 function crear(nombre, tipo) {
-  const n = llano(nombre), k = PISTAS.find(p => p[1].test(n))?.[0], cs = Object.keys(COLOR);
-  const usos = cs.map(c => listas().filter(l => l.color === c).length); // la couleur la moins utilisée
-  return guarda({ nombre, tipo, color: cs[usos.indexOf(Math.min(...usos))], dibujo: k || { regalos: 'regalo', nota: 'nota' }[tipo] || 'lista', papel: 'puntos', fija: false, items: [], texto: '', created: new Date().toISOString() });
+  // le moins utilisé, et de préférence pas deux fois la même affiche
+  const L = listas(), menos = (O, k, ya = () => 0) => Object.keys(O).map((x, i) => [L.filter(l => l[k] === x).length + ya(x) * .5, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][2];
+  const color = menos(COLOR, 'color'), forma = menos(FORMA, 'forma', f => L.filter(l => l.color === color && l.forma === f).length * 3);
+  return guarda({ nombre, tipo, color, forma, fija: false, items: [], texto: '', created: new Date().toISOString() });
 }
 const nuevos = (l, textos, x) => conItems(l, I => [...I, ...textos.map(t => ({ id: uuid(), t, ...x }))]);
-function fiesta(el) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const r = el.getBoundingClientRect(), cs = Object.values(COLOR);
-  for (let i = 0; i < 9; i++) {
-    const p = document.createElement('i'), a = i / 9 * 6.283; p.className = 'ls-pt';
-    p.style.cssText = `left:${r.x + r.width / 2 - 3}px;top:${r.y + r.height / 2 - 3}px;background:${cs[i % 8]};--x:${Math.cos(a) * 38}px;--y:${Math.sin(a) * 38}px`;
-    document.body.append(p); setTimeout(() => p.remove(), 650);
-  }
-}
 const ir = (id, ctx) => { ui.id = id; ui.estilo = false; ui.edit = null; ui.nueva = false; ui.draft = {}; ctx.render(); window.scrollTo(0, 0); };
 const foco = s => document.querySelector(s)?.focus();
 
@@ -159,9 +145,10 @@ export default {
       alDia(); const l = abierta(), i = l.items.find(x => x.id === el.dataset.id), si = !hecho(i);
       conItems(l, I => I.map(x => x.id === i.id ? { ...x, ...(l.tipo === 'regalos' ? { est: si ? 1 : 0 } : { done: si }) } : x));
       el.closest('.ls-it').classList.toggle('done', si); el.setAttribute('aria-pressed', si);
-      if (si) { el.classList.add('pop'); fiesta(el); }
+      if (si) el.classList.add('pop');
+      document.querySelector('.ls-lista').style.setProperty('--n', nivel(abierta())); // la mer monte ou descend
       // la ligne descend seulement après l'animation, et jamais pendant une saisie
-      setTimeout(() => { if (ui.id === l.id && !ui.edit && document.querySelector('.ls-lista') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) ctx.render(); }, 650);
+      setTimeout(() => { if (ui.id === l.id && !ui.edit && document.querySelector('.ls-lista') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) ctx.render(); }, 900);
     },
     lsEst(el, ctx) { alDia(); conItems(abierta(), I => I.map(x => x.id === el.dataset.id ? { ...x, est: ((x.est || 0) + 1) % 3 } : x)); ctx.render(); },
     lsEdita(el, ctx) { alDia(); ui.edit = el.dataset.id; ctx.render(); foco('.ls-edit [name=t]'); },
