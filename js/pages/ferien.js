@@ -73,12 +73,18 @@ export function kalenderCard() {
 }
 
 /* ---------- brücken ---------- */
-// jours impossibles : courses où j'y vais, einsätze (et l'arrivée la veille), périodes bloquées à la main
+// jours de travail sur place : courses où j'y vais, einsätze (et l'arrivée la veille) → { date: nom }. sert aussi aux week-ends libres du resumen
+const fuellen = (out, a, b, t) => { for (let d = parseIso(a); iso(d) <= b; d = addDays(d, 1)) out[iso(d)] = out[iso(d)] || t; };
+export function vorOrtTage() {
+  const out = {};
+  M.myEvents().filter(e => e.date && vorOrtIch(e)).forEach(e => fuellen(out, e.date, e.dateEnd && e.dateEnd > e.date ? e.dateEnd : e.date, e.name));
+  db.all('einsatz').filter(x => x.date).forEach(x => { const t = M.evById(x.event)?.name || x.name || 'einsatz'; fuellen(out, x.anreise ? iso(addDays(parseIso(x.date), -1)) : x.date, x.date, t); });
+  return out;
+}
+// jours impossibles pour des vacances : travail sur place + périodes bloquées à la main
 function gesperrt() {
-  const out = {}, put = (a, b, t) => { for (let d = parseIso(a); iso(d) <= b; d = addDays(d, 1)) out[iso(d)] = out[iso(d)] || t; };
-  M.myEvents().filter(e => e.date && vorOrtIch(e)).forEach(e => put(e.date, e.dateEnd && e.dateEnd > e.date ? e.dateEnd : e.date, e.name));
-  db.all('einsatz').filter(x => x.date).forEach(x => { const t = M.evById(x.event)?.name || x.name || 'einsatz'; put(x.anreise ? iso(addDays(parseIso(x.date), -1)) : x.date, x.date, t); });
-  (M.settings().ferienSperre || []).forEach(s => put(s.von, s.bis, s.grund || 'gesperrt'));
+  const out = vorOrtTage();
+  (M.settings().ferienSperre || []).forEach(s => fuellen(out, s.von, s.bis, s.grund || 'gesperrt'));
   return out;
 }
 // à surveiller sans bloquer : semaines chargées (même règle que saison : course 2, termin 1, dès 4), termine et mes courses sans moi vor ort

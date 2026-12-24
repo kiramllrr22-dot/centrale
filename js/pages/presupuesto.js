@@ -15,7 +15,7 @@ const chf0 = n => Math.round(+n || 0).toLocaleString('de-CH');
 const PER_MONTH = { mensual: 1, trimestral: 1 / 3, anual: 1 / 12 };
 
 /* ---------- données ---------- */
-const huchas = () => db.all('hucha').sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99) || a.nombre.localeCompare(b.nombre));
+export const huchas = () => db.all('hucha').sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99) || a.nombre.localeCompare(b.nombre));
 const gastos = () => db.all('gasto');
 const mesDoc = ym => db.all('presmes').find(x => x.ym === ym) || { ym, ahorro: {}, grandes: [] };
 const saveMes = d => db.put('presmes', d);
@@ -65,6 +65,11 @@ function semanas(ym, p) {
     s = addDays(s, 7);
   }
   return out;
+}
+// semaine en cours (pour le resumen), indépendante du mois affiché ici
+export function semanaActual() {
+  const ym = todayIso().slice(0, 7), p = plan(ym);
+  return { ...semanas(ym, p).find(s => s.now), ingreso: p.ing.v };
 }
 
 /* ---------- graphiques ---------- */
