@@ -4,6 +4,7 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
 import * as D from '../deporte.js';
+import * as GM from './garmin.js';
 import { $, esc, fmt, iso, todayIso, today, parseIso, addDays, local, toast, vorOrtIch } from '../util.js';
 
 const DS = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'], DL = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -14,7 +15,11 @@ const ui = { tab: 'hoy', off: 0, day: null, ses: false, txt: '', imp: '' };
 const cfg = () => D.withDef(db.single('deporte'));
 const save = patch => db.putSingle('deporte', { ...db.single('deporte'), ...patch });
 const byDate = k => db.all(k).sort((a, b) => a.date.localeCompare(b.date));
-const recupHoy = c => (c.recup?.d === todayIso() ? c.recup : null);
+// recuperación du jour : ce que donne la montre, corrigé par ce que kira a saisi à la main
+function recupHoy(c) {
+  const m = c.recup?.d === todayIso() ? c.recup : null, g = GM.on() ? GM.recup(todayIso()) : null;
+  return g ? { ...g, ...Object.fromEntries(Object.entries(m || {}).filter(([, v]) => v !== '')) } : m;
+}
 const logHoy = () => db.all('dsesion').find(l => l.date === todayIso());
 // réglages d'un seul jour, sur cet appareil : modes de la séance et ressentis pas encore enregistrés
 const hoy = () => { const x = local.get('deporteHoy', {}); return x.d === todayIso() ? x : { d: todayIso(), m15: false, hotel: false, feel: {} }; };
@@ -41,11 +46,13 @@ const exRow = (x, i, extra = '') => `<div class="dp-ex"><div class="dp-pic" styl
 const vacio = c => !c.sports.length && !Object.values(c.eq).some(Boolean) && !Object.values(c.lv).some(Boolean);
 
 /* ---------- hoy ---------- */
-function hero(c, w, s, log) {
+function hero(c, w, s, log, U = []) {
   const h = hoy();
   if (log) return `<section class="dp-hero s5"><div>${D.fig('jump', 130, 2.4)}<span class="dp-kick">hoy</span><h2>${esc(log.title || 'sesión')} ✓</h2><p>sesión guardada. bien hecho.</p></div><div class="dp-btns"><button class="dp-gh" data-act="dpDeshacer" data-id="${log.id}">deshacer</button></div></section>`;
   if (w.work) return `<section class="dp-hero s5"><div>${D.fig('run', 130, 2.4)}<span class="dp-kick">hoy</span><h2>día de trabajo</h2><p>${esc(w.work)}. nada previsto : ya caminas bastante.</p></div><div class="dp-btns"><button class="dp-gh" data-act="dpDia" data-d="${w.d}" data-v="libre">entrenar igual</button></div></section>`;
   if (!s) return `<section class="dp-hero s5"><div>${D.fig('hollow', 130, 2.4)}<span class="dp-kick">hoy</span><h2>descanso</h2><p>nada previsto. 10 min de movilidad si te provoca.</p></div>${w.off ? `<div class="dp-btns"><button class="dp-gh" data-act="dpDia" data-d="${w.d}" data-v="">quitar el descanso</button></div>` : ''}</section>`;
+  const u = (s.fixed || s.t.startsWith('c-')) && U.find(x => x.item === w.items[0]); // la montre a déjà vu le sport ou la course du jour
+  if (u) return `<section class="dp-hero s5"><div>${D.fig(s.fig, 130, 2.4)}<span class="dp-kick">hoy · ⌚ garmin</span><h2>${esc(s.title)} ✓</h2><p>${GM.resumen(u.g)}. bien hecho.</p></div><div class="dp-btns"><button class="dp-gh" data-act="dpContar">contar cómo fue</button></div></section>`;
   return `<section class="dp-hero s5"><div>${D.fig(s.fig, 130, 2.4)}<span class="dp-kick">hoy · ${esc(s.kick)}</span><h2>${esc(s.title)}</h2>${s.why.map(x => `<p>${esc(x)}</p>`).join('')}</div>
     <div class="dp-btns">${s.fixed ? '<button class="dp-go" data-act="dpContar">contar cómo fue</button>'
     : `<button class="dp-go" data-act="dpStart">▶ empezar</button>${s.t.startsWith('c-') ? '' : `<button class="dp-gh ${h.m15 ? 'on' : ''}" data-act="dpModo" data-v="m15" aria-pressed="${!!h.m15}">solo 15 min</button><button class="dp-gh ${h.hotel ? 'on' : ''}" data-act="dpModo" data-v="hotel" aria-pressed="${!!h.hotel}">sin material</button>`}`}</div></section>`;
@@ -66,21 +73,27 @@ function detalle(c, w, B) {
 function vHoy(c) {
   if (ui.ses) { const v = vSesion(c); if (v) return v; }
   const B = trabajo(), wk = semana(c, ui.off, B), now = semana(c, 0, B), w = now.find(x => x.d === todayIso()), s = sesion(c, todayIso(), B), log = logHoy(), rc = recupHoy(c);
-  const extras = byDate('dextra'), cg = D.carga(wk, extras), logs = new Set(db.all('dsesion').map(l => l.date)), sel = wk.find(x => x.d === ui.day);
+  const extras = byDate('dextra'), U = GM.unidas(wk, extras), cg = D.carga(wk, extras, U), logs = new Set(db.all('dsesion').map(l => l.date)), sel = wk.find(x => x.d === ui.day);
   const X = extras.filter(e => e.date >= wk[0].d && e.date <= wk[6].d), P = D.clamp;
+  Object.entries(U).forEach(([d, L]) => { if (L.some(u => u.item)) logs.add(d); }); // ✓ sur le jour : la montre a vu la séance
+  const gm = GM.on(), Uh = GM.unidas([w], extras)[w.d] || [], conEx = s && !s.fixed && !log && !Uh.some(u => u.item && s.t.startsWith('c-'));
+  const textos = X.filter(e => !Object.values(U).some(L => L.some(u => u.extra === e))), filas = GM.lista(wk, U) + textos.map(contada).join('');
+  const amanecer = gm ? H('¿cómo amaneciste?', rc?.hora ? 'garmin · ' + rc.hora : '⌚ garmin') + GM.aros(rc || {}) + `<p class="muted" style="margin:0">${D.bajo(rc) ? 'recuperación baja : hoy, más suave.' : rc?.bb || rc?.sl ? 'bien : sesión normal.' : 'todavía sin datos de hoy : sincroniza tu reloj.'}</p><details><summary class="muted">corregir a mano</summary>${recupForm(rc)}</details>` : H('¿cómo amaneciste?') + recupForm(rc);
   const tIdx = D.CH.tirage.indexOf('tr1'), tp = pTiron(c);
-  return `${vacio(c) ? primera() : ''}<div class="dp-grid">${hero(c, w, s, log)}
-    <section class="card s7">${s && !s.fixed && !log ? H('los ejercicios', s.ex.length) + s.ex.map((x, i) => exRow(x, i)).join('') : H('¿cómo amaneciste?') + recupForm(rc)}</section>
+  return `${vacio(c) ? primera() : ''}${GM.aviso()}<div class="dp-grid">${hero(c, w, s, log, Uh)}
+    <section class="card s7">${conEx ? H('los ejercicios', s.ex.length) + s.ex.map((x, i) => exRow(x, i)).join('') : amanecer}</section>
     <section class="card">${H(ui.off ? `semana del ${fmt(wk[0].d)}` : 'esta semana', `<button class="dp-link" data-act="dpOff" data-v="-1" aria-label="semana anterior">‹</button> &nbsp; ${ui.off ? '<button class="dp-link" data-act="dpOff" data-v="0">hoy</button> &nbsp; ' : ''}<button class="dp-link" data-act="dpOff" data-v="1" aria-label="semana siguiente">›</button>`)}
       <div class="dp-wk">${wk.map((x, i) => dia(x, i, logs)).join('')}</div>${sel ? detalle(c, sel, B) : ''}</section>
-    <section class="card s4">${H('carga de la semana', cg.nivel)}${Object.entries(D.ZN).map(([k, [n, col]]) => `<div class="dp-z" style="--gc:${col}"><span>${n}</span>${bar(Math.round(P(cg.z[k] / 14, 0, 1) * 100), col)}</div>`).join('')}</section>
-    <section class="card s4">${H('objetivo', '<button class="dp-link" data-act="dpTab" data-v="objetivos">objetivos ›</button>')}<div class="stat">${tp}%</div><b>${c.lv.tirage >= tIdx ? 'dominadas' : 'primera dominada'}</b><div class="muted" style="margin-bottom:8px">etapa ${c.lv.tirage + 1} de 7</div>${bar(tp)}<div class="muted">ahora : ${D.E[D.CH.tirage[c.lv.tirage]].n}</div></section>
-    <section class="card s4">${s && !s.fixed && !log ? H('¿cómo amaneciste?') + recupForm(rc) : H('recuperación') + `<p class="muted">${D.bajo(rc) ? 'baja : hoy, suave.' : 'escucha tu cuerpo, el descanso también cuenta.'}</p>`}</section>
+    ${gm ? `${conEx ? `<section class="card s5">${amanecer}</section>` : ''}<section class="card ${conEx ? 's7' : ''}">${H('lo que hiciste', ui.off ? 'esa semana' : 'esta semana')}${filas || '<p class="muted">nada todavía. tus actividades llegan solas.</p>'}</section>` : ''}
+    <section class="card ${gm ? 's6' : 's4'}">${H('carga de la semana', cg.nivel)}${Object.entries(D.ZN).map(([k, [n, col]]) => `<div class="dp-z" style="--gc:${col}"><span>${n}</span>${bar(Math.round(P(cg.z[k] / 14, 0, 1) * 100), col)}</div>`).join('')}</section>
+    <section class="card ${gm ? 's6' : 's4'}">${H('objetivo', '<button class="dp-link" data-act="dpTab" data-v="objetivos">objetivos ›</button>')}<div class="stat">${tp}%</div><b>${c.lv.tirage >= tIdx ? 'dominadas' : 'primera dominada'}</b><div class="muted" style="margin-bottom:8px">etapa ${c.lv.tirage + 1} de 7</div>${bar(tp)}<div class="muted">ahora : ${D.E[D.CH.tirage[c.lv.tirage]].n}</div></section>
+    ${gm ? '' : `<section class="card s4">${conEx ? amanecer : H('recuperación') + `<p class="muted">${D.bajo(rc) ? 'baja : hoy, suave.' : 'escucha tu cuerpo, el descanso también cuenta.'}</p>`}</section>`}
     <section class="card" id="dpContar">${H('cuenta tu sesión', 'se analiza aquí, por palabras clave')}
       <form data-form="dpExtra" class="add"><textarea name="txt" data-input="dpTxt" rows="2" placeholder="ej. 4 vueltas de 1 km + sled + wall balls, 70 min, muy duro">${esc(ui.txt)}</textarea>
       <div class="add-row"><select name="day" aria-label="día">${wk.map((x, i) => `<option value="${x.d}" ${x.d === todayIso() || (ui.off && !i) ? 'selected' : ''}>${DL[i]} ${+x.d.slice(8)}</option>`).join('')}</select><button class="btn primary">añadir</button></div></form>
-      ${X.map(e => `<div class="dp-ex"><div><b>${DS[(parseIso(e.date).getDay() + 6) % 7]} ${+e.date.slice(8)} · ${esc((e.hit || []).join(' · ') || 'sesión')}</b><small>${[e.km ? e.km + ' km' : '', e.min ? e.min + ' min' : '', 'intensidad ' + e.i + '/10'].filter(Boolean).join(' · ')}</small></div><button class="ico dp-dose" data-act="dpDel" data-id="${e.id}" aria-label="borrar">×</button></div>`).join('')}</section></div>`;
+      ${gm ? '' : filas}</section></div>`;
 }
+const contada = e => `<div class="dp-ex"><div><b>${DS[(parseIso(e.date).getDay() + 6) % 7]} ${+e.date.slice(8)} · ${esc((e.hit || []).join(' · ') || 'sesión')}</b><small>${[e.km ? e.km + ' km' : '', e.min ? e.min + ' min' : '', 'intensidad ' + e.i + '/10'].filter(Boolean).join(' · ')}</small></div><button class="ico dp-dose" data-act="dpDel" data-id="${e.id}" aria-label="borrar">×</button></div>`;
 const recupForm = rc => `<form data-form="dpRecup"><div class="dp-rec"><label>body battery<input type="text" inputmode="numeric" name="bb" value="${esc(rc?.bb)}" placeholder="–"></label><label>horas de sueño<input type="text" inputmode="decimal" name="sl" value="${esc(rc?.sl)}" placeholder="–"></label><label>pulso en reposo<input type="text" inputmode="numeric" name="fc" value="${esc(rc?.fc)}" placeholder="–"></label></div>
   <div class="dlg-actions"><span class="muted" style="font-size:.82rem;margin-right:auto">${rc ? 'guardado hoy' : 'si es bajo, la sesión se suaviza'}</span><button class="btn small">guardar</button></div></form>`;
 const primera = () => `<section class="card" style="margin-bottom:14px"><b>primera vez</b><p style="margin:4px 0 10px">trae lo que ya tienes en tu app, o empieza de cero : tu material, tus deportes y tus objetivos.</p><button class="btn primary" data-act="dpTab" data-v="ajustes">abrir ajustes</button></section>`;
@@ -106,7 +119,7 @@ function vObj(c) {
   const g = c.goals, st = D.toS(g.start), cur = D.toS(g.current), tg = D.toS(g.target), W = byDate('dpeso'), last = W[W.length - 1];
   const kOk = !isNaN(cur) && !isNaN(tg), kp = !kOk ? 0 : cur <= tg ? 100 : isNaN(st) || st <= tg ? 0 : Math.round(D.clamp((st - cur) / (st - tg), 0, 1) * 100);
   const lost = W.length ? W[0].kg - last.kg : 0, sp = W.length > 1 ? (parseIso(last.date) - parseIso(W[0].date)) / 864e5 : 0, rate = sp >= 7 && lost > 0 ? lost / sp : .07;
-  const cg = D.carga(semana(c), db.all('dextra')), lv = c.lv.tirage, n = D.CH.tirage.indexOf('tr1'), tp = pTiron(c), dias = (n - lv) * 14 - ((c.st.tirage || {}).e || 0) * 5;
+  const wk = semana(c), ex = db.all('dextra'), cg = D.carga(wk, ex, GM.unidas(wk, ex)), lv = c.lv.tirage, n = D.CH.tirage.indexOf('tr1'), tp = pTiron(c), dias = (n - lv) * 14 - ((c.st.tirage || {}).e || 0) * 5;
   const card = (t, date, p, info, col, more = '') => `<section class="card s6 dp-obj">${H(t, date)}<div class="stat">${p}%</div>${bar(p, col)}<div class="muted">${info}</div>${more}</section>`;
   const falta = '<button class="dp-link" data-act="dpTab" data-v="ajustes">poner mi objetivo ›</button>';
   return `<div class="dp-grid">
@@ -168,7 +181,7 @@ function vCrono(c) {
 /* ---------- ajustes ---------- */
 function vAjustes(c) {
   const g = c.goals, opt = (L, v) => L.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('');
-  return `<div class="dp-grid"><section class="card s6">${H('mi material')}<div class="dp-chips">${Object.entries(D.EQN).map(([k, l]) => `<button class="chip ${c.eq[k] ? 'on' : ''}" data-act="dpEq" data-v="${k}" aria-pressed="${!!c.eq[k]}">${c.eq[k] ? '✓ ' : ''}${l}</button>`).join('')}</div></section>
+  return `<div class="dp-grid">${GM.tarjeta()}<section class="card s6">${H('mi material')}<div class="dp-chips">${Object.entries(D.EQN).map(([k, l]) => `<button class="chip ${c.eq[k] ? 'on' : ''}" data-act="dpEq" data-v="${k}" aria-pressed="${!!c.eq[k]}">${c.eq[k] ? '✓ ' : ''}${l}</button>`).join('')}</div></section>
     <section class="card s6">${H('mi ritmo')}<div class="fgrid"><label>duración de una sesión<select data-change="dpNum" data-k="min">${opt([15, 25, 35, 45].map(v => [v, v + ' min']), c.min)}</select></label><label>días de descanso por semana<select data-change="dpNum" data-k="rest">${opt([0, 1, 2, 3].map(v => [v, v]), c.rest)}</select></label></div></section>
     <section class="card">${H('deportes con hora fija', '<button class="dp-link" data-act="dpSpAdd">+ añadir</button>')}${c.sports.map((s, i) => `<div class="dp-sp-row"><select data-change="dpSp" data-i="${i}" data-k="tipo" aria-label="tipo">${opt(Object.entries(D.SPORTS).map(([k, x]) => [k, x.n]), s.tipo)}</select>
       <input type="text" data-change="dpSp" data-i="${i}" data-k="n" value="${esc(s.n)}" placeholder="nombre (opcional)" aria-label="nombre"><select data-change="dpSp" data-i="${i}" data-k="day" aria-label="día">${opt(DL.map((n, j) => [j, n]), s.day)}</select><input type="time" data-change="dpSp" data-i="${i}" data-k="time" value="${esc(s.time)}" aria-label="hora">
@@ -180,6 +193,7 @@ function vAjustes(c) {
 /* ---------- page ---------- */
 const TABS = [['hoy', 'hoy'], ['objetivos', 'objetivos'], ['progresion', 'progresión'], ['crono', 'cronómetro'], ['ajustes', 'ajustes']];
 function render() {
+  GM.auto();
   const c = cfg();
   return `<h1 class="title">nutrición & deporte</h1><p class="subtitle">tu semana se organiza sola alrededor de tus deportes y tu trabajo</p>
     <div class="filters" style="margin-top:0">${TABS.map(([k, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="dpTab" data-v="${k}">${l}${k === 'crono' && T.run ? ' ●' : ''}</button>`).join('')}</div>
@@ -192,6 +206,7 @@ export default {
   render,
   reset() { ui.ses = false; ui.tab = 'hoy'; ui.off = 0; ui.day = null; },
   actions: {
+    ...GM.actions,
     dpTab(el, ctx) { ui.tab = el.dataset.v; ctx.render(); window.scrollTo(0, 0); },
     dpOff(el, ctx) { ui.off = el.dataset.v === '0' ? 0 : ui.off + +el.dataset.v; ui.day = null; ctx.render(); },
     dpVer(el, ctx) { ui.day = ui.day === el.dataset.d ? null : el.dataset.d; ctx.render(); },
@@ -228,6 +243,7 @@ export default {
   },
   inputs: { dpTxt(el) { ui.txt = el.value; } },
   changes: {
+    ...GM.changes,
     dpNum(el, ctx) { save({ [el.dataset.k]: +el.value }); ctx.render(); toast('guardado'); },
     dpSp(el, ctx) { const k = el.dataset.k; sport(el.dataset.i, { [k]: k === 'day' ? +el.value : el.value.trim() }); if (el.tagName === 'SELECT') ctx.render(); },
   },

@@ -196,18 +196,23 @@ export function session(cfg, day, next, opts = {}) {
 }
 
 /* ---------- charge et km de la semaine ---------- */
-// une séance racontée remplace la séance fixe ou la course prévue ce jour-là (sinon elle compterait deux fois)
-export function carga(wk, extras) {
+// une séance racontée remplace la séance fixe ou la course prévue ce jour-là (sinon elle compterait deux fois).
+// montre garmin : `unidas` = { jour: [{ g, extra?, item? }] } (js/garmin.js) — reconnue = complète la séance, sinon = séance en plus.
+export function carga(wk, extras, unidas = {}) {
   const z = { jambes: 0, cardio: 0, haut: 0, epaules: 0, chevilles: 0 }; let km = 0;
+  const suma = (Z, i) => { for (const k in Z) z[k] = (z[k] || 0) + Z[k] * (i >= 8 ? 1 : .6); };
+  const corre = g => (/running|^run|treadmill/.test(g.tipo) ? +g.km || 0 : 0);
   wk.forEach(w => {
-    const X = extras.filter(e => e.date === w.d);
+    const X = extras.filter(e => e.date === w.d), U = unidas[w.d] || [];
     w.items.forEach(x => {
-      if (x.fixed ? X.length : KM[x.type] && X.some(e => e.km)) return;
+      const g = U.find(u => u.item === x)?.g;
+      if (!g && (x.fixed ? X.length : KM[x.type] && X.some(e => e.km))) return;
       const m = (x.fixed ? SPORTS[x.type].z : ZL[x.type]) || {};
       for (const k in m) z[k] += m[k];
-      km += (!x.fixed && KM[x.type]) || 0;
+      km += g ? corre(g) : (!x.fixed && KM[x.type]) || 0;
     });
-    X.forEach(e => { for (const k in e.z) z[k] = (z[k] || 0) + e.z[k] * (e.i >= 8 ? 1 : .6); km += +e.km || 0; });
+    X.forEach(e => { const g = U.find(u => u.extra === e)?.g; suma(e.z, e.i); km += (g && corre(g)) || +e.km || 0; });
+    U.filter(u => !u.extra && !u.item).forEach(u => { suma(u.g.z, u.g.i); km += corre(u.g); });
   });
   const t = Object.values(z).reduce((a, b) => a + b, 0);
   return { z, km: Math.round(km * 10) / 10, nivel: t > 38 ? 'alta' : t > 26 ? 'moderada' : 'ligera' };
