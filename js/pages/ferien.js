@@ -2,6 +2,7 @@
 import * as db from '../db.js';
 import * as M from '../model.js';
 import { esc, fmt, iso, today, todayIso, addDays, parseIso, mondayOf, hhmm, toast, vorOrtIch } from '../util.js';
+import { importBlock } from './absenzimport.js';
 import { STD_FEIERTAGE, datumIn, feiertagAm, bruecken } from '../feiertage.js';
 
 const WT = ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'];
@@ -68,7 +69,7 @@ export function kalenderCard() {
     ${auswahl(abs, rennen)}
     <div class="yc-ms">${[...Array(12)].map((_, i) => monat(new Date(y0, m0 + i, 1), abs, rennen)).join('')}</div>
     <div class="yc-leg muted"><span><i class="fei"></i>feiertag</span><span><i class="ferien"></i>ferien</span><span><i class="krank"></i>krank</span><span><i class="kompensation"></i>kompensation</span><span><i class="ferien halb"></i>½ tag</span><span><i class="dot"></i>rennen / einsatz</span></div>
-    ${feierListe()}</div>`;
+    ${importBlock()}${feierListe()}</div>`;
 }
 
 /* ---------- brücken ---------- */
