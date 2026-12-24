@@ -8,6 +8,7 @@
   --ligne-douce: #F5EEF2;
   --vert: #8FCBA0;
   --vert-pale: #E8F6EB;
+  --rose: #D98DAE;
   --rouge: #D9898F;
   --rouge-pale: #FBECEC;
   --jaune-pale: #FFF6DC;
@@ -317,6 +318,23 @@ details summary { cursor: pointer; color: var(--acc-fonce); margin: 6px 0; }
 .fin-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .82rem; color: var(--gris); margin-top: 10px; }
 .fin-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; position: static; }
 .fin-legend .fin-full-l { border-top: 2px dashed var(--rose); height: 0; border-radius: 0; }
+/* prognose (finanzen) */
+.prog { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.prog-ziel { background: var(--acc-doux); border-radius: 12px; padding: 10px 14px; margin-bottom: -4px; }
+.prog > div:not(.prog-ziel) { padding-top: 10px; }
+.prog-note { font-size: .82rem; color: var(--gris); margin: 10px 0 0; }
+.prog-bar { position: relative; display: flex; height: 22px; margin-top: 18px; background: var(--ligne-douce); border-radius: 8px; }
+.prog-bar i { height: 100%; border-radius: 0; }
+.prog-bar i:first-child { border-radius: 8px 0 0 8px; }
+.prog-bar b { position: absolute; top: -5px; bottom: -5px; border-left: 2px dashed var(--rose); }
+.prog-plus { background: var(--vert); }
+.prog-res { margin: 10px 0 4px; }
+.prog-sl { display: flex; align-items: center; gap: 10px; color: var(--gris); font-size: .88rem; }
+.prog-sl input { flex: 1; min-width: 0; height: 24px; background: none; appearance: none; -webkit-appearance: none; }
+.prog-sl input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--ligne); }
+.prog-sl input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--ligne); }
+.prog-sl input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--vert); }
+.prog-sl input::-moz-range-thumb { width: 20px; height: 20px; border: none; border-radius: 50%; background: var(--vert); }
 .fin-tbl { width: 100%; border-collapse: collapse; }
 .fin-tbl td { padding: 7px 4px; border-bottom: 1px solid var(--ligne-douce); }
 .fin-tbl td.num { text-align: right; white-space: nowrap; }

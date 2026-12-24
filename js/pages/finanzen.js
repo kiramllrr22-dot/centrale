@@ -7,7 +7,7 @@ import { pieCard } from '../widgets.js';
 
 const ROLLEN = ['EL', 'AU', 'ZM', 'TM', 'AM'];
 const MONATE = ['jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'];
-const ui = { year: today().getFullYear(), month: null, edit: null, showCfg: false };
+const ui = { year: today().getFullYear(), month: null, plus: null, edit: null, showCfg: false };
 const chf = n => (Math.round(n * 100) / 100).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const chf0 = n => Math.round(n).toLocaleString('de-CH');
 
@@ -69,7 +69,61 @@ function einsatzTable(title, list, empty) {
       <td style="white-space:nowrap"><button class="ico" data-act="editEinsatz" data-id="${e.id}" aria-label="bearbeiten">✎</button><button class="ico" data-act="delEinsatz" data-id="${e.id}" aria-label="löschen">✕</button></td></tr>`).join('')}</table>` : `<p class="muted">${empty}</p>`}</div>`;
 }
 
+/* ---------- prognose : ce qu'il manque pour 100 % à la fin de l'année, en tm-tagen ---------- */
+// calcul seul ; null si l'année est déjà payée ou si aucun lohn n'est saisi
+export function prognose(year) {
+  const f = fin(), last = stichtag(year, 11), now = todayIso();
+  if (last < now) return null;
+  const letzter = [...f.salaries].filter(s => +s.year100).sort((a, b) => (b.from || '').localeCompare(a.from || ''))[0];
+  if (!letzter) return { fehlt: 'lohn' };
+  let annahme = false;
+  const rows = monthRows(year).map(r => {
+    if (r.L || `${r.ym}-15` < (letzter.from || '')) return r;
+    annahme = true; // lohn pas encore saisi pour ce mois : le dernier connu continue
+    return { ...r, L: { fix: +letzter.year100 * (+letzter.grade / 100) / 12, full: +letzter.year100 / 12 } };
+  }).filter(r => r.L);
+  const n = rows.length, sum = g => rows.reduce((a, r) => a + g(r), 0);
+  const fix = sum(r => r.L.fix), voll = sum(r => r.L.full), geplant = sum(r => r.p), list = rows.flatMap(r => r.list);
+  // tarif tm (ganzer tag) : moyenne des mois restants, sinon le dernier tarif connu
+  const tarif = d => +f.rates.find(r => inRange(r, d))?.TM?.[0] || 0;
+  let tm = rows.map(r => r.ym + '-15').filter(d => d >= now.slice(0, 8) + '01').map(tarif).filter(Boolean);
+  if (!tm.length) { const r = [...f.rates].filter(r => +r.TM?.[0]).sort((a, b) => (b.from || '').localeCompare(a.from || ''))[0]; if (r) { tm = [+r.TM[0]]; annahme = true; } }
+  const proTag = tm.length ? tm.reduce((a, b) => a + b, 0) / tm.length : 0;
+  const tage = x => proTag ? Math.max(0, Math.ceil((voll - fix - x) / proTag - 1e-9)) : null;
+  return { n, fix, voll, geplant, proTag, annahme, last, einsaetze: list.length,
+    ohneTarif: list.filter(e => e.betragFix == null && isPauschalTag(e) && !f.rates.some(r => inRange(r, e.date))).length,
+    tageOhne: tage(0), tageNoch: tage(geplant), restMonate: Math.max(1, rows.filter(r => stichtag(year, r.i) >= now).length) };
+}
+
 /* ---------- vues ---------- */
+// partie de la carte qui suit le curseur (« + n tm-tage »)
+function progSim(P, plus) {
+  const x = P.fix + P.geplant + plus * P.proTag, max = Math.max(P.voll * 1.05, x), w = v => (v / max * 100).toFixed(2) + '%';
+  return `<div class="prog-bar"><i class="fin-fix" style="width:${w(P.fix)}"></i><i class="fin-p" style="width:${w(P.geplant)}"></i><i class="prog-plus" style="width:${w(plus * P.proTag)}"></i><b style="left:${w(P.voll)}"></b></div>
+    <p class="prog-res">mit <b class="num">${plus}</b> zusätzlichen tm-tagen : ø <b class="num">${Math.floor(x / P.voll * 1000 + 1e-6) / 10} %</b> · brutto <b class="num">${chf0(x / P.n)}</b> / monat · netto ≈ <b class="num">${chf0(netto(x / P.n))}</b></p>`;
+}
+function progCard(P) {
+  if (!P) return '';
+  const head = `<h2 class="sec" style="margin-top:0">prognose ${ui.year} <small>ø bis ende jahr</small></h2>`;
+  if (P.fehlt) return `<div class="card" style="margin-top:14px">${head}<p class="hint">zuerst den lohn eintragen (unten, « tarife & lohn »).</p></div>`;
+  const pct = x => Math.floor(x / P.voll * 1000 + 1e-6) / 10 + ' %', plus = Math.min(ui.plus ?? P.tageNoch ?? 0, progMax(P));
+  const box = (t, x, sub) => `<div><div class="stat-label">${t}</div><div class="stat num">${chf0(x / P.n)}</div><div class="stat-label">brutto / monat · netto ≈ ${chf0(netto(x / P.n))}<br>${pct(x)} vom 100 %-lohn${sub}</div></div>`;
+  return `<div class="card" style="margin-top:14px">${head}
+    <div class="prog">
+      ${box('ganz ohne einsätze', P.fix, '')}
+      ${box(`mit geplanten einsätzen (${P.einsaetze})`, P.fix + P.geplant, '')}
+      <div class="prog-ziel"><div class="stat-label">für 100 % fehlen noch</div><div class="stat num">${P.tageNoch == null ? '—' : P.tageNoch ? P.tageNoch + ' tm-tage' : 'erreicht ✓'}</div>
+        <div class="stat-label">${P.tageNoch == null ? 'tarif tm fehlt' : P.tageNoch ? `≈ ${(P.tageNoch / P.restMonate).toFixed(1).replace('.', ',')} pro monat<br>` : ''}${P.tageNoch != null ? `ohne die geplanten einsätze wären es ${P.tageOhne}` : ''}</div></div>
+    </div>
+    ${P.proTag ? `<div id="progSim">${progSim(P, plus)}</div>
+    <label class="prog-sl"><span>+ tm-tage</span><input type="range" min="0" max="${progMax(P)}" value="${plus}" data-input="progPlus" aria-label="zusätzliche tm-tage"></label>` : ''}
+    <div class="fin-legend"><span><i class="fin-fix"></i> fixlohn</span><span><i class="fin-p"></i> geplante einsätze</span><span><i class="prog-plus"></i> zusätzliche tm-tage</span><span><i class="fin-full-l"></i> 100 %-lohn</span></div>
+    ${P.ohneTarif ? `<p class="warn">${P.ohneTarif} geplante einsätze haben noch keinen tarif und zählen mit 0.</p>` : ''}
+    <p class="prog-note">1 tm-tag = ganzer tag fr–so oder feiertag (chf ${chf0(P.proTag)}). zählt bis zum stichtag ${fmt(P.last)}, spätere einsätze kommen in den januar.${P.annahme ? ' lohn oder tarif noch nicht eingetragen : der letzte bekannte wird verwendet.' : ''} <button class="btn small" data-act="showCfg">tarife & lohn anpassen</button></p>
+  </div>`;
+}
+const progMax = P => Math.max(10, Math.ceil((P.tageNoch || 0) * 1.4));
+
 function bars(rows) {
   const max = Math.max(1, ...rows.map(r => Math.max(r.brutto, r.L?.full || 0)));
   return `<div class="fin-bars">${rows.map(r => {
@@ -155,7 +209,7 @@ function config() {
 export default {
   render() {
     const f = fin(), rows = monthRows(ui.year), all = einsaetze().filter(e => lohnmonat(e).startsWith(ui.year + '-'));
-    const totalP = rows.reduce((a, r) => a + r.p, 0), withL = rows.filter(r => r.L && r.ym <= todayIso().slice(0, 7));
+    const totalP = rows.reduce((a, r) => a + r.p, 0), kommt = ui.year > today().getFullYear(), withL = rows.filter(r => r.L && (kommt || r.ym <= todayIso().slice(0, 7)));
     const avg = withL.length ? withL.reduce((a, r) => a + r.pct, 0) / withL.length : null;
     const avgB = withL.length ? withL.reduce((a, r) => a + r.brutto, 0) / withL.length : null;
     const avgN = withL.length ? withL.reduce((a, r) => a + (f.paid?.[r.ym] ?? netto(r.brutto)), 0) / withL.length : null;
@@ -171,10 +225,11 @@ export default {
     <div class="grid">
       <div class="card"><div class="stat num">${chf0(totalP)}</div><div class="stat-label">pauschalen ${ui.year} (chf)</div></div>
       <div class="card"><div class="stat num">${pad(all.length)}</div><div class="stat-label">einsatztage</div></div>
-      <div class="card"><div class="stat num">${avg ? Math.round(avg * 100) + ' %' : '—'}</div><div class="stat-label">ø vom 100 %-lohn${withL.length ? ` · ${withL.length} monate` : ''}</div></div>
+      <div class="card"><div class="stat num">${avg ? Math.round(avg * 100) + ' %' : '—'}</div><div class="stat-label">ø vom 100 %-lohn${withL.length ? kommt ? ' · geplant' : ` · ${withL.length} monate` : ''}</div></div>
       <div class="card"><div class="stat num">${avgB ? chf0(avgB) : '—'}</div><div class="stat-label">ø brutto / monat${avgN ? ` · netto ≈ ${chf0(avgN)}` : ''}</div></div>
       <div class="card"><div class="stat num">${chf0(Object.entries(f.paid || {}).filter(([k]) => k.startsWith(ui.year + '-')).reduce((a, [, x]) => a + x, 0))}</div><div class="stat-label">ausbezahlt ${ui.year} (chf netto)</div></div>
     </div>
+    ${progCard(prognose(ui.year))}
     <div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">monate <small>klick auf einen monat für details</small></h2>${bars(rows)}</div>
     <div style="margin-top:14px">${monthDetail(cur)}</div>
     <div class="grid-2 pies" style="margin-top:14px">
@@ -193,7 +248,7 @@ export default {
     <div style="margin-top:14px">${ui.showCfg || noCfg ? config() : '<button class="btn small" data-act="showCfg">tarife & lohn bearbeiten</button>'}</div>`;
   },
   actions: {
-    yearMove(el, ctx) { ui.year += +el.dataset.n; ui.month = null; ctx.render(); },
+    yearMove(el, ctx) { ui.year += +el.dataset.n; ui.month = null; ui.plus = null; ctx.render(); },
     pickMonth(el, ctx) { ui.month = el.dataset.ym; ctx.render(); },
     editEinsatz(el, ctx) { ui.edit = el.dataset.id; ctx.render(); $('[data-form=saveEinsatz]')?.scrollIntoView({ block: 'center' }); },
     cancelEinsatz(el, ctx) { ui.edit = null; ctx.render(); },
@@ -204,7 +259,7 @@ export default {
       days.forEach(d => db.put('einsatz', { event: v.id, date: d, rolle: r, dauer: 'ganz', anreise: false, feiertag: false }));
       toast(`${days.length} einsatztag(e) hinzugefügt — dauer & anreise bei bedarf anpassen`); ctx.render();
     },
-    showCfg(el, ctx) { ui.showCfg = true; ctx.render(); },
+    showCfg(el, ctx) { ui.showCfg = true; ctx.render(); $('[data-form=saveCfg]')?.scrollIntoView({ block: 'start' }); },
     addRate(el, ctx) { saveCfgFrom(el.form); saveFin({ rates: [...fin().rates, { label: '', from: '', to: '' }] }); ctx.render(); },
     delRate(el, ctx) { saveCfgFrom(el.form); const r = [...fin().rates]; r.splice(+el.dataset.i, 1); saveFin({ rates: r }); ctx.render(); },
     addSal(el, ctx) { saveCfgFrom(el.form); saveFin({ salaries: [...fin().salaries, { label: '', from: '', to: '', year100: '', grade: 100 }] }); ctx.render(); },
@@ -233,7 +288,7 @@ export default {
     },
     saveCfg(form, ctx) { saveCfgFrom(form); toast('gespeichert'); ui.showCfg = false; ctx.render(); },
   },
-  inputs: { cfgPaste() { } },
+  inputs: { cfgPaste() { }, progPlus(el) { ui.plus = +el.value; $('#progSim').innerHTML = progSim(prognose(ui.year), ui.plus); } },
 };
 
 // relit le tableau des tarifs / salaires depuis le formulaire
