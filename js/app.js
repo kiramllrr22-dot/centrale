@@ -20,6 +20,7 @@ import presupuestoP from './pages/presupuesto.js';
 import casa from './pages/casa.js';
 import ideas from './pages/ideas.js';
 import boda from './pages/boda.js';
+import salud from './pages/deporte.js';
 import ssm from './pages/ssm.js';
 import wiki from './pages/wiki.js';
 import saison from './pages/saison.js';
@@ -33,9 +34,9 @@ const SPACES = {
     ['apercu', 'aperçu'], ['version', 'dernière version'], ['filrouge', 'fil rouge'], ['frise', 'frise & to-do'], ['refs', 'références']] },
   perso: { label: 'personal', lang: 'es', color: '#D98DAE', pages: [
     ['resumen', 'resumen'], ['timeline', 'timeline'], ['facturas', 'facturas'], ['calendario', 'calendario & plazos'],
-    ['presupuesto', 'presupuesto'], ['casa', 'casa'], ['ideas', 'ideas'], ['boda', 'boda'], ['salud', 'nutrición & deporte', 6]] },
+    ['presupuesto', 'presupuesto'], ['casa', 'casa'], ['ideas', 'ideas'], ['boda', 'boda'], ['salud', 'nutrición & deporte']] },
 };
-const PAGES = { uebersicht, ssm, wiki, saison, casa, ideas, boda, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
+const PAGES = { salud, uebersicht, ssm, wiki, saison, casa, ideas, boda, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen: resumenPage, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
 const SOON = {
   finanzen: ['einsätze & pauschalen aus den events (rolle → betrag automatisch)', 'tarife trainee bis 31.07.26 / junior ab 01.08.26', 'kuchendiagramme pro monat & jahr, vergleich mit 100 %-lohn', 'spesen : ticket fotografieren → formular .xlsx herunterladen'],
   durchfuehrung: ['ein blatt pro event, aus einer vorlage erzeugt', 'füllt sich automatisch mit „vor ort“-punkten und aufgaben', 'pdf für den einsatz'],
@@ -46,7 +47,7 @@ const SOON = {
   apercu: ['avancement global et par chapitre (calculé automatiquement)'], version: ['ta dernière version du mémoire, toujours au même endroit'],
   filrouge: ['les corrections à faire, cochables, reprises de ton fil rouge'], frise: ['frise chronologique jusqu\'à la remise', 'to-do du mémoire'],
   resumen: ['tu espacio personal'], tareas: ['lista de tareas personales'], facturas: ['facturas pendientes con fecha límite'], presupuesto: ['seguimiento del presupuesto (cifrado)'],
-  calendario: ['calendario personal'], plazos: ['plazos importantes'], salud: ['por definir juntas : qué quieres seguir (comidas, entrenos, objetivos)'],
+  calendario: ['calendario personal'], plazos: ['plazos importantes'],
 };
 
 const nav = local.get('nav', { space: 'work', page: { work: 'uebersicht', acad: 'apercu', perso: 'resumen' } });
