@@ -92,6 +92,16 @@ export function sollOf(d, abs) {
   if (!a || a.art === 'kompensation') return base * (1 - frei);
   return base * (1 - (a.art === 'feiertag' ? Math.max(frei, wert(a)) : Math.min(1, frei + wert(a))));
 }
+// objectif de chaque jour de la semaine (lun–dim) et de la semaine : heures par semaine moins ce que les fériés et absences enlèvent
+export function weekSoll(monday = mondayOf(today())) {
+  const abs = {}; absenzen().forEach(a => { abs[a.date] = a; });
+  return [0, 1, 2, 3, 4, 5, 6].map(i => sollOf(iso(addDays(monday, i)), abs));
+}
+export function weekZiel(monday) {
+  const { weekTarget, dayTarget } = settings(), frei = 5 * dayTarget - weekSoll(monday).reduce((a, b) => a + b, 0);
+  return Math.max(0, frei > 5 * dayTarget - 1e-6 ? 0 : weekTarget - frei);
+}
+export const weekQuote = (h, ziel) => ziel > 0 ? h / ziel : 1; // semaine entièrement libre = objectif atteint
 // vacances : ce qu'un jour « ferien » coûte vraiment (0 le week-end ou un férié, au plus ½ si férié l'après-midi)
 export const feiertag = d => feiertagAm(settings().feiertage, d);
 export function ferienWert(a) {

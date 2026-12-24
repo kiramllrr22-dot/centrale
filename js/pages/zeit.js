@@ -56,7 +56,8 @@ function colorOf(e) {
 }
 const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 function weekCalendar(monday, days, wh) {
-  const m0 = iso(monday), end = iso(addDays(monday, 7)), st = M.settings();
+  const soll = M.weekSoll(monday);
+  const m0 = iso(monday), end = iso(addDays(monday, 7));
   const E = M.entries().filter(e => e.date >= m0 && e.date < end);
   const timed = E.filter(e => e.von && e.bis);
   let a = 7 * 60, b = 18 * 60;
@@ -73,9 +74,9 @@ function weekCalendar(monday, days, wh) {
       return `<button class="zk-block ${size}" data-act="editEntry" data-id="${e.id}" style="top:${y(s)}px;height:${hpx}px;--c:${c}" title="${esc(e.von)}–${esc(e.bis)} · ${esc(p ? shortOdoo(p) : 'zu klassieren')} · ${esc(shortTask(e.task))}${e.desc && e.desc !== '/' ? ' · ' + esc(e.desc) : ''}">
         <b>${esc(p ? shortOdoo(p) : '⚠ zu klassieren')}</b><span>${esc(shortTask(e.task))}</span><small>${esc(e.von)}–${esc(e.bis)}</small></button>`;
     }).join('');
-    const ok = h >= st.dayTarget - 0.01, fei = i < 5 && M.feiertag(d);
+    const ok = h > 0 && h >= soll[i] - 0.01, fei = i < 5 && M.feiertag(d);
     return `<div class="zk-col ${d === todayIso() ? 'today' : ''} ${ui.day === d ? 'sel' : ''}">
-      <button class="zk-head" data-act="zDay" data-d="${d}"><b>${WD[i]} ${d.slice(8)}|${d.slice(5, 7)}</b><span class="num ${ok ? 'ok' : ''}" ${fei ? `title="feiertag : ${esc(fei.name)}"` : ''}>${fei && !h ? `${esc(fei.name)}${fei.halb ? ' ½' : ''}` : hhmm(h)}</span><i style="width:${Math.min(100, h / st.dayTarget * 100)}%"></i></button>
+      <button class="zk-head" data-act="zDay" data-d="${d}"><b>${WD[i]} ${d.slice(8)}|${d.slice(5, 7)}</b><span class="num ${ok ? 'ok' : ''}" ${fei ? `title="feiertag : ${esc(fei.name)}"` : ''}>${fei && !h ? `${esc(fei.name)}${fei.halb ? ' ½' : ''}` : hhmm(h)}</span><i style="width:${soll[i] ? Math.min(100, h / soll[i] * 100) : h ? 100 : 0}%"></i></button>
       ${uH ? `<div class="zk-untimed" style="height:${uH}px">${untimed.map(e => `<button data-act="editEntry" data-id="${e.id}" style="--c:${colorOf(e)}" title="ohne uhrzeit">${esc(shortOdoo(M.projectOf(e) || '') || '⚠')} · ${hhmm(e.h)}</button>`).join('')}</div>` : ''}
       <div class="zk-body" style="height:${span / 60 * H}px">${hours.map(m => `<i class="zk-line" style="top:${y(m)}px"></i>`).join('')}${blocks}</div></div>`;
   }).join('');
@@ -161,7 +162,7 @@ export default {
     const monday = ui.monday || mondayOf(today()), m0 = iso(monday), end = iso(addDays(monday, 7));
     const isThisWeek = m0 === iso(mondayOf(today()));
     const st = M.settings(), t = M.timer();
-    const wh = M.weekHours(monday), total = wh.reduce((a, b) => a + b, 0);
+    const wh = M.weekHours(monday), total = wh.reduce((a, b) => a + b, 0), soll = M.weekSoll(monday), ziel = M.weekZiel(monday), quote = M.weekQuote(total, ziel);
     const days = wh[5] || wh[6] ? 7 : 5, max = Math.max(st.dayTarget + 1, ...wh);
     const list = M.entries().filter(e => e.date >= m0 && e.date < end && (!ui.day || e.date === ui.day)).sort((a, b) => b.date.localeCompare(a.date) || String(b.von || '').localeCompare(String(a.von || '')));
     const ed = ui.editEntry ? db.get(ui.editEntry) : null;
@@ -186,9 +187,9 @@ export default {
           <span class="runtime" id="runtime">${runtimeStr()}</span><span class="runlabel">${t.running ? 'läuft seit ' + new Date(t.start).toTimeString().slice(0, 5) : ''}</span></div>
       </form>
       <div class="card plant-card">
-        <h2 class="sec" style="margin-top:0;width:100%">dein ei <small class="num">${hhmm(total)} / ${hhmm(st.weekTarget)}</small></h2>
-        ${eggSVG(total / st.weekTarget, total - st.weekTarget, iso(monday))}
-        <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${total >= st.weekTarget ? `ein ${dinoOf(iso(monday))[0]} ist geschlüpft${total - st.weekTarget >= 1 ? ` · +${Math.floor(total - st.weekTarget)} farn${total - st.weekTarget >= 2 ? 'e' : ''} für deine überstunden` : ''}` : `${eggText(total / st.weekTarget)} · noch ${hhmm(st.weekTarget - total)} bis zum schlüpfen`}</p>
+        <h2 class="sec" style="margin-top:0;width:100%">dein ei <small class="num">${hhmm(total)} / ${hhmm(ziel)}</small></h2>
+        ${eggSVG(quote, total - ziel, iso(monday))}
+        <p class="muted" style="text-align:center;font-size:.9rem;margin:4px 0 0">${quote >= 1 ? `ein ${dinoOf(iso(monday))[0]} ist geschlüpft${total - ziel >= 1 ? ` · +${Math.floor(total - ziel)} farn${total - ziel >= 2 ? 'e' : ''} für deine überstunden` : ''}` : `${eggText(quote)} · noch ${hhmm(ziel - total)} bis zum schlüpfen`}</p>
       </div>
     </div>
 
@@ -198,8 +199,8 @@ export default {
       ${isThisWeek ? '' : '<button class="btn small" data-act="weekNow">diese woche</button>'}</div>
     <div class="filters" style="margin:0 0 8px"><button class="${ui.view === 'kalender' ? 'on' : ''}" data-act="zView" data-v="kalender">kalender</button><button class="${ui.view === 'balken' ? 'on' : ''}" data-act="zView" data-v="balken">balken</button></div>
     ${ui.view === 'kalender' ? `<div class="card" style="overflow-x:auto">${weekCalendar(monday, days, wh)}</div>` : `<div class="card">
-      <div class="week-bars" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map(h => `<div style="height:100%" title="${hhmm(h)}"><i style="height:${h / max * 100}%"></i><span class="target" style="bottom:${st.dayTarget / max * 100}%"></span></div>`).join('')}</div>
-      <div class="week-lbl" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<span>${WD[i]} · ${hhmm(h)}</span>`).join('')}</div>
+      <div class="week-bars" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<div style="height:100%" title="${hhmm(h)} / ${hhmm(soll[i])}"><i style="height:${h / max * 100}%"></i>${soll[i] ? `<span class="target" style="bottom:${soll[i] / max * 100}%"></span>` : ''}</div>`).join('')}</div>
+      <div class="week-lbl" style="grid-template-columns:repeat(${days},1fr)">${wh.slice(0, days).map((h, i) => `<span>${WD[i]} · ${i < 5 && !soll[i] && !h ? 'frei' : hhmm(h)}${i < 5 && soll[i] && soll[i] < st.dayTarget - 0.01 ? ` / ${hhmm(soll[i])}` : ''}</span>`).join('')}</div>
     </div>`}
 
     ${ueberCard()}

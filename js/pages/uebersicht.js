@@ -12,9 +12,9 @@ const ui = { month: null, bilanz: null };
 
 // bilan du vendredi : s'ouvre tout seul ven–dim, sinon par le bouton
 function bilanz() {
-  const st = M.settings(), mon = mondayOf(today()), m0 = iso(mon), sun = iso(addDays(mon, 6));
+  const mon = mondayOf(today()), m0 = iso(mon), sun = iso(addDays(mon, 6));
   const nm0 = iso(addDays(mon, 7)), nm1 = iso(addDays(mon, 13));
-  const h = M.weekHours().reduce((a, b) => a + b, 0), diff = h - st.weekTarget;
+  const h = M.weekHours().reduce((a, b) => a + b, 0), ziel = M.weekZiel(mon), diff = h - ziel;
   const known = new Set(M.odooProjects());
   const notExp = M.entries().filter(e => !e.exported && e.date <= todayIso()), notExpH = notExp.reduce((a, e) => a + e.h, 0);
   const zuKl = notExp.filter(e => !e.project || !known.has(e.project));
@@ -28,7 +28,7 @@ function bilanz() {
   const line = (ok, txt, act = '') => `<li class="${ok ? 'ok' : 'todo'}">${ok ? '✓' : '○'} ${txt}${act}</li>`;
   return `<div class="card bilanz"><h2 class="sec" style="margin-top:0">wochenbilanz · ${fmt(m0)} – ${fmt(sun)} <small><button class="btn small" data-act="bilanz" data-v="0">schliessen</button></small></h2>
     <div class="grid-2"><div><h3 class="sub" style="margin-top:0">diese woche</h3><ul class="bl">
-      ${line(diff >= -0.25, `${hhmm(h)} von ${hhmm(st.weekTarget)}${diff < -0.25 ? ` · es fehlen ${hhmm(-diff)}` : diff > 0.25 ? ` · ${hhmm(diff)} mehr` : ''}`)}
+      ${line(diff >= -0.25, `${hhmm(h)} von ${hhmm(ziel)}${diff < -0.25 ? ` · es fehlen ${hhmm(-diff)}` : diff > 0.25 ? ` · ${hhmm(diff)} mehr` : ''}`)}
       ${line(!notExp.length, notExp.length ? `${notExp.length} einträge (${hhmm(notExpH)}) noch nicht nach odoo exportiert` : 'alles nach odoo exportiert', notExp.length ? ' <button class="btn small" data-act="goto" data-pg="zeit">zeit öffnen</button>' : '')}
       ${zuKl.length ? line(false, `${zuKl.length} einträge « zu klassieren » (kein odoo-projekt)`) : ''}
       ${M.ueberSaldo() != null ? line(true, `überstunden-saldo ${(M.ueberSaldo() < 0 ? '−' : '+') + hhmm(Math.abs(M.ueberSaldo()))}`) : ''}
@@ -48,9 +48,9 @@ function bilanz() {
 export default {
   render() {
     const view = local.get('termView', 'liste');
-    const st = M.settings(), evs = M.myEvents();
+    const evs = M.myEvents();
     const todays = todayList().filter(t => !M.isDone(t));
-    const weekH = M.weekHours().reduce((a, b) => a + b, 0);
+    const weekH = M.weekHours().reduce((a, b) => a + b, 0), ziel = M.weekZiel(mondayOf(today())), quote = M.weekQuote(weekH, ziel);
     const next = evs.filter(e => e.date && daysTo(e.date) >= 0);
     const ms = evs.flatMap(e => (e.ms || []).filter(m => m.date).map(m => ({ e, l: m.label, dt: m.date })));
     // einsätze sans préparation (tm/am chez des collègues) : visibles dans les dates et le calendrier
@@ -70,7 +70,7 @@ export default {
     ${A.prioCard()}
     <div class="grid">
       <div class="card"><div class="stat num">${pad(todays.length)}</div><div class="stat-label">aufgaben heute / überfällig</div></div>
-      <div class="card"><div class="stat num">${hhmm(weekH)}</div><div class="stat-label">diese woche · ziel ${hhmm(st.weekTarget)}</div></div>
+      <div class="card"><div class="stat num">${hhmm(weekH)}</div><div class="stat-label">diese woche · ziel ${hhmm(ziel)}</div></div>
       ${(() => { const u = M.ueberSaldo(); return u == null ? '' : `<div class="card"><div class="stat num" ${u < 0 ? 'style="color:#C0587E"' : ''}>${(u < 0 ? '−' : '+') + hhmm(Math.abs(u))}</div><div class="stat-label">überstunden · ${inTagen(u)}</div></div>`; })()}
       <div class="card"><div class="stat num">${pad(next.length)}</div><div class="stat-label">kommende events</div></div>
     </div>
@@ -78,8 +78,8 @@ export default {
       <div class="card"><h2 class="sec" style="margin-top:0">${view === 'kalender' ? 'kalender' : 'nächste termine'}
         <span class="toggle"><button class="${view !== 'kalender' ? 'on' : ''}" data-act="termView" data-v="liste">liste</button><button class="${view === 'kalender' ? 'on' : ''}" data-act="termView" data-v="kalender">kalender</button></span></h2>
         ${termine}</div>
-      <div class="card plant-card"><h2 class="sec" style="margin-top:0;width:100%">dein ei</h2>${eggSVG(weekH / st.weekTarget, weekH - st.weekTarget, iso(mondayOf(today())))}<p class="muted" style="font-size:.85rem;margin:2px 0 0">${weekH >= st.weekTarget ? dinoOf(iso(mondayOf(today())))[0] + ' ist geschlüpft' + (weekH - st.weekTarget >= 1 ? ` · +${Math.floor(weekH - st.weekTarget)} farne` : '') : eggText(weekH / st.weekTarget)}</p>
-        <div class="muted">${Math.round(weekH / st.weekTarget * 100)} % der woche</div></div>
+      <div class="card plant-card"><h2 class="sec" style="margin-top:0;width:100%">dein ei</h2>${eggSVG(quote, weekH - ziel, iso(mondayOf(today())))}<p class="muted" style="font-size:.85rem;margin:2px 0 0">${quote >= 1 ? dinoOf(iso(mondayOf(today())))[0] + ' ist geschlüpft' + (weekH - ziel >= 1 ? ` · +${Math.floor(weekH - ziel)} farne` : '') : eggText(quote)}</p>
+        <div class="muted">${Math.round(quote * 100)} % der woche</div></div>
     </div>
     ${A.dueWaits().length ? `<h2 class="sec">heute nachfassen <small>${A.dueWaits().length}</small></h2>${A.dueWaits().map(w => A.waitRow(w)).join('')}` : ''}
     <h2 class="sec">heute</h2>${todays.map(taskRow).join('') ? `<div class="group">${todays.map(taskRow).join('')}</div>` : '<p class="muted">nichts mehr für heute ✿</p>'}`;
