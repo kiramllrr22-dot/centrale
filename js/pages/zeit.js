@@ -2,6 +2,7 @@ import * as db from '../db.js';
 import * as M from '../model.js';
 import { $, local, esc, fmt, iso, addDays, today, todayIso, mondayOf, hhmm, pad, parseDuration, shortOdoo, shortTask, download, toast, INTERN } from '../util.js';
 import { kalenderCard, brueckenCard, actions as feAct, forms as feForms, changes as feChg } from './ferien.js';
+import { actions as aiAct, changes as aiChg, files as aiFiles } from './absenzimport.js';
 import { eggSVG, eggText, pieCard, dinoOf, parkHTML } from '../widgets.js';
 
 const ui = { monday: null, editEntry: null, again: false, view: local.get('zeitView', 'kalender'), day: null };
@@ -236,7 +237,7 @@ export default {
     ${kalenderCard()}${ferienCard()}${brueckenCard()}`;
   },
   actions: {
-    ...feAct,
+    ...feAct, ...aiAct,
     toggleTimer(el, ctx) {
       const f = el.form, t = M.timer();
       if (t.running) { M.stopTimer(); toast('eintrag gespeichert ✿'); }
@@ -294,11 +295,12 @@ export default {
     },
   },
   changes: {
-    ...feChg,
+    ...feChg, ...aiChg,
     ferienAns(el, ctx) { const v = parseFloat(el.value); M.saveSettings({ ferien: { ...(M.settings().ferien || {}), [el.dataset.y]: isNaN(v) ? 20 : v } }); ctx.render(); },
     // changer projet / tâche pendant que le timer tourne
     timerForm(form) { const t = M.timer(); db.putSingle('timer', { ...t, ...readProject(form.proj.value), task: form.task.value }); },
   },
+  files: aiFiles,
   inputs: {
     timerDesc(el) { const t = M.timer(); db.putSingle('timer', { ...t, desc: el.value }); },
     projFilter,
