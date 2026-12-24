@@ -1,23 +1,24 @@
-// zeit → cartes « feiertage » (liste à valider) et « brücken » (propositions de vacances)
+// zeit → cartes « kalender » (fériés + absences sur 12 mois, liste des fériés repliée dessous) et « brücken » (propositions de vacances)
 import * as db from '../db.js';
 import * as M from '../model.js';
 import { esc, fmt, iso, today, todayIso, addDays, parseIso, mondayOf, hhmm, toast, vorOrtIch } from '../util.js';
-import { STD_FEIERTAGE, datumIn, bruecken } from '../feiertage.js';
+import { STD_FEIERTAGE, datumIn, feiertagAm, bruecken } from '../feiertage.js';
 
 const WT = ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'];
-const ui = { year: null, max: 10, all: false, open: false };
+const MON = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+const ART = ['ferien', 'krank', 'feiertag', 'kompensation'];
+const ui = { year: null, max: 10, all: false, open: false, off: 0, a: null, b: null }; // off = décalage du calendrier en mois · a, b = jours choisis
 const n1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
 const tag = n => `${n1(n)} ${n === 1 ? 'tag' : 'tage'}`;
 const wt = d => WT[parseIso(d).getDay()];
 const span = (a, b) => a === b ? `${wt(a)} ${fmt(a)}` : `${wt(a)} ${fmt(a).slice(0, 5)} – ${wt(b)} ${fmt(b)}`;
 
 /* ---------- feiertage ---------- */
-export function feierCard() {
+function feierListe() {
   const fe = M.settings().feiertage, list = fe?.list || STD_FEIERTAGE, y0 = today().getFullYear();
   const cell = (f, y) => { const d = datumIn(f, y); if (!d) return '<td class="num muted">—</td>'; return `<td class="num ${['sa', 'so'].includes(wt(d)) ? 'muted' : ''}">${wt(d)} ${fmt(d).slice(0, 5)}</td>`; };
-  return `<details class="card" style="margin-top:14px" ${!fe || ui.open ? 'open' : ''}><summary><b>feiertage</b> <small class="muted">${fe ? `aktiv ab ${fmt(fe.ab)} · ${list.filter(f => f.on).length} angekreuzt` : 'noch nicht aktiv'}</small></summary>
-    ${fe ? '' : '<p class="hint">liste aus odoo für 2026, die daten der nächsten jahre sind berechnet. bitte prüfen und übernehmen, vorher wird nichts gerechnet.</p>'}
-    <form data-form="feierSave">
+  return `<details ${ui.open ? 'open' : ''}><summary>feiertage anpassen <small class="muted">${fe ? `aktiv ab ${fmt(fe.ab)} · ${list.filter(f => f.on).length} angekreuzt` : 'noch nicht aktiv'}</small></summary>
+    <form data-form="feierSave" id="feierForm">
       <div style="overflow-x:auto"><table class="entries"><tr><th>frei</th><th>feiertag</th><th>${y0}</th><th>${y0 + 1}</th><th>½ tag</th><th></th></tr>
       ${list.map(f => `<tr><td><input type="checkbox" name="on:${esc(f.k)}" ${f.on ? 'checked' : ''} aria-label="${esc(f.name)} frei"></td><td>${esc(f.name)}${f.info ? ` <small class="muted">${esc(f.info)}</small>` : ''}</td>${cell(f, y0)}${cell(f, y0 + 1)}
         <td><input type="checkbox" name="halb:${esc(f.k)}" ${f.halb ? 'checked' : ''} aria-label="${esc(f.name)} halber tag"></td><td>${f.eigen ? `<button type="button" class="ico" data-act="feierDel" data-k="${esc(f.k)}" aria-label="löschen">✕</button>` : ''}</td></tr>`).join('')}</table></div>
@@ -32,6 +33,42 @@ function readList(form) {
   const name = form.neuName.value.trim(), date = form.neuDate.value;
   if (name && date) list.push({ k: 'x' + Date.now(), name, ...(form.neuJahr.checked ? { md: date.slice(5) } : { date }), on: true, halb: form.neuHalb.checked, eigen: true });
   return list;
+}
+
+/* ---------- kalender : fériés + absences ---------- */
+const zwischen = (a, b) => { const out = []; for (let d = parseIso(a); iso(d) <= b; d = addDays(d, 1)) out.push(iso(d)); return out; };
+const vorschau = { ab: todayIso(), list: STD_FEIERTAGE }; // fériés proposés, affichés en pointillé tant que la liste n'est pas validée
+// jours de la sélection où une absence peut être ajoutée : jours ouvrables, sans férié entier ni absence (sauf ½ ferien, à compléter)
+const offen = (days, abs) => days.filter(d => { const f = M.feiertag(d), a = abs[d]; return ![0, 6].includes(parseIso(d).getDay()) && !(f && !f.halb) && (!a || (a.art === 'ferien' && a.halb && !f)); });
+function monat(m, abs, rennen) {
+  const y = m.getFullYear(), mo = m.getMonth(), td = todayIso(), n = new Date(y, mo + 1, 0).getDate(), lead = (m.getDay() + 6) % 7, neu = !M.settings().feiertage;
+  const cells = [...Array(n)].map((_, i) => {
+    const d = iso(new Date(y, mo, i + 1)), we = (lead + i) % 7 > 4, f = neu ? feiertagAm(vorschau, d) : M.feiertag(d), a = we ? null : abs[d], R = rennen[d];
+    const voll = f && !f.halb, k = voll ? 'fei' : a ? a.art : f ? 'fei' : '', halb = k && !voll && (a ? a.halb : true);
+    const txt = [f && f.name + (f.halb ? ' ½' : ''), a && a.art + (a.halb ? ' ½' : ''), R && R.name].filter(Boolean).join(' · ');
+    return `<button type="button" class="yc-d ${we ? 'we' : ''} ${k} ${halb ? 'halb' : ''} ${k === 'fei' && neu ? 'vor' : ''} ${d === td ? 'today' : ''} ${ui.a && d >= ui.a && d <= ui.b ? 'sel' : ''}" data-act="ycDay" data-d="${d}" title="${esc(txt)}" aria-label="${wt(d)} ${fmt(d)}${txt ? ' ' + esc(txt) : ''}">${i + 1}${R ? `<i style="background:${esc(R.color)}"></i>` : ''}</button>`;
+  }).join('');
+  return `<div class="yc-m"><b>${MON[mo]} <small class="muted">${y}</small></b><div class="yc-g">${['m', 'd', 'm', 'd', 'f', 's', 's'].map(x => `<span>${x}</span>`).join('')}${'<span></span>'.repeat(lead)}${cells}</div></div>`;
+}
+function auswahl(abs, rennen) {
+  if (!ui.a) return '<p class="muted yc-panel">einen tag anklicken (und den letzten tag für mehrere), um etwas einzutragen, anzuschauen oder zu löschen.</p>';
+  const days = zwischen(ui.a, ui.b), O = offen(days, abs), da = days.filter(d => abs[d]), kurz = d => fmt(d).slice(0, 5);
+  const info = [...days.filter(d => M.feiertag(d)).map(d => `${kurz(d)} ${M.feiertag(d).name}${M.feiertag(d).halb ? ' ½' : ''}`), ...new Set(da.map(d => abs[d].art + (abs[d].halb ? ' ½' : ''))), ...new Set(days.filter(d => rennen[d]).map(d => rennen[d].name))];
+  return `<div class="yc-panel"><b>${span(ui.a, ui.b)}</b>${info.length ? ` <span class="muted">${info.map(esc).join(' · ')}</span>` : ''}
+    <div class="add-row" style="align-items:center">${O.length ? ART.map(a => `<button class="btn small" data-act="ycAdd" data-art="${a}">+ ${a}</button>`).join('') + '<label class="chk"><input type="checkbox" name="halb"> ½ tag</label>' : ''}
+      ${da.length ? '<button class="btn small" data-act="ycDel">eintrag löschen</button>' : ''}<button class="ico" data-act="ycClear" aria-label="auswahl aufheben">✕</button></div></div>`;
+}
+export function kalenderCard() {
+  const neu = !M.settings().feiertage, abs = absMap(), y0 = today().getFullYear(), m0 = today().getMonth() + ui.off, rennen = {}; // point = mes courses et mes einsätze
+  M.myEvents().filter(e => e.date).forEach(e => zwischen(e.date, e.dateEnd > e.date ? e.dateEnd : e.date).forEach(d => { rennen[d] ||= { name: e.name + (vorOrtIch(e) ? '' : ' (nicht vor ort)'), color: e.color || '#B8B2BE' }; }));
+  db.all('einsatz').filter(x => x.date).forEach(x => { const e = M.evById(x.event); rennen[x.date] ||= { name: e?.name || x.name || 'einsatz', color: e?.color || '#B8B2BE' }; });
+  return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">freie tage
+      <span class="yc-nav"><button class="btn small" data-act="ycMove" data-n="-6" aria-label="früher">‹</button>${ui.off ? '<button class="btn small" data-act="ycMove" data-n="0">heute</button>' : ''}<button class="btn small" data-act="ycMove" data-n="6" aria-label="später">›</button></span></h2>
+    ${neu ? '<div class="hint yc-neu">die feiertage (gestrichelt) zählen noch nicht. ab heute gelten lassen : <button class="btn small primary" form="feierForm">liste übernehmen</button></div>' : ''}
+    ${auswahl(abs, rennen)}
+    <div class="yc-ms">${[...Array(12)].map((_, i) => monat(new Date(y0, m0 + i, 1), abs, rennen)).join('')}</div>
+    <div class="yc-leg muted"><span><i class="fei"></i>feiertag</span><span><i class="ferien"></i>ferien</span><span><i class="krank"></i>krank</span><span><i class="kompensation"></i>kompensation</span><span><i class="ferien halb"></i>½ tag</span><span><i class="dot"></i>rennen / einsatz</span></div>
+    ${feierListe()}</div>`;
 }
 
 /* ---------- brücken ---------- */
@@ -96,6 +133,29 @@ export function brueckenCard() {
 }
 
 export const actions = {
+  ycMove(el, ctx) { ui.off = +el.dataset.n ? ui.off + +el.dataset.n : 0; ctx.render(); },
+  // 1er clic = un jour, 2e clic = jusqu'à ce jour, clic suivant = nouvelle sélection
+  ycDay(el, ctx) {
+    const d = el.dataset.d;
+    if (ui.a && ui.a === ui.b && d !== ui.a) [ui.a, ui.b] = [ui.a, d].sort(); else if (ui.a === d && ui.b === d) ui.a = ui.b = null; else ui.a = ui.b = d;
+    ctx.render();
+  },
+  ycClear(el, ctx) { ui.a = ui.b = null; ctx.render(); },
+  ycAdd(el, ctx) {
+    const abs = absMap(), art = el.dataset.art, halb = !!el.closest('.yc-panel').querySelector('[name=halb]')?.checked; let n = 0;
+    offen(zwischen(ui.a, ui.b), abs).forEach(d => {
+      if (abs[d]) { if (art !== 'ferien' || halb) return; db.put('absenz', { ...abs[d], halb: false }); } // ½ ferien complété
+      else db.put('absenz', { date: d, art, halb: halb || (art === 'ferien' && !!M.feiertag(d)?.halb) });
+      n++;
+    });
+    ui.a = ui.b = null; // sinon le clic suivant prolongerait la période
+    toast(n ? `${n} × ${art} eingetragen` : 'nichts eingetragen (schon vorhanden)'); ctx.render();
+  },
+  ycDel(el, ctx) {
+    const L = M.absenzen().filter(a => a.date >= ui.a && a.date <= ui.b);
+    if (L.length > 1 && !confirm(`${L.length} einträge löschen ?`)) return;
+    L.forEach(a => db.del(a.id)); ui.a = ui.b = null; ctx.render();
+  },
   feierDel(el, ctx) { const list = readList(el.form).filter(f => f.k !== el.dataset.k); M.saveSettings({ feiertage: { ...M.settings().feiertage, list } }); ui.open = true; ctx.render(); },
   brYear(el, ctx) { ui.year = +el.dataset.y; ui.all = false; ctx.render(); },
   brAll(el, ctx) { ui.all = !ui.all; ctx.render(); },
