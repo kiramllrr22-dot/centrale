@@ -20,6 +20,7 @@ import { timelinePage, facturasP, calendarioP } from './pages/perso.js';
 import presupuestoP from './pages/presupuesto.js';
 import casa from './pages/casa.js';
 import ideas from './pages/ideas.js';
+import listas from './pages/listas.js';
 import boda from './pages/boda.js';
 import salud from './pages/deporte.js';
 import ssm from './pages/ssm.js';
@@ -34,10 +35,10 @@ const SPACES = {
   acad: { label: 'académique', lang: 'fr', color: '#9A86C9', pages: [
     ['apercu', 'aperçu'], ['version', 'dernière version'], ['filrouge', 'fil rouge'], ['frise', 'frise & to-do'], ['refs', 'références']] },
   perso: { label: 'personal', lang: 'es', color: '#D98DAE', pages: [
-    ['resumen', 'resumen'], ['timeline', 'timeline'], ['facturas', 'facturas'], ['calendario', 'calendario & plazos'],
+    ['resumen', 'resumen'], ['listas', 'listas'], ['timeline', 'timeline'], ['facturas', 'facturas'], ['calendario', 'calendario & plazos'],
     ['presupuesto', 'presupuesto'], ['casa', 'casa'], ['ideas', 'ideas'], ['boda', 'boda'], ['salud', 'nutrición & deporte']] },
 };
-const PAGES = { salud, uebersicht, ssm, wiki, saison, casa, ideas, boda, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
+const PAGES = { salud, listas, uebersicht, ssm, wiki, saison, casa, ideas, boda, events, serien, aufgaben, zeit, finanzen, spesen, durchfuehrung, protokolle, prios, stnr, reglages, apercu: apercuPage, version: versionPage, filrouge: filrougePage, frise: frisePage, refs: refsPage, resumen, timeline: timelinePage, facturas: facturasP, calendario: calendarioP, presupuesto: presupuestoP };
 const SOON = {
   finanzen: ['einsätze & pauschalen aus den events (rolle → betrag automatisch)', 'tarife trainee bis 31.07.26 / junior ab 01.08.26', 'kuchendiagramme pro monat & jahr, vergleich mit 100 %-lohn', 'spesen : ticket fotografieren → formular .xlsx herunterladen'],
   durchfuehrung: ['ein blatt pro event, aus einer vorlage erzeugt', 'füllt sich automatisch mit „vor ort“-punkten und aufgaben', 'pdf für den einsatz'],
@@ -218,11 +219,11 @@ function showLogin(msg = '') {
 }
 applyTheme(); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 function start() { $('#login').hidden = true; $('#app').hidden = false; shortcut(); render(); db.sync(); }
-// raccourcis : ?go=gasto | notiz | timer | aufgabe (icône de l'app, ou raccourci ios « ouvrir l'url »)
+// raccourcis : ?go=gasto | notiz | timer | aufgabe | idea | listas (icône de l'app, ou raccourci ios « ouvrir l'url »)
 function shortcut() {
   const go = new URLSearchParams(location.search).get('go'); if (!go) return;
   history.replaceState(null, '', location.pathname);
-  const to = { idea: ['perso', 'ideas', '[data-form=iSave] [name=titulo]'], gasto: ['perso', 'presupuesto', '[data-form=gastoAdd] [name=monto]'], timer: ['work', 'zeit', null], aufgabe: ['work', 'aufgaben', '[data-form] [name=title]'] }[go];
+  const to = { listas: ['perso', 'listas', null], idea: ['perso', 'ideas', '[data-form=iSave] [name=titulo]'], gasto: ['perso', 'presupuesto', '[data-form=gastoAdd] [name=monto]'], timer: ['work', 'zeit', null], aufgabe: ['work', 'aufgaben', '[data-form] [name=title]'] }[go];
   if (go === 'notiz') return setTimeout(openNotes, 300);
   if (!to) return;
   nav.space = to[0]; nav.page[to[0]] = to[1]; local.set('nav', nav);
