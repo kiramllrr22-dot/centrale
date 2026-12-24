@@ -11,10 +11,11 @@ const ideas = () => db.all('idea').sort((a, b) => (b.created || '').localeCompar
 const fuente = l => /tiktok/i.test(l) ? 'tiktok' : /instagram/i.test(l) ? 'insta' : /pinterest|pin\.it/i.test(l) ? 'pinterest' : /youtu/i.test(l) ? 'youtube' : l ? 'link' : '';
 
 // image → jpeg réduit (dataurl)
-async function shrinkImg(file, max = 800, q = .78) {
+export async function shrinkImg(file, max = 800, q = .78) {
   const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
   const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
-  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const x = c.getContext('2d');
+  x.fillStyle = 'white'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); // fond blanc : une image transparente deviendrait noire
   return c.toDataURL('image/jpeg', q);
 }
 
