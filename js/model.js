@@ -82,7 +82,7 @@ export function projectOptions() {
 export function eventForProject(p) { return events().find(e => e.odoo === p) || null; }
 
 /* ---------- überstunden ---------- */
-// saldo = übertrag (au jour de départ) + Σ (heures saisies − soll) jusqu'à hier.
+// saldo = übertrag (au jour de départ) + Σ (heures saisies − soll) jusqu'à aujourd'hui compris, comme odoo : le soll du jour est retiré dès le matin.
 // soll : dayTarget lun–ven ; 0 le week-end, les jours fériés validés et les jours d'absence ferien/krank/feiertag (½ si halb). kompensation : soll reste, 0 h saisie.
 // férié de la liste + « feiertag » saisi à la main le même jour = compté une seule fois.
 export const absenzen = () => db.all('absenz');
@@ -115,15 +115,12 @@ export function ferienJahr(y) {
   const ans = (settings().ferien || {})[y] ?? 20, taken = sum(list.filter(a => a.date <= td)), plan = sum(list.filter(a => a.date > td));
   return { ans, taken, plan, rest: ans - taken - plan };
 }
-export function ueberSaldo(upto = iso(addDays(today(), -1))) {
+export function ueberSaldo(upto = iso(today())) {
   const u = settings().ueber || {}; if (!u.start) return null;
   const abs = {}; absenzen().forEach(a => { abs[a.date] = a; });
   const worked = {}; entries().forEach(e => { if (e.date >= u.start && e.date <= upto) worked[e.date] = (worked[e.date] || 0) + e.h; });
   let s = +u.uebertrag || 0;
   for (let d = new Date(u.start + 'T12:00'); iso(d) <= upto; d = addDays(d, 1)) s += (worked[iso(d)] || 0) - sollOf(iso(d), abs);
-  // aujourd'hui : on compte déjà ce qui dépasse le soll du jour (ex. un samedi travaillé), sans le retirer tant que la journée n'est pas finie
-  const td = iso(today());
-  if (upto < td) { const w = entries().filter(e => e.date === td).reduce((a, e) => a + e.h, 0); s += Math.max(0, w - sollOf(td, abs)); }
   return s;
 }
 

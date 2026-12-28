@@ -144,15 +144,15 @@ function ferienCard() {
 }
 function ueberCard() {
   const u = M.settings().ueber || {}, saldo = M.ueberSaldo();
-  const mon = iso(mondayOf(today())), y = iso(addDays(today(), -1));
-  const week = saldo == null || y < mon ? null : saldo - M.ueberSaldo(iso(addDays(mondayOf(today()), -1)));
-  return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">überstunden <small>stand gestern abend</small></h2>
+  const gestern = M.ueberSaldo(iso(addDays(today(), -1)));
+  const week = saldo == null ? null : saldo - M.ueberSaldo(iso(addDays(mondayOf(today()), -1)));
+  return `<div class="card" style="margin-top:14px"><h2 class="sec" style="margin-top:0">überstunden <small>stand jetzt, wie odoo</small></h2>
     <div class="grid-2"><div>
       ${saldo == null ? '<p class="hint">startdatum und übertrag eintragen (z.b. saldo laut letzter lohnabrechnung), dann rechnet centrale weiter.</p>'
-        : `<div class="stat num" ${saldo < 0 ? 'style="color:#C0587E"' : ''}>${sgn(saldo)}</div><div class="stat-label">saldo · ${inTagen(saldo)}${week != null ? ` · diese woche ${sgn(week)}` : ''}</div>`}
+        : `<div class="stat num" ${saldo < 0 ? 'style="color:#C0587E"' : ''}>${sgn(saldo)}</div><div class="stat-label">saldo · ${inTagen(saldo)}${week != null ? ` · diese woche ${sgn(week)}` : ''}</div><div class="stat-label">gestern abend ${sgn(gestern)}</div>`}
       <form data-form="ueberCfg" class="add-row" style="margin-top:10px"><label class="mini">ab<input type="date" name="start" value="${esc(u.start || '')}" required></label>
         <label class="mini">übertrag (h)<input type="text" name="uebertrag" value="${u.uebertrag != null ? String(u.uebertrag) : ''}" placeholder="z.b. 12.5 oder -3"></label><button class="btn small">ok</button></form>
-      <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr. wochenende und feiertage = alles überstunden.</p></div>
+      <p class="muted" style="font-size:.8rem">soll : ${hhmm(M.settings().dayTarget)} pro tag mo–fr, das soll von heute ist schon am morgen abgezogen. wochenende und feiertage = alles überstunden.</p></div>
     <div><form data-form="absenz" class="add"><div class="add-row"><input type="date" name="von" required aria-label="von"><input type="date" name="bis" aria-label="bis (optional)">
         <select name="art" aria-label="art">${ART.map(a => `<option>${a}</option>`).join('')}</select><label class="chk"><input type="checkbox" name="halb"> ½ tag</label><button class="btn small">+ abwesenheit</button></div></form>
 <p class="muted" style="font-size:.8rem">oder ganz unten im kalender « freie tage » anklicken.</p></div></div></div>`;
