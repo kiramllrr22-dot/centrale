@@ -8,6 +8,7 @@ import { huchas, saldoHucha, semanaActual } from './presupuesto.js';
 import { vorOrtTage } from './ferien.js';
 import ideas from './ideas.js';
 import boda from './boda.js';
+import { on as webOn, datos, tareasBoda, refresca } from '../bodaweb.js';
 
 const DIAS = ['do', 'lu', 'ma', 'mi', 'ju', 'vi', 'sá'], DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -16,7 +17,7 @@ const ui = { idea: 0 };
 const chf0 = n => Math.round(+n || 0).toLocaleString('de-CH');
 const dia = d => +d.slice(8);
 const head = (t, pg, l = pg) => `<div class="re-h"><h2>${t}</h2><button data-act="rGo" data-pg="${pg}">${l} ›</button></div>`;
-const tareas = () => db.all('btarea').filter(t => !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+const tareas = () => tareasBoda().filter(t => !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
 
 /* ---------- presupuesto ---------- */
 function semanaCard() {
@@ -97,9 +98,10 @@ function facturaCard() {
     <div class="re-next" style="--gc:${COL.factura}"><button class="check" data-act="rPagar" data-id="${f.id}" aria-label="marcar como pagada : ${esc(f.titulo)}"></button><span>marcar como pagada</span></div>`}</div>`;
 }
 function bodaCard() {
-  const fecha = M.settings().boda?.fecha, d = fecha ? daysTo(fecha) : null, T = db.all('btarea'), hechas = T.filter(t => t.done).length, n = tareas()[0];
+  const fecha = M.settings().boda?.fecha, d = fecha ? daysTo(fecha) : null, T = tareasBoda(), W = webOn() && datos(), hechas = T.filter(t => t.done).length, n = tareas()[0];
   return `<div class="card">${head('boda', 'boda')}
     <div class="stat num">${d === null ? 'sin fecha' : d > 1 ? `faltan ${d} días` : d === 1 ? 'mañana ✿' : d === 0 ? '¡hoy! ✿' : 'casados ✿'}</div>
+    ${W ? `<div class="re-big">vienen ${W.r.personas}${W.g.total ? ` · ${W.g.elegidos} de ${W.g.total} regalos` : ''}</div>` : ''}
     ${T.length ? `<div class="muted">${hechas} de ${T.length} tareas hechas</div><div class="progress"><i style="width:${hechas / T.length * 100}%"></i></div>` : '<p class="muted">todavía no hay tareas</p>'}
     ${n ? `<div class="re-next" style="--gc:${COL.boda}"><button class="check" data-act="btDone" data-id="${n.id}" aria-label="hecho : ${esc(n.titulo)}"></button><span>${esc(n.titulo)}${n.due ? `<br><small class="${daysTo(n.due) < 0 ? 'warn' : 'muted'}">${cuando(n.due)}</small>` : ''}</span></div>` : ''}</div>`;
 }
@@ -114,8 +116,8 @@ function ideaCard() {
 }
 
 export default {
-  render: () => `<h1 class="title">resumen</h1><p class="subtitle">lo que viene, de un vistazo</p>
-    <div class="re-grid">${semanaCard()}${alcanciasCard()}${diasCard()}${findesCard()}${facturaCard()}${bodaCard()}${ideaCard()}</div>`,
+  render: () => (refresca(), `<h1 class="title">resumen</h1><p class="subtitle">lo que viene, de un vistazo</p>
+    <div class="re-grid">${semanaCard()}${alcanciasCard()}${diasCard()}${findesCard()}${facturaCard()}${bodaCard()}${ideaCard()}</div>`),
   actions: {
     rGo(el, ctx) { ctx.go('perso', el.dataset.pg); },
     rOtra(el, ctx) { ui.idea++; ctx.render(); },
