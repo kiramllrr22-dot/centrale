@@ -12,7 +12,7 @@ const TAL = { probar: 'por probar', encanta: 'me encanta', bien: 'está bien', n
 const FILTRO = { todos: 'todos', comprar: 'por comprar', probar: 'por probar' };
 const ESTANTES = ['cocina', 'desayuno', 'baño', 'limpieza'];
 const PALETA = ['mostaza', 'cielo', 'terracota', 'noche', 'salvia', 'lila', 'rosa', 'coral'];
-const ui = { lista: null, open: null, filtro: 'todos', alta: null, edit: false };
+const ui = { lista: null, open: null, filtro: 'todos', alta: null, edit: false, cam: false };
 const de = l => db.all('producto').filter(p => p.lista === l).sort((a, b) => a.created.localeCompare(b.created));
 const plata = n => (+n || 0).toLocaleString('de-CH', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const linea = p => { const l = p.compra && db.get(p.compra.lista); return l ? (l.items || []).find(i => i.id === p.compra.item && !i.done) || null : null; };
@@ -31,10 +31,30 @@ function quita(p) { if (linea(p)) quitaCompra(p); db.del(p.id); }
 const foto = p => `<img src="${p.img}" alt="" class="${p.entera ? 'entera' : ''}" loading="lazy">`;
 const estante = (l, e, L) => `<h2 class="pr-h" ${color(l.id, e)}>${esc(e)}<small>${L.length}</small></h2><div class="pr-est" ${color(l.id, e)}><div class="pr-fila"><span class="pr-ola" aria-hidden="true">${mar(e.length % 7)}</span>${L.map(p => `<button class="pr-p ${p.tal === 'no' ? 'no' : ''}" data-act="prAbre" data-id="${p.id}"><span>${foto(p)}</span><b>${esc(p.nombre)}</b>${linea(p) ? '<em>por comprar</em>' : p.tal === 'no' ? '<small>no más</small>' : ''}</button>`).join('')}</div></div>`;
 const botonFoto = (t, c = 'btn primary') => `<label class="${c} pr-sube">${t}<input type="file" accept="image/*" data-change="prFoto" aria-label="${t}"></label>`;
+// photo directe : sur téléphone l'appareil photo du système, sur ordi la webcam dans la page
+const tactil = () => matchMedia('(pointer: coarse)').matches;
+const botonCamara = () => tactil() ? '<label class="btn primary pr-sube">tomar foto<input type="file" accept="image/*" capture="environment" data-change="prFoto" aria-label="tomar foto"></label>' : '<button class="btn primary" data-act="prCamara">tomar foto</button>';
+const camara = () => { requestAnimationFrame(enciende); return `<div class="ds-top"><button data-act="prCamNo">‹ mis productos</button></div><h1 class="title">tomar foto</h1><p class="subtitle">muestra el producto entero, con un poco de fondo alrededor</p>
+  <div class="pr-cam"><video playsinline muted autoplay aria-label="lo que ve la cámara"></video></div><div class="ds-bts"><button class="btn primary" data-act="prDispara">tomar la foto</button>${botonFoto('elegir imagen', 'btn')}</div>`; };
+let flujo = null, vigila = null, pide = null;
+function apaga() { clearInterval(vigila); flujo?.getTracks().forEach(t => t.stop()); flujo = null; }
+async function enciende() {
+  if (!flujo) {
+    pide ||= (async () => navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } }))();
+    try { flujo = await pide; } catch (e) {
+      if (ui.cam) { ui.cam = false; toast(e.name === 'NotAllowedError' ? 'la cámara está bloqueada : permítela en el navegador, o elige una imagen' : 'no encuentro ninguna cámara : elige una imagen', 6000); render(); }
+      return;
+    } finally { pide = null; }
+    // la caméra s'éteint dès que l'image n'est plus à l'écran (annuler, autre page …)
+    clearInterval(vigila); vigila = setInterval(() => { if (!document.querySelector('.pr-cam video')) { ui.cam = false; apaga(); } }, 400);
+  }
+  const v = document.querySelector('.pr-cam video'); if (!v) { apaga(); return; }
+  if (v.srcObject !== flujo) { v.srcObject = flujo; v.play().catch(() => { }); }
+}
 function biblioteca(l, estilo) {
   const T = de(l.id), L = T.filter(p => ui.filtro === 'comprar' ? linea(p) : ui.filtro === 'probar' ? p.tal === 'probar' : true);
   return `<div class="ds-top"><button data-act="lsCierra">‹ listas</button><span></span><button data-act="lsFija" aria-pressed="${!!l.fija}">${l.fija ? 'fijada ✓' : 'fijar'}</button><button data-act="lsEstilo">estilo</button></div>
-    <div class="pr-cab"><div><h1 class="title">${esc(l.nombre)}</h1><p class="subtitle">${cuenta(l)}</p></div>${botonFoto('+ producto')}</div>
+    <div class="pr-cab"><div><h1 class="title">${esc(l.nombre)}</h1><p class="subtitle">${cuenta(l)}</p></div><div class="ds-bts">${botonCamara()}${botonFoto('elegir imagen', 'btn')}</div></div>
     ${estilo ? `<div class="card ds-est">${estilo}</div>` : ''}
     ${T.length ? `<div class="ds-orden">${Object.entries(FILTRO).map(([k, t]) => `<button data-act="prFiltro" data-v="${k}" aria-pressed="${ui.filtro === k}">${t}</button>`).join('')}</div>`
       : '<div class="card pr-vacio"><b>tu primera foto</b><p>toma una foto del producto entero, o sube una captura de la tienda. tide lo recorta y busca su nombre, sin enviar tus fotos a nadie.</p></div>'}
@@ -84,7 +104,7 @@ const render = () => { document.dispatchEvent(new CustomEvent('centrale:render')
 async function entra(file) {
   const lista = ui.lista; let c; try { c = await aLienzo(file); } catch { toast('no puedo leer esta foto : prueba con una captura de pantalla'); return; }
   if (ui.lista !== lista) return;
-  const antes = ui.alta; // « otra foto » garde les champs déjà remplis
+  ui.cam = false; apaga(); const antes = ui.alta; // « otra foto » garde les champs déjà remplis
   ui.alta = { id: antes ? antes.id : ui.open, c, url: c.toDataURL('image/jpeg', .85), m: transparente(c) ? { x: 0, y: 0, w: 1, h: 1 } : { ...MARCO }, paso: 'marco', palabras: [], v: antes?.v || { nombre: '', precio: '', estante: '', tal: 'encanta' }, tocado: antes?.tocado || {} }; ui.edit = false; render();
 }
 const sigue = a => ui.alta === a && a.paso === 'ficha';
@@ -115,8 +135,8 @@ async function trabaja(a) {
 }
 const borrador = () => ui.edit || ui.alta;
 
-export const vista = (l, estilo) => { const a = ui.alta, p = abierto(); return a ? (a.paso === 'marco' ? pasoMarco(a) : pasoFicha(l.id, a)) : p ? detalle(l, p) : biblioteca(l, estilo); };
-export const reset = () => { if (ui.alta) ui.alta.turno = -1; ui.open = null; ui.alta = null; ui.edit = false; ui.filtro = 'todos'; ui.lista = null; };
+export const vista = (l, estilo) => { const a = ui.alta, p = abierto(); return ui.cam ? camara() : a ? (a.paso === 'marco' ? pasoMarco(a) : pasoFicha(l.id, a)) : p ? detalle(l, p) : biblioteca(l, estilo); };
+export const reset = () => { if (ui.alta) ui.alta.turno = -1; ui.open = null; ui.alta = null; ui.edit = false; ui.cam = false; apaga(); ui.filtro = 'todos'; ui.lista = null; };
 export const enLista = id => { ui.lista = id; };
 const pon = (k, v) => { const b = borrador(); b.v[k] = v; (b.tocado ||= {})[k] = true; const i = document.querySelector(`.pr-form [name=${k}]`); if (i) i.value = v; };
 const marca = (el, si) => el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', si(b)));
@@ -125,6 +145,13 @@ export const actions = {
   prCierra(el, ctx) { ui.open = null; ui.edit = false; arriba(ctx); },
   prFiltro(el, ctx) { ui.filtro = el.dataset.v; ctx.render(); },
   prCancela(el, ctx) { if (ui.alta) ui.alta.turno = -1; ui.alta = null; arriba(ctx); },
+  prCamara(el, ctx) { ui.cam = true; arriba(ctx); },
+  prCamNo(el, ctx) { ui.cam = false; apaga(); arriba(ctx); },
+  prDispara() {
+    const v = document.querySelector('.pr-cam video'); if (!v?.videoWidth) { toast('un segundo, la cámara se está encendiendo'); return; }
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    c.toBlob(b => { if (b && ui.cam) entra(b); }, 'image/jpeg', .92);
+  },
   prGira(el, ctx) { const a = ui.alta; a.c = girar(a.c); a.url = a.c.toDataURL('image/jpeg', .85); const { x, y, w, h } = a.m; a.m = { x: 1 - y - h, y: x, w: h, h: w }; ctx.render(); },
   prRecorta() { const a = ui.alta; a.paso = 'ficha'; window.scrollTo(0, 0); trabaja(a); },
   prMarco(el, ctx) { const a = ui.alta; a.turno = (a.turno || 0) + 1; a.trabajo = a.leyendo = false; a.paso = 'marco'; arriba(ctx); },
