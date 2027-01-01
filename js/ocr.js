@@ -19,6 +19,13 @@ function worker(onProgress = () => { }) {
 // lignes avec la position de chaque mot (tableaux : heures de départ dans tools/startzeit.js)
 export async function ocrLines(dataUrl) { const { data } = await (await worker()).recognize(dataUrl); return data.lines || []; }
 
+// mots éparpillés (emballage, page de boutique) : [{ t, conf, x0, y0, x1, y1 }]
+export async function ocrWords(image) {
+  const w = await worker(); await w.setParameters({ tessedit_pageseg_mode: '11' });
+  try { const { data } = await w.recognize(image); return (data.words || []).map(p => ({ t: p.text, conf: p.confidence, ...p.bbox })); }
+  finally { await w.setParameters({ tessedit_pageseg_mode: '6' }); } // valeur de départ de tesseract.js
+}
+
 export async function ocr(dataUrl, onProgress = () => { }) {
   const w = await worker(onProgress);
   const { data } = await w.recognize(dataUrl);
